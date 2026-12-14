@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# build.sh - build the Intent to Silicon system images from source.
+# Host requirements: GNU binutils for AArch64 (aarch64-linux-gnu-as/ld/objcopy)
+# or the same tools with another prefix via CROSS=..., plus sha256sum.
+# Output (build/out/):
+#   system.img   kernel + calculator  (the image run.sh boots)
+#   sectest.img  kernel + security test application
+#   *.map, *.elf for inspection, SHA256SUMS
+set -euo pipefail
+cd "$(dirname "$0")"
+
+CROSS="${CROSS:-aarch64-linux-gnu-}"
+AS="${CROSS}as"
+LD="${CROSS}ld"
+OBJCOPY="${CROSS}objcopy"
+for t in "$AS" "$LD" "$OBJCOPY"; do
+  command -v "$t" >/dev/null || { echo "build.sh: missing $t (install binutils-aarch64-linux-gnu)" >&2; exit 1; }
+done
+
+VERSION="$(tr -d ' \n' < VERSION)"
+B=build
+OUT=$B/out
+rm -rf "$B"
+mkdir -p "$OUT" "$B/gen" "$B/obj"
+
+ASFLAGS=(-march=armv8-a -I kernel -I applications/lib -I "$B/gen")
+LDFLAGS=(--no-warn-rwx-segments -z noexecstack --build-id=none -nostdlib)
+
+printf '    .ascii "%s"\n' "$VERSION" > "$B/gen/version.inc"
+
+# Layer 4 / test applications (EL0)
+build_app() {   # name source...
+  local name=$1; shift
+  local objs=()
+  for src in "$@" applications/lib/ulib.s; do
+    local o="$B/obj/${name}_$(basename "${src%.s}").o"
+    "$AS" "${ASFLAGS[@]}" -o "$o" "$src"
+    objs+=("$o")
+  done
+  "$LD" "${LDFLAGS[@]}" -T applications/lib/app.ld -Map "$OUT/$name.map" -o "$OUT/$name.elf" "${objs[@]}"
+  mkdir -p "$B/$name"
+  "$OBJCOPY" -O binary "$OUT/$name.elf" "$B/$name/app.bin"
+  cp "$B/$name/app.bin" "$OUT/$name.bin"
+}
+build_app calculator applications/calculator/calc.s
+build_app sectest    applications/sectest/sectest.s
+
+# Layers 2 and 3 (boot stage + kernel), shared by both images
+KOBJS=()
+for src in firmware/boot.s kernel/uart.s kernel/mmu.s kernel/exceptions.s kernel/kmain.s; do
+  o="$B/obj/k_$(basename "${src%.s}").o"
+  "$AS" "${ASFLAGS[@]}" -o "$o" "$src"
+  KOBJS+=("$o")
+done
+
+build_image() {   # image-name app-name
+  local img=$1 app=$2
+  "$AS" "${ASFLAGS[@]}" -I "$B/$app" -o "$B/obj/blob_$app.o" kernel/app_blob.s
+  "$LD" "${LDFLAGS[@]}" -T kernel/kernel.ld -Map "$OUT/$img.map" -o "$OUT/$img.elf" "${KOBJS[@]}" "$B/obj/blob_$app.o"
+  "$OBJCOPY" -O binary "$OUT/$img.elf" "$OUT/$img.img"
+}
+build_image system  calculator
+build_image sectest sectest
+
+( cd "$OUT" && sha256sum system.img sectest.img > SHA256SUMS )
+echo "Built Intent to Silicon v$VERSION:"
+( cd "$OUT" && ls -l system.img sectest.img calculator.bin sectest.bin | awk '{print "  " $9 ": " $5 " bytes"}' && sed 's/^/  sha256 /' SHA256SUMS )

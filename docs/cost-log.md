@@ -1,0 +1,32 @@
+# Cost and effort log
+
+Javed asked on 2026-12-14 to track what this project actually costs. Times are UTC.
+
+## Money
+
+- Hardware: none bought. v0.1 runs only in QEMU (Termux on Android). The
+  Raspberry Pi 3 Model B ($35, Adafruit product 3055, checked 2026-12-14) is the
+  reference board, not a purchase.
+- Paid services: none so far. The GitHub repository is free.
+
+## Wall-clock time
+
+| Milestone | Start | End | Notes |
+|---|---|---|---|
+| PRD received | 2026-12-14 19:16 | | |
+| 1-4: board, boot code, kernel, calculator (first working build) | 19:16 | about 19:31 | Includes building QEMU 11.1.4 from source to match Termux |
+| Board alternatives (Allwinner, RISC-V, Rockchip) | 19:31 | 19:38 | Javed stayed with the Pi 3 |
+| Repository created and first push | 19:39 | | |
+
+## Claude plan usage
+
+Readings come from Javed's Claude plan. Plan usage isn't split by project, so
+any other use in the same window is counted too: treat these as upper bounds.
+
+| Time | Weekly limit used | 5-hour window used |
+|---|---|---|
+| 2026-12-14 19:39 (baseline) | 14% | 33% |
+
+## CI minutes (GitHub Actions)
+
+None used yet.
