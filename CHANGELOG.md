@@ -5,7 +5,7 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | system.img | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
-| v0.1-rc1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+| v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
 
 ## v0.1-rc1 (2026-12-14)
 
