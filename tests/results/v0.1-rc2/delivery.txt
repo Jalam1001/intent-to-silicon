@@ -1,0 +1,29 @@
+[PASS] delivery  first-time install downloads and verifies v0.1
+[PASS] delivery  first-time install boots v0.1 and computes 25 * 16 = 400
+[PASS] delivery  current release is v0.1
+[PASS] delivery  no update available: reports up to date
+[PASS] delivery  no update available: nothing downloaded again
+[PASS] delivery  no update available: boots v0.1
+[PASS] delivery  newer release found and installed
+[PASS] delivery  newer release boots and prints v0.2
+[PASS] delivery  previous release kept as v0.1
+[PASS] delivery  corrupt image rejected by SHA-256
+[PASS] delivery  corrupt release not installed
+[PASS] delivery  after rejection, still boots v0.2
+[PASS] delivery  after rejection, staging area is clean
+[PASS] delivery  interrupted download detected
+[PASS] delivery  interrupted release not installed
+[PASS] delivery  after interruption, still boots v0.2
+[PASS] delivery  after interruption, no partial files left
+[PASS] delivery  offline: falls back to the installed release
+[PASS] delivery  offline: boots v0.2
+[PASS] delivery  --offline boots without going online
+[PASS] delivery  rollback switches v0.2 -> v0.1
+[PASS] delivery  rollback boots v0.1
+[PASS] delivery  --use switches to an installed release
+[PASS] delivery  --list shows both releases
+[PASS] delivery  tampered installed image refused at launch
+[PASS] delivery  rollback recovers from a tampered current release
+[PASS] delivery  machine check passes when QEMU keeps writing after raspi3b
+[PASS] delivery  first install while offline fails cleanly with a message
+28 of 28 delivery checks passed (log: /home/user/intent-to-silicon/tests/results/latest/delivery.log)

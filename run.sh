@@ -67,8 +67,14 @@ check_qemu() {
     fi
     die "$QEMU not found. Install QEMU for AArch64 (for example: apt install qemu-system-arm)"
   fi
-  if ! "$QEMU" -machine help 2>/dev/null | grep -q '^raspi3b '; then
-    die "$QEMU has no raspi3b machine; a newer QEMU is needed"
+  # Capture the list first: with pipefail, "qemu | grep -q" can fail even when
+  # raspi3b is listed, because grep exits early and QEMU gets SIGPIPE.
+  local machines
+  machines="$("$QEMU" -machine help 2>&1)" || true
+  if ! grep -q '^raspi3b ' <<<"$machines"; then
+    warn "$QEMU does not list the raspi3b machine. Its machine list starts with:"
+    printf '%s\n' "$machines" | head -n 5 >&2
+    die "a QEMU with the raspi3b machine is needed"
   fi
 }
 

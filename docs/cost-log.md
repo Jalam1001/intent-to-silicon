@@ -19,6 +19,9 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | Repository created and first push | 19:39 | 19:41 | |
 | 5: automated tests (boot, functional, security, crash recovery, mutation, delivery) and run.sh | 19:41 | 19:50 | 148 + 5 + 27 checks |
 | Docs, CI workflows, release candidate | 19:47 | 20:02 | release itself waits for Javed |
+| v0.1-rc1 published, repo made public, run.sh checked from GitHub | 20:06 | 20:30 | Javed published and changed visibility |
+| 7: Android test, first try | 20:30 | 20:36 | run.sh stopped at its QEMU check (run.sh bug) |
+| run.sh fix and v0.1-rc2 | 20:37 | 20:45 | |
 
 ## Claude plan usage
 

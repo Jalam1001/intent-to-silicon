@@ -130,6 +130,21 @@ check "tampered installed image refused at launch" has "installed v0.2 failed it
 run --rollback
 check "rollback recovers from a tampered current release" booted 0.1
 
+# A QEMU that keeps writing after the raspi3b line (as on a slow phone) must not
+# fail the machine check: with pipefail, "qemu -machine help | grep -q" did.
+cat > "$W/bin/slow-qemu" <<EOS
+#!/usr/bin/env bash
+if [ "\$*" = "-machine help" ]; then
+  "$W/bin/qemu-system-aarch64" -machine help; sleep 0.3
+  for i in \$(seq 3000); do echo "filler\$i  filler machine"; done
+  exit 0
+fi
+exec "$W/bin/qemu-system-aarch64" "\$@"
+EOS
+chmod +x "$W/bin/slow-qemu"
+I2S_QEMU="$W/bin/slow-qemu" run --offline
+check "machine check passes when QEMU keeps writing after raspi3b" booted 0.1 && ! has "raspi3b machine"
+
 rm -rf "$I2S_HOME"; run
 check "first install while offline fails cleanly with a message" has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]
 

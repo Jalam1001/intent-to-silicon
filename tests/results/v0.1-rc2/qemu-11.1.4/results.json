@@ -1,0 +1,765 @@
+{
+  "version": "0.1-rc2",
+  "qemu": "QEMU emulator version 11.1.4 (v11.1.4)",
+  "passed": 148,
+  "total": 148,
+  "checks": [
+    {
+      "suite": "boot",
+      "name": "QEMU started with machine raspi3b",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "version banner (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "boot stage ran (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "boot stage dropped to EL1 (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "secondary cores parked (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "kernel initialized (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "memory protection enabled (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator started (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator runs at EL0 (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator banner (in order)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "SCTLR_EL1 reported",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "SCTLR_EL1.M set (MMU on)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "SCTLR_EL1.WXN set (writable never executable)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "SCTLR_EL1.UMA clear (EL0 cannot mask interrupts)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "boot EL reported (QEMU raspi3b starts at EL2)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "no kernel panic or error",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "reached calculator prompt",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: 25 * 16 = 400",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: 144 / 12 = 12",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: 35 + 17 = 52",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: 100 - 125 = -25",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: -12 * 8 = -96",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "PRD: 0 + 0 = 0",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "division by zero",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "division by zero (0 / 0)",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "division by zero (negative)",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: letters",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: missing operand",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: missing left operand",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: unknown operator",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: no operator",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: decimal",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: double sign",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: trailing text",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: hex",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: sign separated from its number",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "sign attached to the second number",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: space inside number",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: sign without digits",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "invalid: commands are lower case",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "no spaces",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "extra spaces",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "explicit plus sign",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "leading zeros",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "minus zero",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "negative minus negative",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "negative times negative",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "negative divided by positive truncates toward zero",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "positive divided by negative truncates toward zero",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "negative divided by negative",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "subtract to negative",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MAX + 1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MIN - 1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MAX * 2",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MIN * -1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MIN / -1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: 2^62 * 2",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: 3037000500 squared",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "overflow: MIN - MAX",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MAX + 0",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MIN + 0",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: -MAX - 1 = MIN",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MIN / 1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MAX / -1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MIN * 1",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: 3037000499 squared",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: 2^62 * -2 = MIN",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "boundary: MAX - MAX",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "out of range: MAX + 1 typed",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "out of range: MIN - 1 typed",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "out of range: 20 digits",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "long number with leading zeros fits",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "line of 127 characters accepted",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "line of 128 characters rejected",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "line of 300 characters rejected",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "empty line ignored",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "help shows range and division rule",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "backspace (DEL) edits the line",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "backspace (BS) edits the line",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "Ctrl-C cancels the line",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "calculator works after Ctrl-C",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "calculator works after a too-long line",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "200 repeated calculations match the reference model",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "exit prints Goodbye",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "kernel reports exit status 0",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "kernel integrity intact after the session",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "system halts and QEMU exits cleanly",
+      "ok": true
+    },
+    {
+      "suite": "function",
+      "name": "Ctrl-D at an empty prompt exits cleanly",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "security test app started at EL0",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 1 blocked: read kernel code -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 2 blocked: write kernel data (canary) -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 3 blocked: write a page-table entry -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 4 blocked: read the kernel stack -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 5 blocked: read the kernel-only alias window -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 6 blocked: execute kernel code -> instruction abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 7 blocked: write SCTLR_EL1 -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 8 blocked: write VBAR_EL1 -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 9 blocked: read TTBR0_EL1 -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 10 blocked: mask interrupts with MSR DAIFSet -> trapped system register access",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 11 blocked: execute WFI -> trapped WFI/WFE instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 12 blocked: execute ERET -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 13 blocked: execute HVC -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 14 blocked: execute SMC -> undefined or privileged instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 15 blocked: read the UART data register -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 16 blocked: write a GPIO register -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 17 blocked: write the power-manager watchdog -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 18 blocked: write own code page -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 19 blocked: execute code placed on the stack -> instruction abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 20 blocked: execute code placed in .bss -> instruction abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 21 blocked: read address 0 -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 22 blocked: overflow the stack into the guard page -> data abort",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 23 blocked: read the virtual counter -> trapped system register access",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 24 blocked: execute an FP/SIMD instruction -> trapped FP/SIMD instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 25 blocked: execute BRK -> breakpoint instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "kernel hash identical after every fault (26 checks)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: unknown system call 999 (-38)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: unknown system call -2 (-38)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() from kernel code (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() from kernel data (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() from the kernel alias window (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: read() into own read-only code (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: read() into kernel code (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() to invalid descriptor 7 (-9)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: read() from invalid descriptor 3 (-9)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() past the top of the stack (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() with address wrap-around (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() with an oversized length (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() from the unmapped guard page (-14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "invalid system call rejected: write() of zero bytes (0)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "14 system call checks ran",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "security app reports overall PASS",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "no kernel panic",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "system halts and QEMU exits cleanly",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash test: calculator works before the crash",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 1: kernel caught the calculator's illegal access at EL1",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 1: kernel integrity verified after the crash",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 1: calculator restarted (run 1)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 1: calculator works after the restart",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 2: kernel caught the calculator's illegal access at EL1",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 2: kernel integrity verified after the crash",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 2: calculator restarted (run 2)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 2: calculator works after the restart",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 3: kernel caught the calculator's illegal access at EL1",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 3: kernel integrity verified after the crash",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 3: calculator restarted (run 3)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash 3: calculator works after the restart",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "crash test: clean exit and halt after 3 crashes",
+      "ok": true
+    },
+    {
+      "suite": "perf",
+      "name": "boot to calculator prompt measured (10 runs)",
+      "ok": true
+    }
+  ],
+  "perf": {
+    "calc_round_trips": 200,
+    "calc_seconds": 0.13989850600000864,
+    "boot_to_prompt_seconds": [
+      0.029015172999947936,
+      0.032198254999912024,
+      0.030140866000010647,
+      0.03289090699990993,
+      0.03382518700004766,
+      0.03258627200000319,
+      0.0472061959999337,
+      0.04403817699994761,
+      0.05139304400006495,
+      0.03598921100001462
+    ]
+  },
+  "sizes": {}
+}

@@ -38,8 +38,12 @@ for m in "${MUTANTS[@]}"; do
   if ! (cd "$WORK/src" && ./build.sh >/dev/null 2>&1); then
     echo "[ERROR] mutant '$name' did not build"; fail=$((fail+1)); continue
   fi
+  rm -rf "$WORK/out"
   if (cd "$WORK/src" && python3 -I tests/run_tests.py --suites security --out "$WORK/out" "$@" >/dev/null 2>&1); then
     echo "[MISSED] $name: security tests still passed"; fail=$((fail+1))
+  elif [ ! -f "$WORK/out/report.md" ]; then
+    # the runner itself failed (bad arguments, missing QEMU): not a catch
+    echo "[ERROR] $name: the test run did not complete, no report"; fail=$((fail+1))
   else
     caught="$(grep -c '^- \*\*FAIL\*\*' "$WORK/out/report.md")"
     echo "[CAUGHT] $name: $caught security checks failed"; pass=$((pass+1))
