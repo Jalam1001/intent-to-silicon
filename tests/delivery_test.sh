@@ -10,6 +10,8 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QEMU_BIN="${1:-qemu-system-aarch64}"; shift || true
+# absolute path, because the wrapper below has the same name and goes first in PATH
+QEMU_BIN="$(command -v "$QEMU_BIN")" || { echo "delivery_test.sh: QEMU not found" >&2; exit 1; }
 QEMU_EXTRA=("$@")
 W="$(mktemp -d)"
 SERVER_PID=""
@@ -132,4 +134,8 @@ rm -rf "$I2S_HOME"; run
 check "first install while offline fails cleanly with a message" has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]
 
 echo "$pass of $((pass+fail)) delivery checks passed (log: $LOG)"
+if [ "$fail" -ne 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  # make the log readable from the run's annotations
+  echo "::error title=delivery log tail::$(tail -n 60 "$LOG" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+fi
 [ "$fail" -eq 0 ]
