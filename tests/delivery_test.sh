@@ -145,6 +145,13 @@ chmod +x "$W/bin/slow-qemu"
 I2S_QEMU="$W/bin/slow-qemu" run --offline
 check "machine check passes when QEMU keeps writing after raspi3b" booted 0.1 && ! has "raspi3b machine"
 
+# A QEMU that cannot start (as on the first Android test: a missing shared library)
+# must be reported as such, with QEMU's own error, not as "no raspi3b machine".
+printf '#!/bin/sh\necho "CANNOT LINK EXECUTABLE \\"qemu-system-aarch64\\": library \\"libssl.so.4\\" not found" >&2\nexit 1\n' > "$W/bin/broken-qemu"
+chmod +x "$W/bin/broken-qemu"
+I2S_QEMU="$W/bin/broken-qemu" run --offline
+check "QEMU that fails to start is reported with its own error" has "does not start" && has 'library "libssl.so.4" not found' && ! has "raspi3b machine" && [ "$RC" -ne 0 ]
+
 rm -rf "$I2S_HOME"; run
 check "first install while offline fails cleanly with a message" has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]
 

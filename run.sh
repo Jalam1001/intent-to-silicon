@@ -67,13 +67,24 @@ check_qemu() {
     fi
     die "$QEMU not found. Install QEMU for AArch64 (for example: apt install qemu-system-arm)"
   fi
+  # First make sure QEMU runs at all. A partly upgraded Termux can leave it unable
+  # to load a shared library (seen: libssl.so.4 not found for libspice-server.so).
+  local out rc
+  out="$("$QEMU" --version 2>&1)" && rc=0 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    warn "$QEMU is installed but does not start (exit status $rc). It said:"
+    printf '%s\n' "$out" | head -n 5 | sed 's/^/    /' >&2
+    if is_termux; then
+      die "this usually means Termux packages are out of step. Update them all with: pkg upgrade"
+    fi
+    die "fix the QEMU installation, then run this again"
+  fi
   # Capture the list first: with pipefail, "qemu | grep -q" can fail even when
   # raspi3b is listed, because grep exits early and QEMU gets SIGPIPE.
-  local machines
-  machines="$("$QEMU" -machine help 2>&1)" || true
-  if ! grep -q '^raspi3b ' <<<"$machines"; then
+  out="$("$QEMU" -machine help 2>&1)" || true
+  if ! grep -q '^raspi3b ' <<<"$out"; then
     warn "$QEMU does not list the raspi3b machine. Its machine list starts with:"
-    printf '%s\n' "$machines" | head -n 5 >&2
+    printf '%s\n' "$out" | head -n 5 >&2
     die "a QEMU with the raspi3b machine is needed"
   fi
 }

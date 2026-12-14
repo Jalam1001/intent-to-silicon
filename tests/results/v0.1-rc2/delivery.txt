@@ -25,5 +25,6 @@
 [PASS] delivery  tampered installed image refused at launch
 [PASS] delivery  rollback recovers from a tampered current release
 [PASS] delivery  machine check passes when QEMU keeps writing after raspi3b
+[PASS] delivery  QEMU that fails to start is reported with its own error
 [PASS] delivery  first install while offline fails cleanly with a message
-28 of 28 delivery checks passed (log: /home/user/intent-to-silicon/tests/results/latest/delivery.log)
+29 of 29 delivery checks passed (log: /home/user/intent-to-silicon/tests/results/latest/delivery.log)
