@@ -18,7 +18,7 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | Board alternatives (Allwinner, RISC-V, Rockchip) | 19:31 | 19:38 | Javed stayed with the Pi 3 |
 | Repository created and first push | 19:39 | 19:41 | |
 | 5: automated tests (boot, functional, security, crash recovery, mutation, delivery) and run.sh | 19:41 | 19:50 | 148 + 5 + 27 checks |
-| Docs, CI workflows, release candidate | 19:47 | | |
+| Docs, CI workflows, release candidate | 19:47 | 20:02 | release itself waits for Javed |
 
 ## Claude plan usage
 
@@ -32,4 +32,10 @@ any other use in the same window is counted too: treat these as upper bounds.
 ## CI minutes (GitHub Actions)
 
 The repository's CI (build and all tests on every push) and release workflow run on
-GitHub Actions. Usage is recorded here per release from the workflow run times.
+GitHub Actions, on GitHub's Linux runners. GitHub's free plan includes 2,000 minutes a
+month for private repositories; public repositories are not charged. No money spent.
+
+| Run | Start | Minutes | Result |
+|---|---|---:|---|
+| CI on f694934 | 2026-12-14 19:51 | 6 | failed: delivery test hung (test bug, fixed) |
+| CI on 634a04d | 2026-12-14 19:59 | 3 | passed |
