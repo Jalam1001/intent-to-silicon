@@ -5,8 +5,16 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | system.img | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first release, accepted on Android |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.1 (2026-12-14)
+
+First release. Same system as v0.1-rc2 with the final version string ("0.1"), so the
+image is 16 bytes smaller: 13,824 bytes. Accepted on Android in Termux: the release
+candidate booted in QEMU's raspi3b machine and the calculator gave correct results
+(`tests/results/v0.1-rc1/android.md`).
 
 ## v0.1-rc2 (2026-12-14)
 

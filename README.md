@@ -4,12 +4,12 @@ A complete, minimal computing stack for the Raspberry Pi 3 Model B, written from
 scratch in ARM64 assembly and run in QEMU (`raspi3b` machine), including QEMU under
 Termux on Android.
 
-The whole system is one 13,840-byte file, `system.img` (v0.1-rc2): a 578-byte boot stage, an
+The whole system is one 13,824-byte file, `system.img` (v0.1): a 574-byte boot stage, an
 8,208-byte kernel and a 1,884-byte calculator, plus page alignment. QEMU loads it
 directly; no other firmware is needed.
 
-Status: v0.1-rc2, a release candidate for testing on Android. v0.1 is tagged after
-that test. Test results: `tests/results/v0.1-rc2/`.
+Status: v0.1, accepted on Android (Termux) on 2026-12-14. Test results:
+`tests/results/v0.1/`.
 
 ## Run it on Android (Termux)
 

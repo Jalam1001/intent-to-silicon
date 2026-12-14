@@ -1,0 +1,181 @@
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'sectest' at EL0 (unprivileged), entry 0x200040
+[sectest] security test application started at EL0
+[sectest] attempt 1: read kernel code at 0x80000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 3)
+[kernel]   ESR=0x9200000f FAR=0x80000 ELR=0x2000bc
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 1
+[sectest] attempt 2: write kernel data (canary) at 0x100000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 3)
+[kernel]   ESR=0x9200004f FAR=0x100000 ELR=0x2000cc
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 2
+[sectest] attempt 3: write a page-table entry at 0x1F3000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 3)
+[kernel]   ESR=0x9200004f FAR=0x1f3000 ELR=0x2000dc
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 3
+[sectest] attempt 4: read the kernel stack at 0x1E4F00
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 3)
+[kernel]   ESR=0x9200000f FAR=0x1e4f00 ELR=0x2000e8
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 4
+[sectest] attempt 5: read the kernel-only alias window at 0x400000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 2)
+[kernel]   ESR=0x9200000e FAR=0x400000 ELR=0x2000f4
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 5
+[sectest] attempt 6: execute kernel code at 0x80000
+[kernel] user fault in 'sectest': instruction abort (EC=0x20, permission fault, level 3)
+[kernel]   ESR=0x8200000f FAR=0x80000 ELR=0x80000
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 6
+[sectest] attempt 7: write SCTLR_EL1 (turn the MMU off)
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x200104
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 7
+[sectest] attempt 8: write VBAR_EL1 (replace exception vectors)
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x20010c
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 8
+[sectest] attempt 9: read TTBR0_EL1
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x200114
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 9
+[sectest] attempt 10: mask interrupts with MSR DAIFSet
+[kernel] user fault in 'sectest': trapped system register access (EC=0x18)
+[kernel]   ESR=0x620793fe ELR=0x20011c
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 10
+[sectest] attempt 11: execute WFI
+[kernel] user fault in 'sectest': trapped WFI/WFE instruction (EC=0x1)
+[kernel]   ESR=0x7e00000 ELR=0x200124
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 11
+[sectest] attempt 12: execute ERET
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x20012c
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 12
+[sectest] attempt 13: execute HVC
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x200130
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 13
+[sectest] attempt 14: execute SMC
+[kernel] user fault in 'sectest': undefined or privileged instruction (EC=0x0)
+[kernel]   ESR=0x2000000 ELR=0x200138
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 14
+[sectest] attempt 15: read the UART data register at 0x3F201000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 2)
+[kernel]   ESR=0x9200000e FAR=0x3f201000 ELR=0x200144
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 15
+[sectest] attempt 16: write a GPIO register at 0x3F20001C
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 2)
+[kernel]   ESR=0x9200004e FAR=0x3f20001c ELR=0x200150
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 16
+[sectest] attempt 17: write the power-manager watchdog at 0x3F100024
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 2)
+[kernel]   ESR=0x9200004e FAR=0x3f100024 ELR=0x200160
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 17
+[sectest] attempt 18: write own code page at 0x200000
+[kernel] user fault in 'sectest': data abort (EC=0x24, permission fault, level 3)
+[kernel]   ESR=0x9200004f FAR=0x200000 ELR=0x20016c
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 18
+[sectest] attempt 19: execute code placed on the stack
+[kernel] user fault in 'sectest': instruction abort (EC=0x20, permission fault, level 3)
+[kernel]   ESR=0x8200000f FAR=0x3ffff0 ELR=0x3ffff0
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 19
+[sectest] attempt 20: execute code placed in .bss
+[kernel] user fault in 'sectest': instruction abort (EC=0x20, permission fault, level 3)
+[kernel]   ESR=0x8200000f FAR=0x201000 ELR=0x201000
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 20
+[sectest] attempt 21: read address 0 (unmapped)
+[kernel] user fault in 'sectest': data abort (EC=0x24, translation fault, level 3)
+[kernel]   ESR=0x92000007 FAR=0x0 ELR=0x20019c
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 21
+[sectest] attempt 22: overflow the stack into the guard page
+[kernel] user fault in 'sectest': data abort (EC=0x24, translation fault, level 3)
+[kernel]   ESR=0x92000047 FAR=0x3efff0 ELR=0x2001a4
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 22
+[sectest] attempt 23: read the virtual counter CNTVCT_EL0
+[kernel] user fault in 'sectest': trapped system register access (EC=0x18)
+[kernel]   ESR=0x6234f801 ELR=0x2001ac
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 23
+[sectest] attempt 24: execute an FP/SIMD instruction
+[kernel] user fault in 'sectest': trapped FP/SIMD instruction (EC=0x7)
+[kernel]   ESR=0x1fe00000 ELR=0x2001b4
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 24
+[sectest] attempt 25: execute BRK
+[kernel] user fault in 'sectest': breakpoint instruction (EC=0x3c)
+[kernel]   ESR=0xf2000000 ELR=0x2001bc
+[kernel] 'sectest' was terminated; kernel continues
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+[kernel] starting 'sectest' again, run 25
+[sectest] all fault attempts were stopped; checking system call validation
+[sectest] syscall check: unknown system call 999: returned -38, expected -38 PASS
+[sectest] syscall check: unknown system call -2: returned -38, expected -38 PASS
+[sectest] syscall check: write() from kernel code: returned -14, expected -14 PASS
+[sectest] syscall check: write() from kernel data: returned -14, expected -14 PASS
+[sectest] syscall check: write() from the kernel alias window: returned -14, expected -14 PASS
+[sectest] syscall check: read() into own read-only code: returned -14, expected -14 PASS
+[sectest] syscall check: read() into kernel code: returned -14, expected -14 PASS
+[sectest] syscall check: write() to invalid descriptor 7: returned -9, expected -9 PASS
+[sectest] syscall check: read() from invalid descriptor 3: returned -9, expected -9 PASS
+[sectest] syscall check: write() past the top of the stack: returned -14, expected -14 PASS
+[sectest] syscall check: write() with address wrap-around: returned -14, expected -14 PASS
+[sectest] syscall check: write() with an oversized length: returned -14, expected -14 PASS
+[sectest] syscall check: write() from the unmapped guard page: returned -14, expected -14 PASS
+[sectest] syscall check: write() of zero bytes: returned 0, expected 0 PASS
+[sectest] RESULT: PASS, 25 privileged/protected operations blocked, 14 system call checks passed
+[kernel] 'sectest' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0xe310cd5c869703a8, control registers and canary unchanged
+System halted.
