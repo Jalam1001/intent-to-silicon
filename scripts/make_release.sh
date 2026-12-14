@@ -34,6 +34,7 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "boot_stage_bytes=$(get '["firmware"]["loaded"]')"
   echo "kernel_bytes=$(get '["kernel"]["loaded"]')"
   echo "calculator_bytes=$(get '["calculator"]["loaded"]')"
+  echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
   echo "firmware_blobs=none"

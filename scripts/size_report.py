@@ -46,11 +46,16 @@ rep["sectest"] = layer(["sectest_sectest.o", "sectest_ulib.o"])
 for name in ("system.img", "sectest.img", "calculator.bin", "sectest.bin"):
     rep[name] = os.path.getsize(os.path.join(B, "out", name))
 img = rep["system.img"]
-rep["system.img_padding"] = img - rep["firmware"]["loaded"] - rep["kernel"]["loaded"] - rep["calculator"]["loaded"]
+# the application's 64-byte header (magic, entry, segment sizes, flags, name) is
+# metadata the kernel reads, so it is counted on its own, not as padding
+rep["app_header"] = sections(os.path.join(B, "obj", "calculator_calc.o")).get(".app_header", 0)
+rep["system.img_padding"] = (img - rep["firmware"]["loaded"] - rep["kernel"]["loaded"]
+                             - rep["calculator"]["loaded"] - rep["app_header"])
 # Runtime memory the system uses (not counting the 1 GiB QEMU gives the board)
 ksec = sections(os.path.join(B, "out", "system.elf"))
 rep["runtime_memory"] = {
-    "kernel_image": img,  # loaded as one block at 0x80000
+    # loaded as one block at 0x80000 and mapped in whole 4 KiB pages
+    "kernel_image": (img + 4095) // 4096 * 4096,
     "kernel_bss": ksec.get(".bss", 0),
     "kernel_stack": 0x1E5000 - 0x1E1000,
     "page_tables": 0x1F4000 - 0x1F0000,
@@ -69,10 +74,11 @@ md.append("|---|---:|---:|---:|")
 md.append("| Boot stage (firmware/boot.s) | %d | %d | %d |" % (f["code"], f["rodata"], f["loaded"]))
 md.append("| Kernel (kernel/*.s) | %d | %d | %d |" % (k["code"], k["rodata"], k["loaded"]))
 md.append("| Calculator (EL0 app) | %d | %d | %d |" % (c["code"], c["rodata"], c["loaded"]))
+md.append("| Application header (metadata) | | | %d |" % rep["app_header"])
 md.append("| Page alignment padding | | | %d |" % rep["system.img_padding"])
 md.append("| **system.img, the file QEMU loads** | | | **%d** |" % img)
 md.append("")
-md.append("Runtime memory used: %d bytes (%d KiB): kernel image %d, kernel variables %d, "
+md.append("Runtime memory used: %d bytes (%d KiB): kernel image pages %d, kernel variables %d, "
           "kernel stack %d, page tables %d, calculator code and data %d, calculator stack %d."
           % (rep["runtime_memory"]["total"], rep["runtime_memory"]["total"] // 1024,
              rep["runtime_memory"]["kernel_image"], rep["runtime_memory"]["kernel_bss"],
