@@ -5,6 +5,7 @@
 # Output (build/out/):
 #   system.img   kernel + calculator  (the image run.sh boots)
 #   sectest.img  kernel + security test application
+#   crashtest.img  test-only calculator with a "crash" command (not released)
 #   *.map, *.elf for inspection, SHA256SUMS
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,12 +30,14 @@ LDFLAGS=(--no-warn-rwx-segments -z noexecstack --build-id=none -nostdlib)
 printf '    .ascii "%s"\n' "$VERSION" > "$B/gen/version.inc"
 
 # Layer 4 / test applications (EL0)
-build_app() {   # name source...
+build_app() {   # name [--defsym SYM=VAL] source...
   local name=$1; shift
+  local defs=()
+  if [ "${1:-}" = "--defsym" ]; then defs=(--defsym "$2"); shift 2; fi
   local objs=()
   for src in "$@" applications/lib/ulib.s; do
     local o="$B/obj/${name}_$(basename "${src%.s}").o"
-    "$AS" "${ASFLAGS[@]}" -o "$o" "$src"
+    "$AS" "${ASFLAGS[@]}" "${defs[@]}" -o "$o" "$src"
     objs+=("$o")
   done
   "$LD" "${LDFLAGS[@]}" -T applications/lib/app.ld -Map "$OUT/$name.map" -o "$OUT/$name.elf" "${objs[@]}"
@@ -44,6 +47,7 @@ build_app() {   # name source...
 }
 build_app calculator applications/calculator/calc.s
 build_app sectest    applications/sectest/sectest.s
+build_app crashtest  --defsym CRASH_TEST=1 applications/calculator/calc.s
 
 # Layers 2 and 3 (boot stage + kernel), shared by both images
 KOBJS=()
@@ -61,6 +65,7 @@ build_image() {   # image-name app-name
 }
 build_image system  calculator
 build_image sectest sectest
+build_image crashtest crashtest   # test-only: calculator with a "crash" command
 
 ( cd "$OUT" && sha256sum system.img sectest.img > SHA256SUMS )
 echo "Built Intent to Silicon v$VERSION:"

@@ -1,0 +1,43 @@
+name: release
+# When a release is published on GitHub, build the system from the tagged source,
+# run every test, and attach system.img, manifest.txt, SHA256SUMS, run.sh and the
+# test report to that release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach files to
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Tag must match VERSION
+        run: test "v$(tr -d ' \n' < VERSION)" = "$TAG" || { echo "VERSION file says $(cat VERSION), tag is $TAG"; exit 1; }
+      - name: Install AArch64 binutils and QEMU
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu qemu-system-arm
+      - name: Build
+        run: ./build.sh
+      - name: Tests
+        run: |
+          python3 -I tests/run_tests.py --out test-results
+          tests/mutation_test.sh
+          DELIVERY_OUT=test-results tests/delivery_test.sh
+      - name: Release files
+        run: |
+          scripts/make_release.sh build release
+          cp run.sh release/
+          cp test-results/report.md release/test-report.md
+      - name: Attach to the release
+        run: gh release upload "$TAG" release/system.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md --clobber

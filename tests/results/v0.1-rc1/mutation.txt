@@ -1,0 +1,6 @@
+[CAUGHT] kernel data writable from EL0: 28 security checks failed
+[CAUGHT] kernel code readable from EL0: 37 security checks failed
+[CAUGHT] peripherals open to EL0: 14 security checks failed
+[CAUGHT] write() skips the buffer check: 4 security checks failed
+[CAUGHT] FP/SIMD not trapped: 5 security checks failed
+5 of 5 weakened kernels were caught

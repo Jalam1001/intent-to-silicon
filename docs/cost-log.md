@@ -16,7 +16,9 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | PRD received | 2026-12-14 19:16 | | |
 | 1-4: board, boot code, kernel, calculator (first working build) | 19:16 | about 19:31 | Includes building QEMU 11.1.4 from source to match Termux |
 | Board alternatives (Allwinner, RISC-V, Rockchip) | 19:31 | 19:38 | Javed stayed with the Pi 3 |
-| Repository created and first push | 19:39 | | |
+| Repository created and first push | 19:39 | 19:41 | |
+| 5: automated tests (boot, functional, security, crash recovery, mutation, delivery) and run.sh | 19:41 | 19:50 | 148 + 5 + 27 checks |
+| Docs, CI workflows, release candidate | 19:47 | | |
 
 ## Claude plan usage
 
@@ -29,4 +31,5 @@ any other use in the same window is counted too: treat these as upper bounds.
 
 ## CI minutes (GitHub Actions)
 
-None used yet.
+The repository's CI (build and all tests on every push) and release workflow run on
+GitHub Actions. Usage is recorded here per release from the workflow run times.

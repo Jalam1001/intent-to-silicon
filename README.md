@@ -4,9 +4,22 @@ A complete, minimal computing stack for the Raspberry Pi 3 Model B, written from
 scratch in ARM64 assembly and run in QEMU (`raspi3b` machine), including QEMU under
 Termux on Android.
 
-Status: work in progress toward v0.1. The system boots in QEMU 8.2 and 11.1.4
-(the version Termux ships), turns the MMU on, and runs the calculator at EL0.
-The automated test suite, `run.sh` and the first release are still being built.
+The whole system is one 13,824-byte file, `system.img`: a 574-byte boot stage, an
+8,208-byte kernel and a 1,884-byte calculator, plus page alignment. QEMU loads it
+directly; no other firmware is needed.
+
+Status: v0.1-rc1, a release candidate for testing on Android. v0.1 is tagged after
+that test. Test results: `tests/results/v0.1-rc1/`.
+
+## Run it on Android (Termux)
+
+    pkg install qemu-system-aarch64-headless curl
+    curl -fsSLO https://github.com/Jalam1001/intent-to-silicon/releases/latest/download/run.sh
+    bash run.sh
+
+After that, `bash run.sh` is all you need: it checks for a newer release, downloads and
+verifies it only when there is one, keeps the previous one, and works offline.
+`bash run.sh --rollback` goes back one release. See `docs/delivery.md`.
 
 ## Layers
 
@@ -35,4 +48,18 @@ Outputs land in `build/out/` (`system.img`, `sectest.img`, `SHA256SUMS`).
 
     qemu-system-aarch64 -M raspi3b -kernel build/out/system.img -nographic -no-reboot
 
-See `PRD.md` for the requirements and `docs/` for design notes and the cost log.
+## Tests
+
+    python3 -I tests/run_tests.py     # boot, functional, security, crash recovery, timing
+    tests/mutation_test.sh             # weakened kernels must be caught
+    tests/delivery_test.sh             # run.sh update, corruption, interruption, offline, rollback
+
+## Documents
+
+- `PRD.md`: the requirements
+- `docs/architecture.md`: layers, memory map, system calls, why each kernel part exists
+- `docs/security.md`: protections, tests and limitations
+- `docs/delivery.md`: run.sh, atomic updates, integrity versus publisher authentication
+- `hardware/README.md`: the board, its price, and what a real SD card would need
+- `docs/cost-log.md`: time and money spent
+- `CHANGELOG.md` and `docs/releases/`: what each version added and its size

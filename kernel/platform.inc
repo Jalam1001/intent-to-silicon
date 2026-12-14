@@ -56,8 +56,8 @@
 .equ APPH_FLAGS,       40
 .equ APPH_NAME,        48
 .equ APPH_SIZE,        64
-.equ APPF_RESTART,     1               // restart the app after a fault (test mode)
-.equ MAX_RUNS,         64
+.equ APPF_RESTART,     1               // restart the app after a fault
+.equ MAX_RUNS,         64              // restarts per boot, then halt (stops a crash loop)
 
 // ---- System call numbers (Linux AArch64 numbering) ----
 .equ SYS_READ,         63

@@ -11,7 +11,7 @@
 
 .equ LINE_MAX, 128
 
-APP_HEADER _app_start, 0, "calculator"
+APP_HEADER _app_start, 1, "calculator"     // flag 1: restart after a fault
 
 .section .text
 .global _app_start
@@ -100,6 +100,19 @@ process_line:
     ldr     x2, =kw_help
     bl      word_eq
     cbnz    x0, cmd_help
+.ifdef CRASH_TEST
+    // Test builds only (crashtest.img, never released): "crash" makes the
+    // calculator read kernel memory, to show the kernel survives and
+    // restarts it.
+    mov     x0, x19
+    mov     x1, x21
+    ldr     x2, =kw_crash
+    bl      word_eq
+    cbz     x0, 1f
+    mov     x0, #0x80000
+    ldr     x0, [x0]
+1:
+.endif
 
     mov     x0, x19                     // first operand
     mov     x1, x20
@@ -298,6 +311,9 @@ msg_help:
 kw_exit: .asciz "exit"
 kw_quit: .asciz "quit"
 kw_help: .asciz "help"
+.ifdef CRASH_TEST
+kw_crash: .asciz "crash"
+.endif
 
 .section .bss
 .balign 16

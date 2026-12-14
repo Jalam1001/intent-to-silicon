@@ -1,0 +1,34 @@
+name: build-and-test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 binutils and QEMU
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu qemu-system-arm
+      - name: Build
+        run: ./build.sh
+      - name: Boot, functional, security and performance tests
+        run: python3 -I tests/run_tests.py --out test-results
+      - name: Security tests catch weakened kernels
+        run: tests/mutation_test.sh
+      - name: Delivery tests (run.sh)
+        run: DELIVERY_OUT=test-results tests/delivery_test.sh
+      - name: Size report
+        run: python3 -I scripts/size_report.py build && cat build/out/sizes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            test-results
+            build/out/system.img
+            build/out/sizes.md

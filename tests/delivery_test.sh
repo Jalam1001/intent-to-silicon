@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# delivery_test.sh - exercise run.sh's install, update, verification, offline
+# and rollback paths against real release files built from this source.
+#
+# Releases v0.1 and v0.2 are real builds (the image prints its own version),
+# served by tests/release_server.py in the same URL layout as github.com.
+# Each launch really boots the downloaded image in QEMU and runs a calculation.
+#
+# Usage: tests/delivery_test.sh [qemu-system-aarch64 path] [extra qemu args...]
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+QEMU_BIN="${1:-qemu-system-aarch64}"; shift || true
+QEMU_EXTRA=("$@")
+W="$(mktemp -d)"
+SERVER_PID=""
+cleanup() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null; rm -rf "$W"; }
+trap cleanup EXIT
+OUTDIR="${DELIVERY_OUT:-$ROOT/tests/results/latest}"
+mkdir -p "$OUTDIR"
+LOG="$OUTDIR/delivery.log"; : > "$LOG"
+
+# qemu wrapper so run.sh's plain command line works with any QEMU install
+mkdir -p "$W/bin"
+{ echo '#!/usr/bin/env bash'; printf 'exec %q' "$QEMU_BIN"; for a in "${QEMU_EXTRA[@]}"; do printf ' %q' "$a"; done; echo ' "$@"'; } > "$W/bin/qemu-system-aarch64"
+chmod +x "$W/bin/qemu-system-aarch64"
+
+# flip one byte (XOR 0xFF) so the file really changes
+flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
+
+# --- build two real releases
+build_release() {   # version
+  local v=$1; local src="$W/src-$v"
+  mkdir -p "$src"
+  (cd "$ROOT" && tar --exclude=./build --exclude=./.git -cf - .) | tar -xf - -C "$src"
+  echo "$v" > "$src/VERSION"
+  (cd "$src" && ./build.sh >/dev/null && scripts/make_release.sh build "$W/srv/v$v" >/dev/null) || { echo "build of $v failed"; exit 1; }
+}
+mkdir -p "$W/srv"
+build_release 0.1
+build_release 0.2
+# v0.3 corrupt: one byte of the image changed after the checksums were made
+mkdir -p "$W/srv/v0.3-corrupt"; cp "$W/srv/v0.2/"* "$W/srv/v0.3-corrupt/"
+sed -i 's/^tag=v0.2$/tag=v0.3-corrupt/' "$W/srv/v0.3-corrupt/manifest.txt"
+(cd "$W/srv/v0.3-corrupt" && sha256sum system.img manifest.txt > SHA256SUMS)
+flip "$W/srv/v0.3-corrupt/system.img" 100
+# v0.4 good files, but the server will drop the connection mid-image
+mkdir -p "$W/srv/v0.4"; cp "$W/srv/v0.2/"* "$W/srv/v0.4/"
+sed -i 's/^tag=v0.2$/tag=v0.4/' "$W/srv/v0.4/manifest.txt"
+(cd "$W/srv/v0.4" && sha256sum system.img manifest.txt > SHA256SUMS)
+
+PORT=$((20000 + RANDOM % 20000))
+start_server() {
+  python3 -I "$ROOT/tests/release_server.py" "$W/srv" "$PORT" & SERVER_PID=$!
+  for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && return; sleep 0.1; done
+}
+stop_server() { kill "$SERVER_PID" 2>/dev/null; wait "$SERVER_PID" 2>/dev/null; SERVER_PID=""; }
+latest() { echo "$1" > "$W/srv/LATEST"; }
+
+export I2S_HOME="$W/home" I2S_BASE_URL="http://127.0.0.1:$PORT" I2S_REPO="test/intent-to-silicon"
+export PATH="$W/bin:$PATH"
+
+# run.sh with the calculator driven over its console: wait, compute, exit
+run() {   # args... ; output in $OUT, status in $RC
+  OUT="$( (sleep 1.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | timeout 30 bash "$ROOT/run.sh" "$@" 2>&1)"
+  RC=$?
+  printf '\n===== bash run.sh %s (exit %s)\n%s\n' "$*" "$RC" "$OUT" >> "$LOG"
+}
+pass=0; fail=0
+check() {   # name, condition-command...
+  local name=$1; shift
+  if "$@"; then echo "[PASS] delivery  $name"; pass=$((pass+1)); else echo "[FAIL] delivery  $name"; fail=$((fail+1)); fi
+}
+has() { grep -qF -- "$1" <<<"$OUT"; }
+current() { basename "$(readlink "$I2S_HOME/current" 2>/dev/null)"; }
+previous() { basename "$(readlink "$I2S_HOME/previous" 2>/dev/null)"; }
+booted() { has "Intent to Silicon v$1" && has "400" && has "System halted."; }
+staging_clean() { [ -z "$(ls -A "$I2S_HOME/staging" 2>/dev/null)" ]; }
+
+start_server
+
+latest v0.1; run
+check "first-time install downloads and verifies v0.1" has "Installed v0.1 (SHA-256 verified)."
+check "first-time install boots v0.1 and computes 25 * 16 = 400" booted 0.1
+check "current release is v0.1" [ "$(current)" = v0.1 ]
+
+before="$(stat -c %Y "$I2S_HOME/releases/v0.1/system.img")"
+run
+check "no update available: reports up to date" has "Up to date (v0.1)."
+check "no update available: nothing downloaded again" [ "$before" = "$(stat -c %Y "$I2S_HOME/releases/v0.1/system.img")" ]
+check "no update available: boots v0.1" booted 0.1
+
+latest v0.2; run
+check "newer release found and installed" has "Update available: v0.1 -> v0.2."
+check "newer release boots and prints v0.2" booted 0.2
+check "previous release kept as v0.1" [ "$(previous)" = v0.1 ] && [ -f "$I2S_HOME/releases/v0.1/system.img" ]
+
+latest v0.3-corrupt; run
+check "corrupt image rejected by SHA-256" has "SHA-256 mismatch for system.img"
+check "corrupt release not installed" [ ! -e "$I2S_HOME/releases/v0.3-corrupt" ]
+check "after rejection, still boots v0.2" booted 0.2
+check "after rejection, staging area is clean" staging_clean
+
+latest v0.4; echo "v0.4/system.img 5000" > "$W/srv/CUT"; run
+check "interrupted download detected" has "download of system.img for v0.4 failed"
+check "interrupted release not installed" [ ! -e "$I2S_HOME/releases/v0.4" ]
+check "after interruption, still boots v0.2" booted 0.2 && [ "$(current)" = v0.2 ]
+check "after interruption, no partial files left" staging_clean
+rm -f "$W/srv/CUT"
+
+stop_server
+run
+check "offline: falls back to the installed release" has "Offline or GitHub unreachable; using installed v0.2."
+check "offline: boots v0.2" booted 0.2
+run --offline
+check "--offline boots without going online" booted 0.2 && ! has "Checking GitHub"
+
+run --rollback
+check "rollback switches v0.2 -> v0.1" has "Rolled back: v0.2 -> v0.1."
+check "rollback boots v0.1" booted 0.1 && [ "$(current)" = v0.1 ] && [ "$(previous)" = v0.2 ]
+run --use v0.2
+check "--use switches to an installed release" booted 0.2 && [ "$(current)" = v0.2 ]
+OUT="$(bash "$ROOT/run.sh" --list 2>&1)"
+check "--list shows both releases" has "v0.1 (previous)" && has "v0.2 (current)"
+
+flip "$I2S_HOME/releases/v0.2/system.img" 200
+run --offline
+check "tampered installed image refused at launch" has "installed v0.2 failed its SHA-256 check" && ! has "Intent to Silicon v0.2"
+run --rollback
+check "rollback recovers from a tampered current release" booted 0.1
+
+rm -rf "$I2S_HOME"; run
+check "first install while offline fails cleanly with a message" has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]
+
+echo "$pass of $((pass+fail)) delivery checks passed (log: $LOG)"
+[ "$fail" -eq 0 ]
