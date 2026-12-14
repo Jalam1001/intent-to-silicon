@@ -28,6 +28,7 @@ any other use in the same window is counted too: treat these as upper bounds.
 | Time | Weekly limit used | 5-hour window used |
 |---|---|---|
 | 2026-12-14 19:39 (baseline) | 14% | 33% |
+| 2026-12-14 20:03 (release candidate ready) | 18% | 60% |
 
 ## CI minutes (GitHub Actions)
 
