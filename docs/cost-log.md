@@ -22,6 +22,7 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | v0.1-rc1 published, repo made public, run.sh checked from GitHub | 20:06 | 20:30 | Javed published and changed visibility |
 | 7: Android test, first try | 20:30 | 20:41 | QEMU could not start on the phone (missing libssl.so.4); run.sh reported it wrongly |
 | run.sh fixes and v0.1-rc2 | 20:37 | 20:48 | |
+| 7: Android test passes on rc1 after pkg upgrade | 20:41 | 20:46 | direct QEMU launch; 2+2, 2*3, 3/2 correct, 2x3 rejected |
 
 ## Claude plan usage
 
