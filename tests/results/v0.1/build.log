@@ -1,0 +1,7 @@
+Built Intent to Silicon v0.1:
+  calculator.bin: 4096 bytes
+  sectest.bin: 4096 bytes
+  sectest.img: 13824 bytes
+  system.img: 13824 bytes
+  sha256 3b7c3700cb17a9b7cc531a401e34e67a29811a307de27e4294d7be9a8d2780db  system.img
+  sha256 3aebd3198cf4d62d00e9b4bea3bad0da45f091ab00d68ff8c9d4057fc3409635  sectest.img

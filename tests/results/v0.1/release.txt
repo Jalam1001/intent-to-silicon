@@ -1,0 +1,54 @@
+  Release files for v0.1 in tests/results/v0.1/release-files:
+    SHA256SUMS: 229 bytes
+    manifest.txt: 541 bytes
+    run.sh: 12835 bytes
+    sizes.md: 538 bytes
+    system.img: 13824 bytes
+--- sha256sum -c SHA256SUMS
+system.img: OK
+manifest.txt: OK
+run.sh: OK
+--- manifest
+name=Intent to Silicon
+version=0.1
+tag=v0.1
+board=Raspberry Pi 3 Model B (BCM2837, 4x Cortex-A53)
+qemu_machine=raspi3b
+qemu_command=qemu-system-aarch64 -M raspi3b -kernel system.img -nographic -no-reboot
+load_address=0x80000
+image=system.img
+image_bytes=13824
+image_sha256=3b7c3700cb17a9b7cc531a401e34e67a29811a307de27e4294d7be9a8d2780db
+boot_stage_bytes=574
+kernel_bytes=8208
+calculator_bytes=1884
+app_header_bytes=64
+padding_bytes=3094
+runtime_memory_bytes=126976
+firmware_blobs=none
+source_commit=3d872e29a7bf4b25a2c54bfcd74857c914796300
+--- SD card package, built twice
+build 1: 3f8517703d808d714786cd0d2747edd2960f1eaf38bba510522f122ef6b539dc
+build 2: 3f8517703d808d714786cd0d2747edd2960f1eaf38bba510522f122ef6b539dc
+--- SD card package contents
+Archive:  build/out/pi3-sdcard-v0.1.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     1594  2026-01-01 00:00   pi3-sdcard/LICENCE.broadcom
+     1538  2026-01-01 00:00   pi3-sdcard/README.txt
+      545  2026-01-01 00:00   pi3-sdcard/SHA256SUMS
+    52476  2026-01-01 00:00   pi3-sdcard/bootcode.bin
+     1095  2026-01-01 00:00   pi3-sdcard/config.txt
+     7325  2026-01-01 00:00   pi3-sdcard/fixup.dat
+  2988128  2026-01-01 00:00   pi3-sdcard/start.elf
+    13824  2026-01-01 00:00   pi3-sdcard/system.img
+---------                     -------
+  3066525                     8 files
+bootcode.bin: OK
+start.elf: OK
+fixup.dat: OK
+config.txt: OK
+system.img: OK
+LICENCE.broadcom: OK
+README.txt: OK
+SD card system.img is the release image

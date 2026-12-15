@@ -4,12 +4,13 @@ A complete, minimal computing stack for the Raspberry Pi 3 Model B, written from
 scratch in ARM64 assembly and run in QEMU (`raspi3b` machine), including QEMU under
 Termux on Android.
 
-The whole system is one 13,840-byte file, `system.img` (v0.1-rc2): a 578-byte boot stage, an
-8,208-byte kernel and a 1,884-byte calculator, plus page alignment. QEMU loads it
-directly; no other firmware is needed.
+The whole system is one 13,824-byte file, `system.img` (v0.1): a 574-byte boot stage, an
+8,208-byte kernel and a 1,884-byte calculator, plus a 64-byte application header and
+page alignment. Running, it uses 124 KiB of RAM. QEMU loads it directly; no other
+firmware is needed.
 
-Status: v0.1-rc2, a release candidate for testing on Android. v0.1 is tagged after
-that test. Test results: `tests/results/v0.1-rc2/`.
+Status: v0.1, verified in QEMU (test results: `tests/results/v0.1/`). A package for a
+physical Raspberry Pi 3 is included but has not been run on a board yet.
 
 ## Run it on Android (Termux)
 
@@ -18,7 +19,8 @@ that test. Test results: `tests/results/v0.1-rc2/`.
     bash run.sh
 
 After that, `bash run.sh` is all you need: it checks for a newer release, downloads and
-verifies it only when there is one, keeps the previous one, and works offline.
+verifies it only when there is one, keeps the previous one, works offline, and keeps
+itself up to date.
 `bash run.sh --rollback` goes back one release. See `docs/delivery.md`.
 
 ## Layers
@@ -48,18 +50,30 @@ Outputs land in `build/out/` (`system.img`, `sectest.img`, `SHA256SUMS`).
 
     qemu-system-aarch64 -M raspi3b -kernel build/out/system.img -nographic -no-reboot
 
+## Physical Raspberry Pi 3 (untested)
+
+    scripts/make_sdcard.sh             # build/out/pi3-sdcard-v<version>.zip, firmware included
+
+See `hardware/README.md` for the SD card, wiring and what differs from QEMU.
+
 ## Tests
 
+    tests/run_all.sh QEMU_PATH         # every suite below, logs in tests/results/v<version>/
+    scripts/verify_assembly.sh         # all target code is ARM64 assembly
     python3 -I tests/run_tests.py     # boot, functional, security, crash recovery, timing
     tests/mutation_test.sh             # weakened kernels must be caught
-    tests/delivery_test.sh             # run.sh update, corruption, interruption, offline, rollback
+    tests/delivery_test.sh             # run.sh update, self-update, corruption, offline, rollback
+    python3 -I tests/isolation_evidence.py --out DIR   # privilege levels from QEMU's exception log
+    python3 -I tests/verify_resources.py --out DIR     # image bytes, live page tables, timing
 
 ## Documents
 
 - `PRD.md`: the requirements
-- `docs/architecture.md`: layers, memory map, system calls, why each kernel part exists
+- `docs/architecture.md`: execution sequence, memory map, MMU, exceptions, system calls, why each component exists
 - `docs/security.md`: protections, tests and limitations
+- `docs/security-report.md`: security verification results, expected against observed
+- `docs/resource-report.md`: image composition, runtime memory, timing, instruction counts
 - `docs/delivery.md`: run.sh, atomic updates, integrity versus publisher authentication
-- `hardware/README.md`: the board, its price, and what a real SD card would need
+- `hardware/README.md`: the board, the physical boot chain, the SD card package, QEMU versus hardware
 - `docs/cost-log.md`: time and money spent
 - `CHANGELOG.md` and `docs/releases/`: what each version added and its size

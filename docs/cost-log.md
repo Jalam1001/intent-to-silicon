@@ -23,6 +23,16 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | 7: Android test, first try | 20:30 | 20:41 | QEMU could not start on the phone (missing libssl.so.4); run.sh reported it wrongly |
 | run.sh fixes and v0.1-rc2 | 20:37 | 20:48 | |
 | 7: Android test passes on rc1 after pkg upgrade | 20:41 | 20:46 | direct QEMU launch; 2+2, 2*3, 3/2 correct, 2x3 rejected |
+| v0.1 final-release PRD received | 21:03 | | |
+| Security and resource verification | 21:04 | 21:12 | isolation evidence 53/53, resource verification 11/11 |
+| Paused: Claude plan's 5-hour limit reached | about 21:12 | 2026-12-15 00:15 | resumed at Javed's request ("Restart at 7:10 PM" New York time) |
+| Physical Pi 3 package pushed | 2026-12-15 00:15 | 00:15 | prepared before the pause |
+| run.sh self-update; delivery test fix | 00:16 | 00:23 | 42/42 delivery checks |
+| Architecture document and assembly-only check | 00:23 | 00:26 | 13/13 |
+| Full test run, release notes, cost log | 00:26 | 00:33 | every suite passes; v0.1 ready to publish |
+
+Active working time for v0.1, including rc1 and rc2: about 2 h 15 min (19:16-21:12 and
+00:15-00:33 UTC), plus the 3-hour pause for the usage limit.
 
 ## Claude plan usage
 
@@ -33,6 +43,9 @@ any other use in the same window is counted too: treat these as upper bounds.
 |---|---|---|
 | 2026-12-14 19:39 (baseline) | 14% | 33% |
 | 2026-12-14 20:03 (release candidate ready) | 18% | 60% |
+| 2026-12-14 21:04 (final-release PRD received) | 23% | 89% |
+| 2026-12-14 about 21:12 | - | 100% (limit reached; work paused) |
+| 2026-12-15 00:15 (5-hour window reset; work resumed) | - | reset |
 
 ## CI minutes (GitHub Actions)
 
@@ -44,3 +57,8 @@ month for private repositories; public repositories are not charged. No money sp
 |---|---|---:|---|
 | CI on f694934 | 2026-12-14 19:51 | 6 | failed: delivery test hung (test bug, fixed) |
 | CI on 634a04d | 2026-12-14 19:59 | 3 | passed |
+
+All workflow runs up to 2026-12-15 00:28 (14 runs: 13 CI, 1 release), from GitHub's
+timing API: 39.4 minutes in total, of which one CI run on fcc4fdd took 15 minutes
+(most of it waiting for a runner). One run failed (f694934, a test bug, fixed); all
+others passed. Cost: $0, the repository is public.

@@ -45,6 +45,14 @@ from EL0, kernel code readable from EL0, peripherals open to EL0, `write()` with
 buffer check, FP/SIMD not trapped) and confirms that the security tests fail for every one
 of them. This is the evidence that the tests can detect a missing protection.
 
+`tests/isolation_evidence.py` repeats the calculator and security runs with QEMU's own
+exception log switched on (`-d int`), so the evidence does not rest on what our kernel
+prints. It checks that the system drops from EL2 to EL1 before anything else, that every
+return to EL0 lands in the user region, that every exception from EL0 is taken to EL1,
+that each blocked operation raises the expected exception class in both QEMU's log and the
+kernel's report, and that the kernel itself never faults. Results, expected against
+observed: `docs/security-report.md` (v0.1: 53 of 53).
+
 ## Limitations
 
 These tests show that the listed protections work in QEMU. They do not show that the

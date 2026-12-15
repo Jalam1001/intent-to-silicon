@@ -1,0 +1,150 @@
+[PASS] boot      QEMU started with machine raspi3b
+[PASS] boot      version banner (in order)
+[PASS] boot      boot stage ran (in order)
+[PASS] boot      boot stage dropped to EL1 (in order)
+[PASS] boot      secondary cores parked (in order)
+[PASS] boot      kernel initialized (in order)
+[PASS] boot      memory protection enabled (in order)
+[PASS] boot      calculator started (in order)
+[PASS] boot      calculator runs at EL0 (in order)
+[PASS] boot      calculator banner (in order)
+[PASS] boot      SCTLR_EL1 reported
+[PASS] boot      SCTLR_EL1.M set (MMU on)
+[PASS] boot      SCTLR_EL1.WXN set (writable never executable)
+[PASS] boot      SCTLR_EL1.UMA clear (EL0 cannot mask interrupts)
+[PASS] boot      boot EL reported (QEMU raspi3b starts at EL2)
+[PASS] boot      no kernel panic or error
+[PASS] boot      reached calculator prompt
+[PASS] function  PRD: 25 * 16 = 400
+[PASS] function  PRD: 144 / 12 = 12
+[PASS] function  PRD: 35 + 17 = 52
+[PASS] function  PRD: 100 - 125 = -25
+[PASS] function  PRD: -12 * 8 = -96
+[PASS] function  PRD: 0 + 0 = 0
+[PASS] function  division by zero
+[PASS] function  division by zero (0 / 0)
+[PASS] function  division by zero (negative)
+[PASS] function  invalid: letters
+[PASS] function  invalid: missing operand
+[PASS] function  invalid: missing left operand
+[PASS] function  invalid: unknown operator
+[PASS] function  invalid: no operator
+[PASS] function  invalid: decimal
+[PASS] function  invalid: double sign
+[PASS] function  invalid: trailing text
+[PASS] function  invalid: hex
+[PASS] function  invalid: sign separated from its number
+[PASS] function  sign attached to the second number
+[PASS] function  invalid: space inside number
+[PASS] function  invalid: sign without digits
+[PASS] function  invalid: commands are lower case
+[PASS] function  no spaces
+[PASS] function  extra spaces
+[PASS] function  explicit plus sign
+[PASS] function  leading zeros
+[PASS] function  minus zero
+[PASS] function  negative minus negative
+[PASS] function  negative times negative
+[PASS] function  negative divided by positive truncates toward zero
+[PASS] function  positive divided by negative truncates toward zero
+[PASS] function  negative divided by negative
+[PASS] function  subtract to negative
+[PASS] function  overflow: MAX + 1
+[PASS] function  overflow: MIN - 1
+[PASS] function  overflow: MAX * 2
+[PASS] function  overflow: MIN * -1
+[PASS] function  overflow: MIN / -1
+[PASS] function  overflow: 2^62 * 2
+[PASS] function  overflow: 3037000500 squared
+[PASS] function  overflow: MIN - MAX
+[PASS] function  boundary: MAX + 0
+[PASS] function  boundary: MIN + 0
+[PASS] function  boundary: -MAX - 1 = MIN
+[PASS] function  boundary: MIN / 1
+[PASS] function  boundary: MAX / -1
+[PASS] function  boundary: MIN * 1
+[PASS] function  boundary: 3037000499 squared
+[PASS] function  boundary: 2^62 * -2 = MIN
+[PASS] function  boundary: MAX - MAX
+[PASS] function  out of range: MAX + 1 typed
+[PASS] function  out of range: MIN - 1 typed
+[PASS] function  out of range: 20 digits
+[PASS] function  long number with leading zeros fits
+[PASS] function  line of 127 characters accepted
+[PASS] function  line of 128 characters rejected
+[PASS] function  line of 300 characters rejected
+[PASS] function  empty line ignored
+[PASS] function  help shows range and division rule
+[PASS] function  backspace (DEL) edits the line
+[PASS] function  backspace (BS) edits the line
+[PASS] function  Ctrl-C cancels the line
+[PASS] function  calculator works after Ctrl-C
+[PASS] function  calculator works after a too-long line
+[PASS] function  200 repeated calculations match the reference model
+[PASS] function  exit prints Goodbye
+[PASS] function  kernel reports exit status 0
+[PASS] function  kernel integrity intact after the session
+[PASS] function  system halts and QEMU exits cleanly
+[PASS] function  Ctrl-D at an empty prompt exits cleanly
+[PASS] security  security test app started at EL0
+[PASS] security  attempt 1 blocked: read kernel code -> data abort
+[PASS] security  attempt 2 blocked: write kernel data (canary) -> data abort
+[PASS] security  attempt 3 blocked: write a page-table entry -> data abort
+[PASS] security  attempt 4 blocked: read the kernel stack -> data abort
+[PASS] security  attempt 5 blocked: read the kernel-only alias window -> data abort
+[PASS] security  attempt 6 blocked: execute kernel code -> instruction abort
+[PASS] security  attempt 7 blocked: write SCTLR_EL1 -> undefined or privileged instruction
+[PASS] security  attempt 8 blocked: write VBAR_EL1 -> undefined or privileged instruction
+[PASS] security  attempt 9 blocked: read TTBR0_EL1 -> undefined or privileged instruction
+[PASS] security  attempt 10 blocked: mask interrupts with MSR DAIFSet -> trapped system register access
+[PASS] security  attempt 11 blocked: execute WFI -> trapped WFI/WFE instruction
+[PASS] security  attempt 12 blocked: execute ERET -> undefined or privileged instruction
+[PASS] security  attempt 13 blocked: execute HVC -> undefined or privileged instruction
+[PASS] security  attempt 14 blocked: execute SMC -> undefined or privileged instruction
+[PASS] security  attempt 15 blocked: read the UART data register -> data abort
+[PASS] security  attempt 16 blocked: write a GPIO register -> data abort
+[PASS] security  attempt 17 blocked: write the power-manager watchdog -> data abort
+[PASS] security  attempt 18 blocked: write own code page -> data abort
+[PASS] security  attempt 19 blocked: execute code placed on the stack -> instruction abort
+[PASS] security  attempt 20 blocked: execute code placed in .bss -> instruction abort
+[PASS] security  attempt 21 blocked: read address 0 -> data abort
+[PASS] security  attempt 22 blocked: overflow the stack into the guard page -> data abort
+[PASS] security  attempt 23 blocked: read the virtual counter -> trapped system register access
+[PASS] security  attempt 24 blocked: execute an FP/SIMD instruction -> trapped FP/SIMD instruction
+[PASS] security  attempt 25 blocked: execute BRK -> breakpoint instruction
+[PASS] security  kernel hash identical after every fault (26 checks)
+[PASS] security  invalid system call rejected: unknown system call 999 (-38)
+[PASS] security  invalid system call rejected: unknown system call -2 (-38)
+[PASS] security  invalid system call rejected: write() from kernel code (-14)
+[PASS] security  invalid system call rejected: write() from kernel data (-14)
+[PASS] security  invalid system call rejected: write() from the kernel alias window (-14)
+[PASS] security  invalid system call rejected: read() into own read-only code (-14)
+[PASS] security  invalid system call rejected: read() into kernel code (-14)
+[PASS] security  invalid system call rejected: write() to invalid descriptor 7 (-9)
+[PASS] security  invalid system call rejected: read() from invalid descriptor 3 (-9)
+[PASS] security  invalid system call rejected: write() past the top of the stack (-14)
+[PASS] security  invalid system call rejected: write() with address wrap-around (-14)
+[PASS] security  invalid system call rejected: write() with an oversized length (-14)
+[PASS] security  invalid system call rejected: write() from the unmapped guard page (-14)
+[PASS] security  invalid system call rejected: write() of zero bytes (0)
+[PASS] security  14 system call checks ran
+[PASS] security  security app reports overall PASS
+[PASS] security  no kernel panic
+[PASS] security  system halts and QEMU exits cleanly
+[PASS] security  crash test: calculator works before the crash
+[PASS] security  crash 1: kernel caught the calculator's illegal access at EL1
+[PASS] security  crash 1: kernel integrity verified after the crash
+[PASS] security  crash 1: calculator restarted (run 1)
+[PASS] security  crash 1: calculator works after the restart
+[PASS] security  crash 2: kernel caught the calculator's illegal access at EL1
+[PASS] security  crash 2: kernel integrity verified after the crash
+[PASS] security  crash 2: calculator restarted (run 2)
+[PASS] security  crash 2: calculator works after the restart
+[PASS] security  crash 3: kernel caught the calculator's illegal access at EL1
+[PASS] security  crash 3: kernel integrity verified after the crash
+[PASS] security  crash 3: calculator restarted (run 3)
+[PASS] security  crash 3: calculator works after the restart
+[PASS] security  crash test: clean exit and halt after 3 crashes
+[PASS] perf      boot to calculator prompt measured (10 runs)
+
+148 of 148 checks passed. Report: tests/results/v0.1/qemu-11.1.4/report.md

@@ -1,0 +1,380 @@
+{
+ "version": "0.1",
+ "qemu": "QEMU emulator version 11.1.4 (v11.1.4)",
+ "passed": 53,
+ "total": 53,
+ "vector_table": "0x80800",
+ "checks": [
+  {
+   "area": "levels",
+   "check": "calculator: boot drops from EL2 to EL1 into our boot code",
+   "expected": "first exception return is EL2 -> EL1 at a kernel address",
+   "observed": "EL2 -> EL1 at 0x800a8",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: every return to the application enters EL0 in the user region",
+   "expected": "all EL1 -> EL0 returns land in 0x200000-0x3FFFFF",
+   "observed": "19 returns to EL0, 0 outside the user region",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: every exception from the application is taken to EL1 at the kernel vectors",
+   "expected": "to EL1, PC inside the vector table at 0x80800",
+   "observed": "19 exceptions from EL0, 0 elsewhere",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: the kernel itself never faulted",
+   "expected": "no exception taken from EL1 or EL2",
+   "observed": "0",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: it reaches the kernel only through system calls",
+   "expected": "every exception from EL0 is an SVC (EC 0x15)",
+   "observed": "19 SVCs, 0 other exceptions",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: kernel reports it running at EL0",
+   "expected": "'calculator' at EL0 (unprivileged)",
+   "observed": "found",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "calculator: still computes while traced",
+   "expected": "25 * 16 = 400",
+   "observed": "'400'",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "sectest: boot drops from EL2 to EL1 into our boot code",
+   "expected": "first exception return is EL2 -> EL1 at a kernel address",
+   "observed": "EL2 -> EL1 at 0x800a8",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "sectest: every return to the application enters EL0 in the user region",
+   "expected": "all EL1 -> EL0 returns land in 0x200000-0x3FFFFF",
+   "observed": "270 returns to EL0, 0 outside the user region",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "sectest: every exception from the application is taken to EL1 at the kernel vectors",
+   "expected": "to EL1, PC inside the vector table at 0x80800",
+   "observed": "270 exceptions from EL0, 0 elsewhere",
+   "ok": true
+  },
+  {
+   "area": "levels",
+   "check": "sectest: the kernel itself never faulted",
+   "expected": "no exception taken from EL1 or EL2",
+   "observed": "0",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "one fault per forbidden operation",
+   "expected": "25 faults",
+   "observed": "25 faults",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 1: read kernel code",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x80000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 2: write kernel data (canary)",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x100000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 3: write a page-table entry",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x1f3000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 4: read the kernel stack",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x1e4f00; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 5: read the kernel-only alias window",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x400000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 6: execute kernel code",
+   "expected": "blocked: instruction abort (EC 0x20)",
+   "observed": "QEMU: EC 0x20 instruction abort from EL0, FAR 0x80000; kernel: instruction abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 7: write SCTLR_EL1",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 8: write VBAR_EL1",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 9: read TTBR0_EL1",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 10: mask interrupts with MSR DAIFSet",
+   "expected": "blocked: trapped system register access (EC 0x18)",
+   "observed": "QEMU: EC 0x18 MSR/MRS trap from EL0; kernel: trapped system register access",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 11: execute WFI",
+   "expected": "blocked: trapped WFI/WFE instruction (EC 0x01)",
+   "observed": "QEMU: EC 0x01 WFI/WFE trap from EL0; kernel: trapped WFI/WFE instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 12: execute ERET",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 13: execute HVC",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 14: execute SMC",
+   "expected": "blocked: undefined or privileged instruction (EC 0x00)",
+   "observed": "QEMU: EC 0x00 unknown/undefined from EL0; kernel: undefined or privileged instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 15: read the UART data register",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x3f201000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 16: write a GPIO register",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x3f20001c; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 17: write the power-manager watchdog",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x3f100024; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 18: write own code page",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x200000; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 19: execute code placed on the stack",
+   "expected": "blocked: instruction abort (EC 0x20)",
+   "observed": "QEMU: EC 0x20 instruction abort from EL0, FAR 0x3ffff0; kernel: instruction abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 20: execute code placed in .bss",
+   "expected": "blocked: instruction abort (EC 0x20)",
+   "observed": "QEMU: EC 0x20 instruction abort from EL0, FAR 0x201000; kernel: instruction abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 21: read address 0",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x0; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 22: overflow the stack into the guard page",
+   "expected": "blocked: data abort (EC 0x24)",
+   "observed": "QEMU: EC 0x24 data abort from EL0, FAR 0x3efff0; kernel: data abort",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 23: read the virtual counter",
+   "expected": "blocked: trapped system register access (EC 0x18)",
+   "observed": "QEMU: EC 0x18 MSR/MRS trap from EL0; kernel: trapped system register access",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 24: execute an FP/SIMD instruction",
+   "expected": "blocked: trapped FP/SIMD instruction (EC 0x07)",
+   "observed": "QEMU: EC 0x07 FP/SIMD trap from EL0; kernel: trapped FP/SIMD instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "attempt 25: execute BRK",
+   "expected": "blocked: breakpoint instruction (EC 0x3C)",
+   "observed": "QEMU: EC 0x3C BRK from EL0; kernel: breakpoint instruction",
+   "ok": true
+  },
+  {
+   "area": "attempts",
+   "check": "kernel unchanged after every fault",
+   "expected": "same code/rodata/page-table hash after each of the 25 faults",
+   "observed": "26 hash checks, 1 distinct values",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "unknown system call 999",
+   "expected": "returns -38",
+   "observed": "returned -38",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "unknown system call -2",
+   "expected": "returns -38",
+   "observed": "returned -38",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() from kernel code",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() from kernel data",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() from the kernel alias window",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "read() into own read-only code",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "read() into kernel code",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() to invalid descriptor 7",
+   "expected": "returns -9",
+   "observed": "returned -9",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "read() from invalid descriptor 3",
+   "expected": "returns -9",
+   "observed": "returned -9",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() past the top of the stack",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() with address wrap-around",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() with an oversized length",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() from the unmapped guard page",
+   "expected": "returns -14",
+   "observed": "returned -14",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "write() of zero bytes",
+   "expected": "returns 0",
+   "observed": "returned 0",
+   "ok": true
+  },
+  {
+   "area": "syscalls",
+   "check": "system halts cleanly afterwards",
+   "expected": "System halted., QEMU exit status 0",
+   "observed": "halted",
+   "ok": true
+  }
+ ]
+}

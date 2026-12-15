@@ -5,8 +5,37 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | system.img | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.1 (2026-12-15)
+
+No new application features; the boot stage, kernel and calculator code are unchanged
+since rc1. The image is 16 bytes smaller only because the version string is shorter.
+
+- Architecture verification: `docs/architecture.md` rewritten (execution sequence with
+  register values, page tables, stacks, exceptions, UART, termination, every component
+  justified); `scripts/verify_assembly.sh` checks that all target code is ARM64 assembly.
+- Security verification: `tests/isolation_evidence.py` observes privilege levels and every
+  blocked operation in QEMU's own exception log; report in `docs/security-report.md`.
+- Resource verification: `tests/verify_resources.py` assigns every image byte, reads the
+  page tables back from the running system, measures timing and counts instructions;
+  report in `docs/resource-report.md`. The size table now lists the 64-byte application
+  header separately (it had been counted as padding), and runtime memory is counted in
+  whole mapped pages: 126,976 bytes (rc1/rc2 said 124,432).
+- Physical Pi 3 package: `scripts/make_sdcard.sh` builds a reproducible
+  `pi3-sdcard-v0.1.zip` with the official firmware (pinned by SHA-256), `config.txt` and
+  instructions; `hardware/fetch_firmware.sh` downloads the firmware; `hardware/README.md`
+  explains the physical boot. Not tested on a board.
+- run.sh updates itself from the newest release's verified copy (`--no-self-update` to
+  opt out); releases now include `run.sh` in `SHA256SUMS`. The rc1 run.sh still installs
+  v0.1.
+- Tests: `tests/run_all.sh` runs every suite; results in `tests/results/v0.1/`. CI and the
+  release workflow run all suites; the release also attaches the SD card zip.
+- Fixed in the delivery test: its check function evaluated only the first part of a
+  condition joined with `&&`, so 20 checks reported for rc1 and rc2 tested less than their
+  names said. All 42 checks now pass with whole conditions.
 
 ## v0.1-rc2 (2026-12-14)
 
