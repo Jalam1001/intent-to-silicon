@@ -58,10 +58,15 @@ any other use in the same window is counted too: treat these as upper bounds.
 | 2026-12-14 about 21:12 | - | 100% (limit reached; work paused) |
 | 2026-12-15 00:15 (5-hour window reset; work resumed) | - | reset |
 | 2026-12-15 00:36 (v0.1 ready to publish) | 31% | 37% |
+| 2026-12-15 01:59 (v0.2 ready to publish) | 41% | 94% |
 
 From the final-release PRD to v0.1 ready, the weekly reading rose from 23% to 31%; the
 whole project so far, from the 14% baseline, used about 17 points of a week's limit
 (upper bound, as above). Money spent: $0.
+
+v0.2, from its PRD to the release being ready to publish, used about 10 points of the
+week (31% to 41%, upper bound). The 5-hour window was at 94% when v0.2 was ready.
+Money spent on v0.2: $0.
 
 ## CI minutes (GitHub Actions)
 
