@@ -1,4 +1,4 @@
-From 12305bfc2766c0fe735d5241894b15993347d7fe Mon Sep 17 00:00:00 2001
+From aeb810f22d1555c559f7986359306190fbd1fec5 Mon Sep 17 00:00:00 2001
 From: Intent to Silicon <noreply@anthropic.com>
 Date: Tue, 15 Dec 2026 04:12:57 +0000
 Subject: [PATCH] hw/arm: add a minimal Allwinner H616 SoC and Orange Pi Zero 2
@@ -9,13 +9,13 @@ Written for the Intent to Silicon project (v0.3).
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  hw/arm/Kconfig                  |  13 ++
- hw/arm/allwinner-h616.c         | 333 ++++++++++++++++++++++++++++++++
+ hw/arm/allwinner-h616.c         | 356 ++++++++++++++++++++++++++++++++
  hw/arm/meson.build              |   1 +
- hw/arm/orangepi-zero2.c         | 100 ++++++++++
+ hw/arm/orangepi-zero2.c         | 117 +++++++++++
  hw/sd/Kconfig                   |   4 +
  hw/sd/meson.build               |   2 +-
- include/hw/arm/allwinner-h616.h |  78 ++++++++
- 7 files changed, 530 insertions(+), 1 deletion(-)
+ include/hw/arm/allwinner-h616.h |  78 +++++++
+ 7 files changed, 570 insertions(+), 1 deletion(-)
  create mode 100644 hw/arm/allwinner-h616.c
  create mode 100644 hw/arm/orangepi-zero2.c
  create mode 100644 include/hw/arm/allwinner-h616.h
@@ -60,10 +60,10 @@ index 6f5b2ad..f113f98 100644
      bool
 diff --git a/hw/arm/allwinner-h616.c b/hw/arm/allwinner-h616.c
 new file mode 100644
-index 0000000..5c691df
+index 0000000..968e289
 --- /dev/null
 +++ b/hw/arm/allwinner-h616.c
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,356 @@
 +/*
 + * Allwinner H616 System on Chip emulation (minimal model)
 + *
@@ -208,7 +208,7 @@ index 0000000..5c691df
 +                                  Error **errp)
 +{
 +    g_autofree uint8_t *buf = g_new0(uint8_t, AW_H616_BOOT0_MAX);
-+    uint32_t length, stored, sum = 0;
++    uint32_t length, stored, binst, entry, sum = 0;
 +
 +    if (blk_pread(blk, EGON_SD_OFFSET, AW_H616_BOOT0_MAX, buf, 0) < 0) {
 +        error_setg(errp, "H616 BROM: cannot read the SD card at 8 KiB");
@@ -240,6 +240,29 @@ index 0000000..5c691df
 +    }
 +    stl_le_p(buf + EGON_OFF_CHECKSUM, stored);
 +    stl_le_p(buf + EGON_OFF_BOOT_MEDIA, 0);    /* SUNXI_BOOTED_FROM_MMC0 */
++
++    /*
++     * The first word is an AArch32 "b" over the header; the Boot ROM jumps
++     * to its target. A 64-bit BOOT0 places a stub there that writes the
++     * same address to the RVBAR mapping and warm-resets into AArch64
++     * (QEMU models RMR_EL3 as read-only, see orangepi-zero2.c), so CPU0
++     * resets in AArch64 at the branch target with RVBAR holding it.
++     */
++    binst = ldl_le_p(buf);
++    if ((binst & 0xff000000) != 0xea000000 || (binst & 0x00800000)) {
++        error_setg(errp, "H616 BROM: BOOT0 does not start with a forward "
++                   "AArch32 branch (0x%08x)", binst);
++        return false;
++    }
++    entry = 8 + ((binst & 0x00ffffff) << 2);
++    if (entry < EGON_OFF_BOOT_MEDIA + 4 || entry >= length) {
++        error_setg(errp, "H616 BROM: BOOT0 entry offset 0x%x is outside "
++                   "the image", entry);
++        return false;
++    }
++    for (int i = 0; i < AW_H616_NUM_CPUS; i++) {
++        s->cpus[i].rvbar_prop = s->memmap[AW_H616_DEV_SRAM_A1] + entry;
++    }
 +
 +    rom_add_blob("allwinner-h616.boot0", buf, length, length,
 +                 s->memmap[AW_H616_DEV_SRAM_A1], NULL, NULL, NULL, NULL,
@@ -275,7 +298,7 @@ index 0000000..5c691df
 +        qdev_prop_set_bit(cpu, "start-powered-off", i > 0);
 +        qdev_prop_set_bit(cpu, "has_el3", true);
 +        qdev_prop_set_bit(cpu, "has_el2", true);
-+        /* The Boot ROM hands over to BOOT0 at the start of SRAM A1 */
++        /* Updated to the BOOT0 entry point by allwinner_h616_bootrom_setup */
 +        qdev_prop_set_uint64(cpu, "rvbar", s->memmap[AW_H616_DEV_SRAM_A1]);
 +        /* Generic timer runs from the 24 MHz oscillator */
 +        qdev_prop_set_uint64(cpu, "cntfrq", 24 * 1000 * 1000);
@@ -411,10 +434,10 @@ index 4233a80..95cc9bd 100644
  arm_common_ss.add(when: 'CONFIG_MAX78000_SOC', if_true: files('max78000_soc.c'))
 diff --git a/hw/arm/orangepi-zero2.c b/hw/arm/orangepi-zero2.c
 new file mode 100644
-index 0000000..09551bf
+index 0000000..b944163
 --- /dev/null
 +++ b/hw/arm/orangepi-zero2.c
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,117 @@
 +/*
 + * Orange Pi Zero 2 (Allwinner H616) machine, minimal model
 + *
@@ -422,10 +445,13 @@ index 0000000..09551bf
 + * the real one: the H616 Boot ROM model reads BOOT0 from the microSD card
 + * (eGON.BT0 header at 8 KiB) into SRAM and starts core 0 there.
 + *
-+ * Deviation: the real Boot ROM runs in AArch32 and enters BOOT0 in
-+ * AArch32; a 64-bit BOOT0 then requests a warm reset into AArch64 through
-+ * RMR. QEMU's Cortex-A53 resets straight into AArch64, so this machine
-+ * enters BOOT0 in AArch64 at EL3, the state that switch produces.
++ * Deviation: the real Boot ROM runs in AArch32 and jumps to BOOT0 in
++ * AArch32 (to the target of the branch in the eGON header). A 64-bit
++ * BOOT0 puts a stub there that writes that address to the RVBAR mapping
++ * and warm-resets into AArch64 through RMR. QEMU models RMR as read-only,
++ * so this machine starts CPU0 directly in the state that switch produces:
++ * AArch64, EL3, at the branch target, with RVBAR_EL3 holding it. The
++ * AArch32 stub itself is never executed here.
 + *
 + * SPDX-License-Identifier: GPL-2.0-or-later
 + */
@@ -437,11 +463,22 @@ index 0000000..09551bf
 +#include "system/address-spaces.h"
 +#include "system/block-backend.h"
 +#include "system/blockdev.h"
++#include "system/reset.h"
 +#include "hw/core/boards.h"
 +#include "hw/core/qdev-properties.h"
 +#include "hw/sd/sd.h"
 +#include "hw/arm/allwinner-h616.h"
 +#include "hw/arm/machines-qom.h"
++
++/*
++ * No kernel loader is involved (arm_load_kernel is not used), so reset the
++ * cores here: each reset samples RVBAR, which the Boot ROM model has set to
++ * the BOOT0 entry point.
++ */
++static void orangepi_zero2_cpu_reset(void *opaque)
++{
++    cpu_reset(CPU(opaque));
++}
 +
 +static void orangepi_zero2_init(MachineState *machine)
 +{
@@ -490,6 +527,9 @@ index 0000000..09551bf
 +    if (!allwinner_h616_bootrom_setup(h616, blk, &err)) {
 +        error_report_err(err);
 +        exit(1);
++    }
++    for (int i = 0; i < AW_H616_NUM_CPUS; i++) {
++        qemu_register_reset(orangepi_zero2_cpu_reset, &h616->cpus[i]);
 +    }
 +}
 +
