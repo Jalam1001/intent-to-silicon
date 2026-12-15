@@ -7,7 +7,13 @@
 #   bash run.sh --use v0.1    switch to an installed release, launch
 #   bash run.sh --list        list installed releases
 #   bash run.sh --update-only update if needed, do not launch
+#   bash run.sh --no-self-update  as above, but never replace this script
 #   bash run.sh --help
+#
+# Each release also carries its own run.sh, listed in SHA256SUMS. After an online
+# update check, if the newest release's verified run.sh differs from this file,
+# this file is replaced with it (a backup is kept) and the new one is started.
+# Set I2S_NO_SELF_UPDATE=1, or pass --no-self-update, to keep this file as it is.
 #
 # Files live in $I2S_HOME (default ~/.intent-to-silicon):
 #   releases/<tag>/   one verified release per directory, never modified after install
@@ -22,12 +28,16 @@ BASE_URL="${I2S_BASE_URL:-https://github.com}"   # overridable for tests
 HOME_DIR="${I2S_HOME:-$HOME/.intent-to-silicon}"
 QEMU="${I2S_QEMU:-qemu-system-aarch64}"
 ASSETS=(system.img SHA256SUMS manifest.txt)
+OPTIONAL_ASSETS=(run.sh)   # releases before v0.1 do not have it
+SELF_UPDATE=1; [ -n "${I2S_NO_SELF_UPDATE:-}" ] && SELF_UPDATE=0
+ORIG_ARGS=("$@")
+LATEST=""
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'run.sh: %s\n' "$*" >&2; }
 die()  { warn "$*"; exit 1; }
 
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
 
 MODE=normal
 USE_TAG=""
@@ -38,6 +48,7 @@ while [ $# -gt 0 ]; do
     --use) shift; [ $# -gt 0 ] || die "--use needs a version, for example --use v0.1"; MODE=use; USE_TAG="$1" ;;
     --list) MODE=list ;;
     --update-only) MODE=update-only ;;
+    --no-self-update) SELF_UPDATE=0 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see bash run.sh --help)" ;;
   esac
@@ -112,6 +123,12 @@ verify_dir() {
     got="$(sha256sum "$dir/$f" | awk '{ print $1 }')"
     [ "$want" = "$got" ] || { warn "$dir: SHA-256 mismatch for $f (expected $want, got $got)"; return 1; }
   done
+  # run.sh is optional, but if it is present it must match its listed checksum.
+  if [ -f "$dir/run.sh" ]; then
+    want="$(awk '$2 == "run.sh" || $2 == "*run.sh" { print $1 }' "$dir/SHA256SUMS")"
+    got="$(sha256sum "$dir/run.sh" | awk '{ print $1 }')"
+    [ -n "$want" ] && [ "$want" = "$got" ] || { warn "$dir: run.sh does not match SHA256SUMS"; return 1; }
+  fi
 }
 
 # Version order: v0.10 > v0.9 > v0.1 > v0.1-rc2 > v0.1-rc1.
@@ -149,6 +166,16 @@ install_release() {
     fi
     mv -f "$stage/$f.part" "$stage/$f"
   done
+  # Optional files: fetched only if SHA256SUMS lists them; then they must verify.
+  for f in "${OPTIONAL_ASSETS[@]}"; do
+    awk -v f="$f" '$2 == f || $2 == "*" f { found = 1 } END { exit !found }' "$stage/SHA256SUMS" || continue
+    if ! curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+         -o "$stage/$f.part" "$BASE_URL/$REPO/releases/download/$tag/$f"; then
+      warn "download of $f for $tag failed; keeping the installed release"
+      rm -rf "$stage"; return 1
+    fi
+    mv -f "$stage/$f.part" "$stage/$f"
+  done
   if ! verify_dir "$stage"; then
     warn "release $tag failed verification and was not installed"
     rm -rf "$stage"; return 1
@@ -174,6 +201,7 @@ update() {
     if [ -n "$cur" ]; then say "Offline or GitHub unreachable; using installed $cur."; return 0; fi
     die "cannot reach GitHub and nothing is installed yet. Connect to the internet and run again."
   fi
+  LATEST="$latest"
   if [ -z "$cur" ]; then
     say "First-time install of $latest."
     install_release "$latest" || die "installation failed; nothing was installed"
@@ -183,6 +211,34 @@ update() {
   else
     say "Up to date ($cur)."
   fi
+}
+
+# Replace this script with the run.sh of the newest release, if that differs.
+# Only after an online check found the newest tag and it is installed and verified,
+# so a rollback or an older --use never downgrades the launcher. The new file is
+# written next to this one and renamed over it (atomic; the running bash keeps
+# reading the old file), the old one is kept as $HOME_DIR/run.sh.previous, and
+# the new one is started once with the same arguments.
+self_update() {
+  [ "$SELF_UPDATE" = 1 ] && [ -z "${I2S_SELF_UPDATED:-}" ] && [ -n "$LATEST" ] || return 0
+  local new="$HOME_DIR/releases/$LATEST/run.sh" me tmp
+  [ -f "$new" ] || return 0
+  me="$(readlink -f "$0" 2>/dev/null)" || return 0
+  [ -f "$me" ] || return 0
+  # sha256sum, not cmp: cmp is not in every Termux install
+  [ "$(sha256sum < "$new")" = "$(sha256sum < "$me")" ] && return 0
+  verify_dir "$HOME_DIR/releases/$LATEST" || { warn "launcher in $LATEST failed verification; not used"; return 0; }
+  bash -n "$new" 2>/dev/null || { warn "launcher in $LATEST does not parse; not used"; return 0; }
+  if [ ! -w "$(dirname "$me")" ]; then
+    warn "a newer run.sh is in $LATEST, but $(dirname "$me") is not writable; keeping this one"
+    return 0
+  fi
+  tmp="$me.new.$$"
+  cp "$new" "$tmp" && chmod --reference="$me" "$tmp" 2>/dev/null; [ -f "$tmp" ] || return 0
+  cp -p "$me" "$HOME_DIR/run.sh.previous" 2>/dev/null || true
+  if ! mv -f "$tmp" "$me"; then rm -f "$tmp"; warn "could not replace run.sh; keeping this one"; return 0; fi
+  say "Updated run.sh to the launcher from $LATEST (old one saved as $HOME_DIR/run.sh.previous)."
+  I2S_SELF_UPDATED=1 exec bash "$me" "${ORIG_ARGS[@]}"
 }
 
 # ---------------------------------------------------------------- launch
@@ -228,7 +284,7 @@ case "$MODE" in
   offline)
     detect_env; launch ;;
   update-only)
-    detect_env; update ;;
+    detect_env; update; self_update ;;
   normal)
-    detect_env; update; launch ;;
+    detect_env; update; self_update; launch ;;
 esac

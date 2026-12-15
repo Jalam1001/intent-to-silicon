@@ -4,7 +4,8 @@
 # Produces in out-dir (default build/release):
 #   system.img    the one file QEMU loads (kernel + boot stage + calculator)
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
-#   SHA256SUMS    SHA-256 of system.img and manifest.txt
+#   run.sh        the Termux launcher, so run.sh can update itself
+#   SHA256SUMS    SHA-256 of system.img, manifest.txt and run.sh
 #   sizes.md      size table for the release notes
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +16,7 @@ TAG="v$VERSION"
 [ -f "$B/out/system.img" ] || { echo "make_release.sh: run ./build.sh first" >&2; exit 1; }
 python3 -I scripts/size_report.py "$B" >/dev/null
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$B/out/system.img" "$B/out/sizes.md" "$OUT/"
+cp "$B/out/system.img" "$B/out/sizes.md" run.sh "$OUT/"
 COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 DIRTY=""; git diff --quiet HEAD 2>/dev/null || DIRTY=" (uncommitted changes)"
 sizes_json="$B/out/sizes.json"
@@ -40,6 +41,6 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "firmware_blobs=none"
   echo "source_commit=$COMMIT$DIRTY"
 } > "$OUT/manifest.txt"
-( cd "$OUT" && sha256sum system.img manifest.txt > SHA256SUMS )
+( cd "$OUT" && sha256sum system.img manifest.txt run.sh > SHA256SUMS )
 echo "Release files for $TAG in $OUT:"
 ( cd "$OUT" && ls -l | awk 'NR>1 {print "  " $9 ": " $5 " bytes"}' )

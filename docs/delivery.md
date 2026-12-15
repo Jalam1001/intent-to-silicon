@@ -29,6 +29,7 @@ bash run.sh
 10. Works offline: if GitHub can't be reached it launches the installed release.
 11. Rolls back with `bash run.sh --rollback`; `--use <tag>` picks any installed release,
     `--list` shows them, `--offline` skips the network.
+12. Updates itself (from v0.1 on): see below.
 
 Files are kept in `~/.intent-to-silicon/releases/<tag>/`, with `current` and `previous`
 symlinks. Every release you install stays there, so you can go back to any of them.
@@ -40,6 +41,41 @@ arrived and matched its checksum is the directory renamed into `releases/`, and 
 is the `current` symlink replaced (also by rename). If the download is interrupted, the
 phone loses power or a file is corrupt, the staging directory is discarded and the old
 release keeps working.
+
+## Launcher self-update
+
+From v0.1, each release carries its own `run.sh`, listed in `SHA256SUMS` beside the
+image and the manifest. After an online check finds the newest release and it is
+installed and verified, run.sh compares that release's `run.sh` with itself. If they
+differ, it:
+
+1. checks the new file against `SHA256SUMS` again and checks that bash can parse it;
+2. writes it beside the running script as `run.sh.new.<pid>`, with the same permissions;
+3. saves the old script as `~/.intent-to-silicon/run.sh.previous`;
+4. renames the new file over the old one (atomic; the running bash keeps reading the
+   old file, so a script never changes under itself while it runs);
+5. starts the new script once with the same arguments (`I2S_SELF_UPDATED=1` stops a loop).
+
+It never happens with `--offline`, `--rollback`, `--use` or `--list`, so going back to an
+older release never brings back an older launcher. To keep your own copy unchanged, pass
+`--no-self-update` or set `I2S_NO_SELF_UPDATE=1`. If the directory holding run.sh is not
+writable, run.sh says so and carries on with itself. To undo a launcher update:
+`cp ~/.intent-to-silicon/run.sh.previous run.sh`.
+
+Backward compatibility: the v0.1-rc1 launcher that is already on the phone ignores the
+extra `run.sh` line in `SHA256SUMS`, so it installs and runs v0.1 unchanged (tested).
+It cannot update itself, because it predates this feature, so moving to the self-updating
+launcher takes one last manual download:
+
+```
+curl -fsSLO https://github.com/Jalam1001/intent-to-silicon/releases/latest/download/run.sh
+```
+
+After that, launcher changes arrive with releases.
+
+The trust is the same as for the image: the new `run.sh` is accepted only if it matches
+the checksum published in the same release, fetched over HTTPS from github.com. A
+publisher signature would strengthen both (see below).
 
 ## Integrity is not authentication
 
@@ -59,7 +95,11 @@ run.sh already carries) would close that gap; it is not in v0.1.
 own version), serves them from `tests/release_server.py` in the same URL layout as
 github.com, and runs the real `run.sh` through first install, no update, newer release,
 corrupt image, interrupted download, offline, `--offline`, rollback, `--use`, `--list`,
-a tampered installed image, and a first install while offline. Each launch boots the
+a tampered installed image, a QEMU that cannot start, a slow QEMU machine list, the
+launcher self-update (applied once, opt-out by flag and by variable, backup kept, no
+downgrade on rollback, a tampered `run.sh` in a release refused, an older release with
+no `run.sh` still installed), the v0.1-rc1 launcher installing a release that lists
+`run.sh`, and a first install while offline. Each launch boots the
 image in QEMU and runs a calculation. A local server is used because a corrupt file or a
 dropped connection cannot be forced on github.com; run.sh is also run against the real
 GitHub release before it is handed over.

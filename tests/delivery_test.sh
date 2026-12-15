@@ -43,12 +43,28 @@ build_release 0.2
 # v0.3 corrupt: one byte of the image changed after the checksums were made
 mkdir -p "$W/srv/v0.3-corrupt"; cp "$W/srv/v0.2/"* "$W/srv/v0.3-corrupt/"
 sed -i 's/^tag=v0.2$/tag=v0.3-corrupt/' "$W/srv/v0.3-corrupt/manifest.txt"
-(cd "$W/srv/v0.3-corrupt" && sha256sum system.img manifest.txt > SHA256SUMS)
+(cd "$W/srv/v0.3-corrupt" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
 flip "$W/srv/v0.3-corrupt/system.img" 100
 # v0.4 good files, but the server will drop the connection mid-image
 mkdir -p "$W/srv/v0.4"; cp "$W/srv/v0.2/"* "$W/srv/v0.4/"
 sed -i 's/^tag=v0.2$/tag=v0.4/' "$W/srv/v0.4/manifest.txt"
-(cd "$W/srv/v0.4" && sha256sum system.img manifest.txt > SHA256SUMS)
+(cd "$W/srv/v0.4" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+# v0.5 carries a newer launcher (its "Checking GitHub" line names v0.5)
+mkrel() {   # new-tag from-tag : copy a release under a new tag, checksums redone
+  mkdir -p "$W/srv/$1"; cp "$W/srv/$2/"* "$W/srv/$1/"
+  sed -i "s/^tag=$2\$/tag=$1/" "$W/srv/$1/manifest.txt"
+  (cd "$W/srv/$1" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+}
+mkdir -p "$W/srv/v0.5"; cp "$W/srv/v0.2/"* "$W/srv/v0.5/"
+sed -i 's/Checking GitHub for/Checking GitHub (launcher v0.5) for/' "$W/srv/v0.5/run.sh"
+sed -i 's/^tag=v0.2$/tag=v0.5/' "$W/srv/v0.5/manifest.txt"
+(cd "$W/srv/v0.5" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+# v0.6: its run.sh was changed after the checksums were made
+mkrel v0.6 v0.5; echo 'echo tampered' >> "$W/srv/v0.6/run.sh"
+# v0.7-old: laid out like v0.1-rc1, with no run.sh in the release
+mkdir -p "$W/srv/v0.7-old"; cp "$W/srv/v0.2/system.img" "$W/srv/v0.2/manifest.txt" "$W/srv/v0.7-old/"
+sed -i 's/^tag=v0.2$/tag=v0.7-old/' "$W/srv/v0.7-old/manifest.txt"
+(cd "$W/srv/v0.7-old" && sha256sum system.img manifest.txt > SHA256SUMS)
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -61,16 +77,22 @@ latest() { echo "$1" > "$W/srv/LATEST"; }
 export I2S_HOME="$W/home" I2S_BASE_URL="http://127.0.0.1:$PORT" I2S_REPO="test/intent-to-silicon"
 export PATH="$W/bin:$PATH"
 
+# The launcher is a copy, as on a phone, because run.sh may replace itself.
+LAUNCHER="$W/phone/run.sh"; mkdir -p "$W/phone"; cp "$ROOT/run.sh" "$LAUNCHER"
 # run.sh with the calculator driven over its console: wait, compute, exit
 run() {   # args... ; output in $OUT, status in $RC
-  OUT="$( (sleep 1.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | timeout 30 bash "$ROOT/run.sh" "$@" 2>&1)"
+  OUT="$( (sleep 1.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | timeout 30 bash "$LAUNCHER" "$@" 2>&1)"
   RC=$?
   printf '\n===== bash run.sh %s (exit %s)\n%s\n' "$*" "$RC" "$OUT" >> "$LOG"
 }
 pass=0; fail=0
-check() {   # name, condition-command...
+check() {   # name, condition-command...   or   name, 'condition string'
+  # A condition with && or ! must be one quoted string: unquoted, the shell
+  # would apply only the first part to the check and run the rest outside it.
   local name=$1; shift
-  if "$@"; then echo "[PASS] delivery  $name"; pass=$((pass+1)); else echo "[FAIL] delivery  $name"; fail=$((fail+1)); fi
+  local ok=1
+  if [ $# -eq 1 ]; then eval "$1" || ok=0; else "$@" || ok=0; fi
+  if [ "$ok" = 1 ]; then echo "[PASS] delivery  $name"; pass=$((pass+1)); else echo "[FAIL] delivery  $name"; fail=$((fail+1)); fi
 }
 has() { grep -qF -- "$1" <<<"$OUT"; }
 current() { basename "$(readlink "$I2S_HOME/current" 2>/dev/null)"; }
@@ -94,7 +116,7 @@ check "no update available: boots v0.1" booted 0.1
 latest v0.2; run
 check "newer release found and installed" has "Update available: v0.1 -> v0.2."
 check "newer release boots and prints v0.2" booted 0.2
-check "previous release kept as v0.1" [ "$(previous)" = v0.1 ] && [ -f "$I2S_HOME/releases/v0.1/system.img" ]
+check "previous release kept as v0.1" '[ "$(previous)" = v0.1 ] && [ -f "$I2S_HOME/releases/v0.1/system.img" ]'
 
 latest v0.3-corrupt; run
 check "corrupt image rejected by SHA-256" has "SHA-256 mismatch for system.img"
@@ -105,7 +127,7 @@ check "after rejection, staging area is clean" staging_clean
 latest v0.4; echo "v0.4/system.img 5000" > "$W/srv/CUT"; run
 check "interrupted download detected" has "download of system.img for v0.4 failed"
 check "interrupted release not installed" [ ! -e "$I2S_HOME/releases/v0.4" ]
-check "after interruption, still boots v0.2" booted 0.2 && [ "$(current)" = v0.2 ]
+check "after interruption, still boots v0.2" 'booted 0.2 && [ "$(current)" = v0.2 ]'
 check "after interruption, no partial files left" staging_clean
 rm -f "$W/srv/CUT"
 
@@ -114,19 +136,19 @@ run
 check "offline: falls back to the installed release" has "Offline or GitHub unreachable; using installed v0.2."
 check "offline: boots v0.2" booted 0.2
 run --offline
-check "--offline boots without going online" booted 0.2 && ! has "Checking GitHub"
+check "--offline boots without going online" 'booted 0.2 && ! has "Checking GitHub"'
 
 run --rollback
 check "rollback switches v0.2 -> v0.1" has "Rolled back: v0.2 -> v0.1."
-check "rollback boots v0.1" booted 0.1 && [ "$(current)" = v0.1 ] && [ "$(previous)" = v0.2 ]
+check "rollback boots v0.1" 'booted 0.1 && [ "$(current)" = v0.1 ] && [ "$(previous)" = v0.2 ]'
 run --use v0.2
-check "--use switches to an installed release" booted 0.2 && [ "$(current)" = v0.2 ]
-OUT="$(bash "$ROOT/run.sh" --list 2>&1)"
-check "--list shows both releases" has "v0.1 (previous)" && has "v0.2 (current)"
+check "--use switches to an installed release" 'booted 0.2 && [ "$(current)" = v0.2 ]'
+OUT="$(bash "$LAUNCHER" --list 2>&1)"
+check "--list shows both releases" 'has "v0.1 (previous)" && has "v0.2 (current)"'
 
 flip "$I2S_HOME/releases/v0.2/system.img" 200
 run --offline
-check "tampered installed image refused at launch" has "installed v0.2 failed its SHA-256 check" && ! has "Intent to Silicon v0.2"
+check "tampered installed image refused at launch" 'has "installed v0.2 failed its SHA-256 check" && ! has "Intent to Silicon v0.2"'
 run --rollback
 check "rollback recovers from a tampered current release" booted 0.1
 
@@ -143,17 +165,47 @@ exec "$W/bin/qemu-system-aarch64" "\$@"
 EOS
 chmod +x "$W/bin/slow-qemu"
 I2S_QEMU="$W/bin/slow-qemu" run --offline
-check "machine check passes when QEMU keeps writing after raspi3b" booted 0.1 && ! has "raspi3b machine"
+check "machine check passes when QEMU keeps writing after raspi3b" 'booted 0.1 && ! has "raspi3b machine"'
 
 # A QEMU that cannot start (as on the first Android test: a missing shared library)
 # must be reported as such, with QEMU's own error, not as "no raspi3b machine".
 printf '#!/bin/sh\necho "CANNOT LINK EXECUTABLE \\"qemu-system-aarch64\\": library \\"libssl.so.4\\" not found" >&2\nexit 1\n' > "$W/bin/broken-qemu"
 chmod +x "$W/bin/broken-qemu"
 I2S_QEMU="$W/bin/broken-qemu" run --offline
-check "QEMU that fails to start is reported with its own error" has "does not start" && has 'library "libssl.so.4" not found' && ! has "raspi3b machine" && [ "$RC" -ne 0 ]
+check "QEMU that fails to start is reported with its own error" 'has "does not start" && has '\''library "libssl.so.4" not found'\'' && ! has "raspi3b machine" && [ "$RC" -ne 0 ]'
+
+# ---- launcher self-update (v0.1 final-release requirement)
+start_server
+latest v0.5; run --no-self-update
+check "--no-self-update: v0.5 installed, launcher kept" 'has "Installed v0.5" && ! has "Updated run.sh" && cmp -s "$LAUNCHER" "$ROOT/run.sh"'
+I2S_NO_SELF_UPDATE=1 run
+check "I2S_NO_SELF_UPDATE=1: launcher kept" 'has "Up to date (v0.5)." && ! has "Updated run.sh" && cmp -s "$LAUNCHER" "$ROOT/run.sh"'
+check "v0.5 keeps its verified run.sh with the release" cmp -s "$I2S_HOME/releases/v0.5/run.sh" "$W/srv/v0.5/run.sh"
+run
+check "self-update: launcher replaced by the one in v0.5" 'has "Updated run.sh to the launcher from v0.5" && cmp -s "$LAUNCHER" "$W/srv/v0.5/run.sh"'
+check "self-update: new launcher started once and boots" 'has "launcher v0.5" && [ "$(grep -c '\''Updated run.sh'\'' <<<"$OUT")" -eq 1 ] && has "400" && has "System halted."'
+check "self-update: old launcher saved as run.sh.previous" cmp -s "$I2S_HOME/run.sh.previous" "$ROOT/run.sh"
+check "self-update: nothing left beside the launcher" [ "$(ls -A "$W/phone")" = run.sh ]
+run
+check "self-update: no second update when already current" '! has "Updated run.sh" && has "launcher v0.5"'
+run --rollback
+check "rollback does not downgrade the launcher" 'booted 0.1 && cmp -s "$LAUNCHER" "$W/srv/v0.5/run.sh"'
+latest v0.6; run
+check "tampered run.sh in a release: release refused" 'has "run.sh does not match SHA256SUMS" && [ ! -e "$I2S_HOME/releases/v0.6" ]'
+check "tampered run.sh in a release: launcher unchanged" 'cmp -s "$LAUNCHER" "$W/srv/v0.5/run.sh" && ! has "tampered"'
+latest v0.7-old; run
+check "release without run.sh (old layout) installs and boots" 'has "Installed v0.7-old" && has "400" && ! has "Updated run.sh"'
+
+# The v0.1-rc1 launcher, already on the Android phone, must still install a
+# release whose SHA256SUMS also lists run.sh.
+OLDHOME="$W/oldhome"; latest v0.5
+OUT="$( (sleep 1.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 30 bash "$ROOT/tests/fixtures/run-v0.1-rc1.sh" 2>&1)"; RC=$?
+printf '\n===== bash run-v0.1-rc1.sh (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.1-rc1 launcher installs a release that lists run.sh" 'has "Installed v0.5 (SHA-256 verified)." && has "400"'
+stop_server
 
 rm -rf "$I2S_HOME"; run
-check "first install while offline fails cleanly with a message" has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]
+check "first install while offline fails cleanly with a message" 'has "cannot reach GitHub and nothing is installed yet" && [ "$RC" -ne 0 ]'
 
 echo "$pass of $((pass+fail)) delivery checks passed (log: $LOG)"
 if [ "$fail" -ne 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then

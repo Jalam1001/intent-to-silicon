@@ -37,7 +37,6 @@ jobs:
       - name: Release files
         run: |
           scripts/make_release.sh build release
-          cp run.sh release/
           cp test-results/report.md release/test-report.md
       - name: Attach to the release
         run: gh release upload "$TAG" release/system.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md --clobber
