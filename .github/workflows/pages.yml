@@ -1,12 +1,15 @@
 name: pages
 # Build the website from README.md and publish it on GitHub Pages, then fetch the
 # public page and check it (README headings, source commit, release download links).
+# Runs on README changes, and again after the release workflow has attached the
+# release files, so the download links are checked once they exist.
 on:
   push:
     branches: [main]
     paths: [README.md, VERSION, site/**, scripts/verify_site.sh, .github/workflows/pages.yml]
-  release:
-    types: [published]
+  workflow_run:
+    workflows: [release]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,9 +20,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Install pandoc
         run: sudo apt-get update && sudo apt-get install -y pandoc
       - name: Build the page from README.md
@@ -42,5 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Check the public website
         run: scripts/verify_site.sh "https://jalam1001.github.io/intent-to-silicon/" "$(git rev-parse --short HEAD)"
