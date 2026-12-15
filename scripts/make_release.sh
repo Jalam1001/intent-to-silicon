@@ -2,10 +2,11 @@
 # make_release.sh - assemble the files attached to a GitHub release.
 #   scripts/make_release.sh [build-dir] [out-dir]
 # Produces in out-dir (default build/release):
-#   system.img    the one file QEMU loads (kernel + boot stage + calculator)
+#   system.img    ARM64 image QEMU loads for the Raspberry Pi 3 (raspi3b)
+#   system-riscv64.img  RISC-V image QEMU loads for the Kendryte K230 (k230), from v0.2
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
 #   run.sh        the Termux launcher, so run.sh can update itself
-#   SHA256SUMS    SHA-256 of system.img, manifest.txt and run.sh
+#   SHA256SUMS    SHA-256 of system.img, system-riscv64.img, manifest.txt and run.sh
 #   sizes.md      size table for the release notes
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +17,8 @@ TAG="v$VERSION"
 [ -f "$B/out/system.img" ] || { echo "make_release.sh: run ./build.sh first" >&2; exit 1; }
 python3 -I scripts/size_report.py "$B" >/dev/null
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$B/out/system.img" "$B/out/sizes.md" run.sh "$OUT/"
+python3 -I scripts/k230_sizes.py "$B" >/dev/null
+cp "$B/out/system.img" "$B/out/system-riscv64.img" "$B/out/sizes.md" "$B/out/sizes-riscv64.md" run.sh "$OUT/"
 COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 DIRTY=""; git diff --quiet HEAD 2>/dev/null || DIRTY=" (uncommitted changes)"
 sizes_json="$B/out/sizes.json"
@@ -38,9 +40,22 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
+  echo "targets=arm64 riscv64"
+  rv() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-riscv64.json" "$1"; }
+  echo "riscv64_image=system-riscv64.img"
+  echo "riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)"
+  echo "riscv64_qemu_machine=k230"
+  echo "riscv64_qemu_command=qemu-system-riscv64 -M k230 -bios system-riscv64.img -nographic -no-reboot"
+  echo "riscv64_load_address=0x0"
+  echo "riscv64_image_bytes=$(wc -c < "$OUT/system-riscv64.img" | tr -d ' ')"
+  echo "riscv64_image_sha256=$(sha256sum "$OUT/system-riscv64.img" | awk '{print $1}')"
+  echo "riscv64_boot_stage_bytes=$(rv boot_stage_bytes)"
+  echo "riscv64_kernel_bytes=$(rv kernel_bytes)"
+  echo "riscv64_calculator_bytes=$(rv calculator_bytes)"
+  echo "riscv64_padding_bytes=$(rv boot_page_padding_bytes)"
   echo "firmware_blobs=none"
   echo "source_commit=$COMMIT$DIRTY"
 } > "$OUT/manifest.txt"
-( cd "$OUT" && sha256sum system.img manifest.txt run.sh > SHA256SUMS )
+( cd "$OUT" && sha256sum system.img system-riscv64.img manifest.txt run.sh > SHA256SUMS )
 echo "Release files for $TAG in $OUT:"
 ( cd "$OUT" && ls -l | awk 'NR>1 {print "  " $9 ": " $5 " bytes"}' )

@@ -6,7 +6,11 @@
 # served by tests/release_server.py in the same URL layout as github.com.
 # Each launch really boots the downloaded image in QEMU and runs a calculation.
 #
+# Both targets are exercised: ARM64 (raspi3b) and, from v0.2, RISC-V (k230).
+#
 # Usage: tests/delivery_test.sh [qemu-system-aarch64 path] [extra qemu args...]
+# The RISC-V QEMU is $I2S_QEMU_RISCV, or qemu-system-riscv64 next to the
+# AArch64 one, or qemu-system-riscv64 on PATH.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QEMU_BIN="${1:-qemu-system-aarch64}"; shift || true
@@ -25,6 +29,14 @@ LOG="$OUTDIR/delivery.log"; : > "$LOG"
 mkdir -p "$W/bin"
 { echo '#!/usr/bin/env bash'; printf 'exec %q' "$QEMU_BIN"; for a in "${QEMU_EXTRA[@]}"; do printf ' %q' "$a"; done; echo ' "$@"'; } > "$W/bin/qemu-system-aarch64"
 chmod +x "$W/bin/qemu-system-aarch64"
+RV_BIN="${I2S_QEMU_RISCV:-}"
+[ -z "$RV_BIN" ] && [ -x "$(dirname "$QEMU_BIN")/qemu-system-riscv64" ] && RV_BIN="$(dirname "$QEMU_BIN")/qemu-system-riscv64"
+RV_BIN="$(command -v "${RV_BIN:-qemu-system-riscv64}")" || { echo "delivery_test.sh: qemu-system-riscv64 not found" >&2; exit 1; }
+printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$RV_BIN" > "$W/bin/qemu-system-riscv64"
+chmod +x "$W/bin/qemu-system-riscv64"
+unset I2S_QEMU_RISCV
+# checksums over the release files present in a directory
+sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img manifest.txt run.sh; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
 
 # flip one byte (XOR 0xFF) so the file really changes
 flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
@@ -43,28 +55,31 @@ build_release 0.2
 # v0.3 corrupt: one byte of the image changed after the checksums were made
 mkdir -p "$W/srv/v0.3-corrupt"; cp "$W/srv/v0.2/"* "$W/srv/v0.3-corrupt/"
 sed -i 's/^tag=v0.2$/tag=v0.3-corrupt/' "$W/srv/v0.3-corrupt/manifest.txt"
-(cd "$W/srv/v0.3-corrupt" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+sums "$W/srv/v0.3-corrupt"
 flip "$W/srv/v0.3-corrupt/system.img" 100
 # v0.4 good files, but the server will drop the connection mid-image
 mkdir -p "$W/srv/v0.4"; cp "$W/srv/v0.2/"* "$W/srv/v0.4/"
 sed -i 's/^tag=v0.2$/tag=v0.4/' "$W/srv/v0.4/manifest.txt"
-(cd "$W/srv/v0.4" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+sums "$W/srv/v0.4"
 # v0.5 carries a newer launcher (its "Checking GitHub" line names v0.5)
 mkrel() {   # new-tag from-tag : copy a release under a new tag, checksums redone
   mkdir -p "$W/srv/$1"; cp "$W/srv/$2/"* "$W/srv/$1/"
   sed -i "s/^tag=$2\$/tag=$1/" "$W/srv/$1/manifest.txt"
-  (cd "$W/srv/$1" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+  sums "$W/srv/$1"
 }
 mkdir -p "$W/srv/v0.5"; cp "$W/srv/v0.2/"* "$W/srv/v0.5/"
 sed -i 's/Checking GitHub for/Checking GitHub (launcher v0.5) for/' "$W/srv/v0.5/run.sh"
 sed -i 's/^tag=v0.2$/tag=v0.5/' "$W/srv/v0.5/manifest.txt"
-(cd "$W/srv/v0.5" && sha256sum system.img manifest.txt run.sh > SHA256SUMS)
+sums "$W/srv/v0.5"
 # v0.6: its run.sh was changed after the checksums were made
 mkrel v0.6 v0.5; echo 'echo tampered' >> "$W/srv/v0.6/run.sh"
 # v0.7-old: laid out like v0.1-rc1, with no run.sh in the release
 mkdir -p "$W/srv/v0.7-old"; cp "$W/srv/v0.2/system.img" "$W/srv/v0.2/manifest.txt" "$W/srv/v0.7-old/"
 sed -i 's/^tag=v0.2$/tag=v0.7-old/' "$W/srv/v0.7-old/manifest.txt"
 (cd "$W/srv/v0.7-old" && sha256sum system.img manifest.txt > SHA256SUMS)
+
+# v0.8-rvcorrupt: ARM64 image fine, RISC-V image changed after the checksums
+mkrel v0.8-rvcorrupt v0.2; flip "$W/srv/v0.8-rvcorrupt/system-riscv64.img" 300
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -144,7 +159,7 @@ check "rollback boots v0.1" 'booted 0.1 && [ "$(current)" = v0.1 ] && [ "$(previ
 run --use v0.2
 check "--use switches to an installed release" 'booted 0.2 && [ "$(current)" = v0.2 ]'
 OUT="$(bash "$LAUNCHER" --list 2>&1)"
-check "--list shows both releases" 'has "v0.1 (previous)" && has "v0.2 (current)"'
+check "--list shows both releases" 'grep -q "^v0.1 .*(previous)$" <<<"$OUT" && grep -q "^v0.2 .*(current)$" <<<"$OUT"'
 
 flip "$I2S_HOME/releases/v0.2/system.img" 200
 run --offline
@@ -191,7 +206,7 @@ check "self-update: no second update when already current" '! has "Updated run.s
 run --rollback
 check "rollback does not downgrade the launcher" 'booted 0.1 && cmp -s "$LAUNCHER" "$W/srv/v0.5/run.sh"'
 latest v0.6; run
-check "tampered run.sh in a release: release refused" 'has "run.sh does not match SHA256SUMS" && [ ! -e "$I2S_HOME/releases/v0.6" ]'
+check "tampered run.sh in a release: release refused" 'has "SHA-256 mismatch for run.sh" && [ ! -e "$I2S_HOME/releases/v0.6" ]'
 check "tampered run.sh in a release: launcher unchanged" 'cmp -s "$LAUNCHER" "$W/srv/v0.5/run.sh" && ! has "tampered"'
 latest v0.7-old; run
 check "release without run.sh (old layout) installs and boots" 'has "Installed v0.7-old" && has "400" && ! has "Updated run.sh"'
@@ -202,6 +217,74 @@ OLDHOME="$W/oldhome"; latest v0.5
 OUT="$( (sleep 1.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 30 bash "$ROOT/tests/fixtures/run-v0.1-rc1.sh" 2>&1)"; RC=$?
 printf '\n===== bash run-v0.1-rc1.sh (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
 check "v0.1-rc1 launcher installs a release that lists run.sh" 'has "Installed v0.5 (SHA-256 verified)." && has "400"'
+stop_server
+
+# ---- RISC-V K230 target (v0.2)
+booted_rv() { has "[kernel] Intent to Silicon v$1, S-mode kernel on RISC-V K230" && has "= 400" && has "[kernel] system halt"; }
+start_server
+latest v0.8-rvcorrupt; run --target riscv64
+check "RISC-V: release with a corrupt RISC-V image is refused" 'has "SHA-256 mismatch for system-riscv64.img" && [ ! -e "$I2S_HOME/releases/v0.8-rvcorrupt" ]'
+stop_server
+rm -rf "$I2S_HOME"; start_server; latest v0.2; run --target riscv64
+check "RISC-V: first install of v0.2 boots the K230 image and computes 25 * 16 = 400" 'has "Installed v0.2" && booted_rv 0.2'
+check "RISC-V: launcher names the K230 and the QEMU k230 machine" has "RISC-V K230  ("
+check "RISC-V: v0.2 release carries a verified system-riscv64.img" '[ -f "$I2S_HOME/releases/v0.2/system-riscv64.img" ] && grep -q " system-riscv64.img$" "$I2S_HOME/releases/v0.2/SHA256SUMS"'
+run
+check "RISC-V: the chosen target is remembered for the next start" 'booted_rv 0.2 && [ "$(cat "$I2S_HOME/target")" = riscv64 ]'
+run --offline --target arm64
+check "--target arm64 switches back to the Raspberry Pi 3 image" 'booted 0.2 && ! has "RISC-V K230"'
+run --offline --target k230
+check "RISC-V: target alias k230 works offline" booted_rv 0.2
+OUT="$(bash "$LAUNCHER" --list 2>&1)"
+check "--list shows the targets of each release" has "v0.2  (arm64 riscv64) (current)"
+OUT="$(bash "$LAUNCHER" --offline --target sparc 2>&1)"; RC=$?
+check "unknown target is refused with a message" 'has "unknown target: sparc" && [ "$RC" -ne 0 ]'
+I2S_QEMU_RISCV="$W/bin/no-such-qemu" run --offline --target riscv64
+check "RISC-V: missing qemu-system-riscv64 is reported" 'has "no-such-qemu not found" && [ "$RC" -ne 0 ]'
+printf '#!/bin/sh\n[ "$1" = "--version" ] && echo "QEMU emulator version 8.2.2" && exit 0\necho "virt  RISC-V VirtIO board"\n' > "$W/bin/old-riscv"
+chmod +x "$W/bin/old-riscv"
+I2S_QEMU_RISCV="$W/bin/old-riscv" run --offline --target riscv64
+check "RISC-V: a QEMU without the k230 machine is reported" 'has "does not list the k230 machine" && [ "$RC" -ne 0 ]'
+latest v0.7-old; run --target riscv64
+check "RISC-V: a release without a RISC-V image says so" 'has "Installed v0.7-old" && has "has no RISC-V image" && [ "$RC" -ne 0 ]'
+run --use v0.2 --target riscv64
+flip "$I2S_HOME/releases/v0.2/system-riscv64.img" 500
+run --offline --target riscv64
+check "RISC-V: tampered installed K230 image refused at launch" 'has "SHA-256 mismatch for system-riscv64.img" && ! has "S-mode kernel on RISC-V"'
+# Interactive menu, in a real terminal (pty): answer 2, then calculate.
+rm -rf "$I2S_HOME"; latest v0.2
+OUT="$(python3 -I - "$LAUNCHER" <<'PY'
+import os, pty, sys, time, select
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", sys.argv[1]])
+buf = b""
+def until(s, t=30):
+    global buf
+    end = time.time() + t
+    while s.encode() not in buf and time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try: buf += os.read(fd, 65536)
+            except OSError: break
+until("Choose 1 or 2"); os.write(fd, b"2\r")
+until("\x1b[J"); time.sleep(0.5); os.write(fd, b"25*16\r"); until("= 400", 10)
+os.write(fd, b"q\r"); until("system halt", 10)
+sys.stdout.write(buf.decode("utf-8", "replace"))
+PY
+)"
+printf '\n===== interactive menu\n%s\n' "$OUT" >> "$LOG"
+check "interactive menu: choosing 2 starts the K230 calculator" 'has "Which computer should QEMU start?" && booted_rv 0.2'
+check "interactive menu: default offered is RISC-V on first use" has "Choose 1 or 2 [2]:"
+
+# The released v0.1 launcher (on the phone now) updating to a v0.2-layout release:
+# it fetches only the files it knows, replaces itself with the new run.sh, and the
+# new run.sh completes the install with the RISC-V image.
+OLDHOME="$W/oldhome2"; latest v0.5
+mkdir -p "$W/phone2"; cp "$ROOT/tests/fixtures/run-v0.1.sh" "$W/phone2/run.sh"
+OUT="$( (sleep 2.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 60 bash "$W/phone2/run.sh" 2>&1)"; RC=$?
+printf '\n===== bash run-v0.1.sh (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.1 launcher: updates itself, then the new launcher adds the RISC-V image" 'has "Updated run.sh to the launcher from v0.5" && has "incomplete or damaged; installing it again" && [ -f "$OLDHOME/releases/v0.5/system-riscv64.img" ] && has "400"'
 stop_server
 
 rm -rf "$I2S_HOME"; run

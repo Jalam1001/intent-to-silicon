@@ -1,7 +1,8 @@
 name: release
 # When a release is published on GitHub, build the system from the tagged source,
-# run every test, and attach system.img, manifest.txt, SHA256SUMS, run.sh, the
-# Pi 3 SD card package and the test report to that release.
+# run every test, and attach system.img (ARM64), system-riscv64.img (RISC-V K230),
+# manifest.txt, SHA256SUMS, run.sh, the Pi 3 SD card package and the test reports
+# to that release.
 on:
   release:
     types: [published]
@@ -15,7 +16,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -25,23 +26,35 @@ jobs:
           ref: ${{ env.TAG }}
       - name: Tag must match VERSION
         run: test "v$(tr -d ' \n' < VERSION)" = "$TAG" || { echo "VERSION file says $(cat VERSION), tag is $TAG"; exit 1; }
-      - name: Install AArch64 binutils and QEMU
-        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu qemu-system-arm
+      - name: Install AArch64 and RISC-V binutils, and QEMU 8.2 (raspi3b)
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu qemu-system-arm
+      - name: QEMU 11.1.4 cache
+        uses: actions/cache@v4
+        with:
+          path: ~/qemu11
+          key: qemu-11.1.4-${{ runner.os }}-ubuntu-24.04-v1
+      - name: Build QEMU 11.1.4 if not cached
+        run: scripts/ci_qemu.sh "$HOME/qemu11"
       - name: Build
         run: ./build.sh
       - name: Tests
         run: |
           python3 -I tests/run_tests.py --out test-results
           tests/mutation_test.sh
-          DELIVERY_OUT=test-results tests/delivery_test.sh
+          DELIVERY_OUT=test-results I2S_QEMU_RISCV=~/qemu11/bin/qemu-system-riscv64 tests/delivery_test.sh
           scripts/verify_assembly.sh
+          k230/verify_assembly.sh
+          python3 -I tests/run_tests.py --qemu ~/qemu11/bin/qemu-system-aarch64 --suites boot,functional,security --out test-results/arm64-qemu11
+          python3 -I tests/k230/run_tests_k230.py --qemu ~/qemu11/bin/qemu-system-riscv64 --out test-results/k230
+          python3 -I tests/k230/run_tests_k230.py --qemu ~/qemu11/bin/qemu-system-riscv64 --mutation
           python3 -I tests/isolation_evidence.py --out test-results/isolation
       - name: Release files
         run: |
           scripts/make_release.sh build release
           cp test-results/report.md release/test-report.md
+          cp test-results/k230/report.md release/test-report-riscv64.md
           scripts/make_sdcard.sh
           cp build/out/pi3-sdcard-v*.zip release/
           (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
-        run: gh release upload "$TAG" release/system.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/pi3-sdcard-v*.zip --clobber
+        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/pi3-sdcard-v*.zip --clobber
