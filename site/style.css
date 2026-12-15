@@ -132,6 +132,7 @@ section.summary { margin-top: 36px; }
 .narrative table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1.2em 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
 .narrative th, .narrative td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
 .narrative th { background: #eef3fa; }
+.narrative td[style*="right"] { white-space: nowrap; }
 .backlink { text-align: center; margin: 0 0 48px; }
 .backlink a { font-weight: 700; text-decoration: none; }
 
