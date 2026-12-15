@@ -1,0 +1,62 @@
+name: termux-qemu
+# Builds QEMU 11.1.4 (aarch64-softmmu only) for Android Termux with the
+# Intent to Silicon patches in qemu/patches, using the official Termux
+# package builder, then runs the result inside a Termux userland container
+# (termux-docker) on an ARM64 runner.
+on:
+  push:
+    branches: [main, v0.3-dev]
+    paths: ['qemu/**', '.github/workflows/termux-qemu.yml', 'h616/**', 'run.sh']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+env:
+  TERMUX_PACKAGES_COMMIT: e38a5887eea68bec7fc696116854140f03fe748b
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch termux-packages at a pinned commit
+        run: |
+          git init -q "$RUNNER_TEMP/tp"
+          cd "$RUNNER_TEMP/tp"
+          git remote add origin https://github.com/termux/termux-packages
+          git fetch -q --depth 1 origin "$TERMUX_PACKAGES_COMMIT"
+          git checkout -q FETCH_HEAD
+      - name: Add the Intent to Silicon patches and build only aarch64-softmmu
+        run: qemu/termux/prepare.sh "$RUNNER_TEMP/tp" qemu/patches
+      - name: Build with the Termux package builder (Android NDK, bionic)
+        run: |
+          cd "$RUNNER_TEMP/tp"
+          ./scripts/run-docker.sh ./build-package.sh -I -a aarch64 qemu-system-x86-64-headless
+      - name: Extract the binary
+        run: |
+          mkdir -p out x
+          deb=$(ls "$RUNNER_TEMP"/tp/output/qemu-system-x86-64-headless_*_aarch64.deb | head -1)
+          dpkg-deb -x "$deb" x
+          cp x/data/data/com.termux/files/usr/bin/qemu-system-aarch64 out/qemu-system-aarch64-i2s
+          file out/qemu-system-aarch64-i2s
+          (cd out && sha256sum qemu-system-aarch64-i2s > qemu-system-aarch64-i2s.sha256)
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-termux-aarch64
+          path: out
+  termux-test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: qemu-termux-aarch64
+          path: out
+      - name: Run inside a Termux userland (termux-docker, aarch64)
+        run: |
+          chmod -R a+rwX "$PWD"
+          docker run --rm --privileged -v "$PWD:/work" termux/termux-docker:aarch64 \
+            bash /work/qemu/termux/container_test.sh /work
