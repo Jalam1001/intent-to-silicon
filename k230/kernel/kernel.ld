@@ -7,8 +7,8 @@ SECTIONS
 {
     . = 0x0;
     .boot : { KEEP(*(.boot)) }
-    ASSERT(. <= 0x400 - 64, "boot stage too large for its 1 KiB region (keep 64 B for its stack)")
-    . = 0x400;
+    ASSERT(. <= 0x1000 - 256, "boot stage too large for its 4 KiB region (keep 256 B for its stack)")
+    . = 0x1000;
     __ktext_start = .;
     .text : { KEEP(*(.text.kentry)) *(.text .text.*) }
     .rodata : { *(.rodata .rodata.* .srodata .srodata.*) }

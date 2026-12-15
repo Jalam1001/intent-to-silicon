@@ -57,6 +57,9 @@ _boot:
     li      t0, (UART0_BASE + 0x7FF) >> 2
     csrw    pmpaddr2, t0
     li      t0, 0x1B1F18                # cfg2=NAPOT|R|W, cfg1=NAPOT|R|W|X, cfg0=NAPOT
+.ifdef MUT_PMP_OPEN
+    li      t0, 0x1B1F1F                # test-only mutant: boot region open (RWX)
+.endif
     csrw    pmpcfg0, t0
 
     # Delegate to S-mode: misaligned, access faults, illegal instruction,

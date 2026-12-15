@@ -4,8 +4,8 @@
 
 # ---- memory map (physical) ----
 .equ DDR_BASE,          0x00000000      # 2 GiB DDR, image loaded here by -bios
-.equ BOOT_STACK_TOP,    0x00000400      # M-mode stack: top of the boot region
-.equ KERNEL_BASE,       0x00000400      # S-mode kernel entry (just after the boot region)
+.equ BOOT_STACK_TOP,    0x00001000      # M-mode stack: top of the boot region
+.equ KERNEL_BASE,       0x00001000      # S-mode kernel entry (the page after the boot region)
 .equ USER_PHYS_BASE,    0x00100000      # physical pages handed to the application
 .equ USER_PHYS_END,     0x00200000
 .equ RAM_WINDOW_SIZE,   0x00200000      # what PMP opens to S/U-mode (2 MiB)
@@ -82,5 +82,8 @@
 # ---- boot stage region ----
 # The M-mode boot stage owns the first BOOT_SIZE bytes of DDR. PMP entry 0
 # denies S- and U-mode every access to it; its M-mode stack is at the top.
-.equ BOOT_SIZE,         0x400
+# It is one whole 4 KiB page, so no page holds both boot stage and kernel:
+# QEMU cannot cache translations for a page that PMP splits, and code in
+# such a page runs many times slower under emulation.
+.equ BOOT_SIZE,         0x1000
 .equ KCANARY_ADDR,      0x00010000      # first word of kernel .bss (fixed)

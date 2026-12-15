@@ -2,8 +2,11 @@
 # build.sh - build the Intent to Silicon system images from source.
 # Host requirements: GNU binutils for AArch64 (aarch64-linux-gnu-as/ld/objcopy)
 # or the same tools with another prefix via CROSS=..., plus sha256sum.
+# Builds both targets: ARM64 (Raspberry Pi 3, here) and RISC-V (Kendryte K230,
+# k230/build.sh, which needs binutils-riscv64-linux-gnu; SKIP_K230=1 skips it).
 # Output (build/out/):
-#   system.img   kernel + calculator  (the image run.sh boots)
+#   system.img   ARM64: kernel + calculator  (the image run.sh boots for arm64)
+#   system-riscv64.img, sectest-riscv64.img   RISC-V K230 images (from build/k230)
 #   sectest.img  kernel + security test application
 #   crashtest.img  test-only calculator with a "crash" command (not released)
 #   *.map, *.elf for inspection, SHA256SUMS
@@ -67,6 +70,13 @@ build_image system  calculator
 build_image sectest sectest
 build_image crashtest crashtest   # test-only: calculator with a "crash" command
 
-( cd "$OUT" && sha256sum system.img sectest.img > SHA256SUMS )
+IMGS=(system.img sectest.img)
+if [ "${SKIP_K230:-0}" != 1 ]; then
+  k230/build.sh "$B/k230" >/dev/null
+  cp "$B/k230/out/system-riscv64.img" "$B/k230/out/sectest-riscv64.img" "$OUT/"
+  IMGS+=(system-riscv64.img sectest-riscv64.img)
+fi
+
+( cd "$OUT" && sha256sum "${IMGS[@]}" > SHA256SUMS )
 echo "Built Intent to Silicon v$VERSION:"
-( cd "$OUT" && ls -l system.img sectest.img calculator.bin sectest.bin | awk '{print "  " $9 ": " $5 " bytes"}' && sed 's/^/  sha256 /' SHA256SUMS )
+( cd "$OUT" && ls -l "${IMGS[@]}" calculator.bin sectest.bin | awk '{print "  " $9 ": " $5 " bytes"}' && sed 's/^/  sha256 /' SHA256SUMS )

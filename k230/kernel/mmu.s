@@ -101,11 +101,12 @@ mmu_init:
     li      a1, USER_PHYS_END
     li      a2, PTE_V | PTE_R | PTE_W | PTE_A | PTE_D
     call    map_range
-    # The first kernel page holds the boot stage too. Map it R-X: PMP keeps
-    # its first BOOT_SIZE bytes closed to S-mode whatever the page says.
+    # Page 0 is the boot stage. Map it readable only so that the kernel's
+    # PMP self-check reaches PMP: PMP keeps it closed to S-mode whatever
+    # the page table says.
     la      t2, pt_l0_low
     li      t0, 0
-    li      t1, PTE_V | PTE_R | PTE_X | PTE_A
+    li      t1, PTE_V | PTE_R | PTE_A
     LEAF    t0, t1, t3
     sd      t3, 0(t2)
     # satp = Sv39 | root PPN
