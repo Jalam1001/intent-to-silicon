@@ -36,7 +36,7 @@ Install QEMU and download the launcher once:
     bash run.sh --target arm64
 
 The Orange Pi Zero 2 needs this project's own QEMU machine. Each release carries that
-QEMU built for Termux (`qemu-system-aarch64-i2s`, about 6 MB); `run.sh` downloads it,
+QEMU built for Termux (`qemu-system-aarch64-i2s`, about 31 MB); `run.sh` downloads it,
 checks it like every other file and starts it. It uses the libraries of the
 `qemu-system-aarch64-headless` package above, so nothing has to be compiled on the phone.
 

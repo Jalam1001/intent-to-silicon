@@ -24,7 +24,7 @@ for Android Termux. Both are listed in `SHA256SUMS`.
 
 - The menu has a third choice (3, the default the first time); `--target h616` (or
   `orangepi`, `zero2`) chooses it directly.
-- On Termux on 64-bit ARM, run.sh downloads `qemu-system-aarch64-i2s` (about 6 MB) with
+- On Termux on 64-bit ARM, run.sh downloads `qemu-system-aarch64-i2s` (about 31 MB) with
   the release, checks it, makes it executable and uses it for the Orange Pi. It needs
   the libraries of Termux's `qemu-system-aarch64-headless` package; if that is missing,
   run.sh says so with the `pkg install` command. Elsewhere the file is not downloaded,

@@ -222,7 +222,7 @@ install_release() {
   want_qemu_asset && opt+=("$QEMU_ASSET")
   for f in "${opt[@]}"; do
     awk -v f="$f" '$2 == f || $2 == "*" f { found = 1 } END { exit !found }' "$stage/SHA256SUMS" || continue
-    [ "$f" = "$QEMU_ASSET" ] && say "Downloading the Orange Pi Zero 2 QEMU for Termux (about 6 MB)..."
+    [ "$f" = "$QEMU_ASSET" ] && say "Downloading the Orange Pi Zero 2 QEMU for Termux (about 31 MB)..."
     if ! curl -fsSL --connect-timeout 10 --max-time 600 --retry 2 \
          -o "$stage/$f.part" "$BASE_URL/$REPO/releases/download/$tag/$f"; then
       warn "download of $f for $tag failed; keeping the installed release"
