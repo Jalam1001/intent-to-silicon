@@ -1,0 +1,12 @@
+[PASS] H616 target source is assembly only: 11 .s, 3 .inc, 2 .ld files
+[PASS] sdcard-h616: linker loaded only project objects (6 files)
+[PASS] sectest-h616: linker loaded only project objects (6 files)
+[PASS] calculator: linker loaded only project objects (4 files)
+[PASS] sectest: linker loaded only project objects (2 files)
+[PASS] no object has a compiler's mark (13 objects)
+[PASS] every object file comes from a tracked .s source
+[PASS] sdcard-h616.elf has no undefined symbols
+[PASS] sectest-h616.elf has no undefined symbols
+[PASS] the only generated input is version.inc:    .ascii "0.3"
+[PASS] boot0-h616.bin is objcopy -O binary of its ELF plus the eGON length and checksum; sdcard-h616.img holds only it
+11 of 11 H616 assembly checks passed

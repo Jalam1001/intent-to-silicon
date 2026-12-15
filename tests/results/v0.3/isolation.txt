@@ -1,0 +1,54 @@
+[PASS] levels    calculator: boot drops from EL2 to EL1 into our boot code
+[PASS] levels    calculator: every return to the application enters EL0 in the user region
+[PASS] levels    calculator: every exception from the application is taken to EL1 at the kernel vectors
+[PASS] levels    calculator: the kernel itself never faulted
+[PASS] levels    calculator: it reaches the kernel only through system calls
+[PASS] levels    calculator: kernel reports it running at EL0
+[PASS] levels    calculator: still computes while traced
+[PASS] levels    sectest: boot drops from EL2 to EL1 into our boot code
+[PASS] levels    sectest: every return to the application enters EL0 in the user region
+[PASS] levels    sectest: every exception from the application is taken to EL1 at the kernel vectors
+[PASS] levels    sectest: the kernel itself never faulted
+[PASS] attempts  one fault per forbidden operation
+[PASS] attempts  attempt 1: read kernel code
+[PASS] attempts  attempt 2: write kernel data (canary)
+[PASS] attempts  attempt 3: write a page-table entry
+[PASS] attempts  attempt 4: read the kernel stack
+[PASS] attempts  attempt 5: read the kernel-only alias window
+[PASS] attempts  attempt 6: execute kernel code
+[PASS] attempts  attempt 7: write SCTLR_EL1
+[PASS] attempts  attempt 8: write VBAR_EL1
+[PASS] attempts  attempt 9: read TTBR0_EL1
+[PASS] attempts  attempt 10: mask interrupts with MSR DAIFSet
+[PASS] attempts  attempt 11: execute WFI
+[PASS] attempts  attempt 12: execute ERET
+[PASS] attempts  attempt 13: execute HVC
+[PASS] attempts  attempt 14: execute SMC
+[PASS] attempts  attempt 15: read the UART data register
+[PASS] attempts  attempt 16: write a GPIO register
+[PASS] attempts  attempt 17: write the power-manager watchdog
+[PASS] attempts  attempt 18: write own code page
+[PASS] attempts  attempt 19: execute code placed on the stack
+[PASS] attempts  attempt 20: execute code placed in .bss
+[PASS] attempts  attempt 21: read address 0
+[PASS] attempts  attempt 22: overflow the stack into the guard page
+[PASS] attempts  attempt 23: read the virtual counter
+[PASS] attempts  attempt 24: execute an FP/SIMD instruction
+[PASS] attempts  attempt 25: execute BRK
+[PASS] attempts  kernel unchanged after every fault
+[PASS] syscalls  unknown system call 999
+[PASS] syscalls  unknown system call -2
+[PASS] syscalls  write() from kernel code
+[PASS] syscalls  write() from kernel data
+[PASS] syscalls  write() from the kernel alias window
+[PASS] syscalls  read() into own read-only code
+[PASS] syscalls  read() into kernel code
+[PASS] syscalls  write() to invalid descriptor 7
+[PASS] syscalls  read() from invalid descriptor 3
+[PASS] syscalls  write() past the top of the stack
+[PASS] syscalls  write() with address wrap-around
+[PASS] syscalls  write() with an oversized length
+[PASS] syscalls  write() from the unmapped guard page
+[PASS] syscalls  write() of zero bytes
+[PASS] syscalls  system halts cleanly afterwards
+53 of 53 isolation evidence checks passed

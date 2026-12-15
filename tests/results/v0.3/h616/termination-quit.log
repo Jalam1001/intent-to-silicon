@@ -1,0 +1,51 @@
+
+Intent to Silicon v0.3
+
+Firmware initialized
+  BOOT0 (ARM64 assembly) from the H616 boot ROM: entered at EL3, switched to EL1 on core 0, cores 1-3 parked, H616 UART0 (16550) at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x20800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x34040
+╭──────────────────────────────────────╮
+│ INTENT TO SILICON   H616 ARM64 v0.3  │
+├──────────────────────────────────────┤
+│                                      │
+│                                      │
+│                                    0 │
+├──────────────────────────────────────┤
+│ History                              │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+├──────────────────────────────────────┤
+│ + - * / ^ %  sqrt pi e  ans  ( )     │
+│ ms mr mc m+ m-  c  ? help  q exit    │
+╰──────────────────────────────────────╯
+> 2+2╭──────────────────────────────────────╮
+│ INTENT TO SILICON   H616 ARM64 v0.3  │
+├──────────────────────────────────────┤
+│                                      │
+│                                  2+2 │
+│                                  = 4 │
+├──────────────────────────────────────┤
+│ History                              │
+│ 2+2 = 4                              │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+├──────────────────────────────────────┤
+│ + - * / ^ %  sqrt pi e  ans  ( )     │
+│ ms mr mc m+ m-  c  ? help  q exit    │
+╰──────────────────────────────────────╯
+> quitCalculator closed.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x3b37386d24ccd35, control registers and canary unchanged
+System halted.

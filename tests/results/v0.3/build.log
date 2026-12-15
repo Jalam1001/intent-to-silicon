@@ -1,0 +1,17 @@
+Built Intent to Silicon v0.3:
+  boot0-h616.bin: 18432 bytes
+  calculator.bin: 4096 bytes
+  sdcard-h616.img: 65536 bytes
+  sectest-h616.img: 65536 bytes
+  sectest-riscv64.img: 12416 bytes
+  sectest.bin: 4096 bytes
+  sectest.img: 13824 bytes
+  system-riscv64.img: 15904 bytes
+  system.img: 13824 bytes
+  sha256 bb8a34a5e9f9ddb2b1f8263be0df432973389529f004896da698a3a63f4a2d77  system.img
+  sha256 4d4b301d3e290cb20e513eeba53343e7dd677be3ae7c23e71a95146102b124d5  sectest.img
+  sha256 c6d6be84bbf007f8e7e3665afd9edf659eb5937b76826eae1f870b37b95e4a7b  system-riscv64.img
+  sha256 53c09fd93645fbe2ac73a8b67af2fa195781ccf046e213a70d86b1b5fafc5e47  sectest-riscv64.img
+  sha256 5ea2830fec25d0b7f4a166e6d07b1df9c45724b07ffa44532b4b4f302401efc7  sdcard-h616.img
+  sha256 be5d84182d109db27ce1954329cf178119324aa74c3c9b58a9f97344fb491de4  sectest-h616.img
+  sha256 57eb252dbb34feba832a80d5a6430834c8fbdf7922301564ee09b3aa413c0430  boot0-h616.bin

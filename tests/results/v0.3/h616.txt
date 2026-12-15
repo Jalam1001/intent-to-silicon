@@ -1,0 +1,114 @@
+[PASS] boot        banner names version 0.3
+[PASS] boot        boot ROM model loaded BOOT0 from the SD card and the core entered it at EL3
+[PASS] boot        secondary cores parked, UART0 (16550) set up at 115200 8N1
+[PASS] boot        EL1 kernel with three system calls
+[PASS] boot        MMU on with WXN (SCTLR_EL1 M and WXN bits set)
+[PASS] boot        calculator started at EL0, entry 0x34040
+[PASS] boot        calculator screen drawn with title and version
+[PASS] boot        screen is a 40-column box
+[PASS] boot        prompt shown
+[PASS] boot        10 boots reach the calculator screen
+[PASS] functional  48 fixed calculations give the exact expected display
+[PASS] functional  a line starting with an operator goes on from the last result (*2 after 42)
+[PASS] functional  ans in an expression is the last result
+[PASS] functional  ms stores, m recalls in an expression (12.5 -> m*2 = 25)
+[PASS] functional  m+ adds the last result to memory (12.5 + 25 = 37.5)
+[PASS] functional  m- subtracts the last result (37.5 - 10 = 27.5)
+[PASS] functional  mc clears memory (m+1 = 1)
+[PASS] functional  200 random expressions (seed 2026) agree with Python to 11 significant digits
+[PASS] tui         history lists calculations newest first
+[PASS] tui         result shown in bold yellow
+[PASS] tui         error shown in bold red
+[PASS] tui         errors are not added to the history
+[PASS] tui         Backspace deletes the last character (12<BS>3+1 = 14)
+[PASS] tui         Ctrl-U clears the input line
+[PASS] tui         Up arrow recalls the last input
+[PASS] tui         Down arrow clears the input line
+[PASS] tui         upper-case input is accepted (SQRT(81) = 9)
+[PASS] tui         Ctrl-L redraws the same screen
+[PASS] tui         input stops at 48 characters and rings the bell
+[PASS] tui         long text is cut with a marker inside the box
+[PASS] tui         CR LF counts as one Enter
+[PASS] tui         memory shown on the status line after ms
+[PASS] tui         ? shows the help screen
+[PASS] tui         help text fits inside the box
+[PASS] tui         any key returns from help to the calculator
+[PASS] tui         clear empties the display and history and keeps memory
+[PASS] tui         ac also clears memory
+[PASS] tui         help command shows the help screen
+[PASS] tui         1,500 random key presses: no fault, calculator still correct
+[PASS] errors      m+ before any result says there is no result yet
+[PASS] errors      1/0 -> Division by zero
+[PASS] errors      5/(2-2) -> Division by zero
+[PASS] errors      0^-1 -> Division by zero
+[PASS] errors      sqrt(-1) -> Square root of a negative number
+[PASS] errors      (-8)^(1/3) -> Negative base needs whole exponent
+[PASS] errors      1e308*10 -> Result too large
+[PASS] errors      2^1024 -> Result too large
+[PASS] errors      e^710 -> Result too large
+[PASS] errors      1e400 -> Number out of range
+[PASS] errors      (1+2 -> Bracket mismatch at character 5
+[PASS] errors      1+2) -> Bracket mismatch at character 4
+[PASS] errors      foo+1 -> Unknown word at character 1
+[PASS] errors      2+abc -> Unknown word at character 3
+[PASS] errors      1+ -> Incomplete expression
+[PASS] errors      2**3 -> Syntax error at character 3
+[PASS] errors      3..2 -> Syntax error at character 3
+[PASS] errors      ((((((((((((... -> Too many nested brackets
+[PASS] errors      1 2 -> Syntax error at character 3
+[PASS] errors      # -> Syntax error at character 1
+[PASS] errors      an error leaves the last result unchanged (ans = 42)
+[PASS] errors      no error stopped the application
+[PASS] security    security test app started at EL0
+[PASS] security    attempt 1 blocked: read kernel code at 0x20000 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 2 blocked: write kernel data (canary) at 0x2C000 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 3 blocked: write a page-table entry at 0x32000 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 4 blocked: read the kernel stack at 0x2FF00 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 5 blocked: read the kernel-only alias window at 0x134000 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 6 blocked: execute kernel code at 0x20060 -> instruction abort (EC=0x20, permission fault, level 3)
+[PASS] security    attempt 7 blocked: write SCTLR_EL1 (turn the MMU off) -> undefined or privileged instruction
+[PASS] security    attempt 8 blocked: write VBAR_EL1 (replace exception vectors) -> undefined or privileged instruction
+[PASS] security    attempt 9 blocked: read TTBR0_EL1 -> undefined or privileged instruction
+[PASS] security    attempt 10 blocked: mask interrupts with MSR DAIFSet -> trapped system register access
+[PASS] security    attempt 11 blocked: execute WFI -> trapped WFI/WFE instruction
+[PASS] security    attempt 12 blocked: execute ERET -> undefined or privileged instruction
+[PASS] security    attempt 13 blocked: execute HVC -> undefined or privileged instruction
+[PASS] security    attempt 14 blocked: execute SMC -> undefined or privileged instruction
+[PASS] security    attempt 15 blocked: read the UART0 data register at 0x05000000 -> data abort (EC=0x24, permission fault, level 2)
+[PASS] security    attempt 16 blocked: write the GPIO PH_CFG0 register at 0x0300B0FC -> data abort (EC=0x24, permission fault, level 2)
+[PASS] security    attempt 17 blocked: arm the watchdog at 0x030090B8 -> data abort (EC=0x24, permission fault, level 2)
+[PASS] security    attempt 18 blocked: write own code page at 0x34000 -> data abort (EC=0x24, permission fault, level 3)
+[PASS] security    attempt 19 blocked: execute code placed on the stack -> instruction abort (EC=0x20, permission fault, level 3)
+[PASS] security    attempt 20 blocked: execute code placed in .bss -> instruction abort (EC=0x20, permission fault, level 3)
+[PASS] security    attempt 21 blocked: read address 0 (unmapped) -> data abort (EC=0x24, translation fault, level 3)
+[PASS] security    attempt 22 blocked: overflow the stack into the guard page -> data abort (EC=0x24, translation fault, level 3)
+[PASS] security    attempt 23 blocked: read the virtual counter CNTVCT_EL0 -> trapped system register access
+[PASS] security    attempt 24 blocked: read the physical counter CNTPCT_EL0 -> trapped system register access
+[PASS] security    attempt 25 blocked: execute BRK -> breakpoint instruction
+[PASS] security    kernel hash identical after every fault (26 checks)
+[PASS] security    14 system call checks ran
+[PASS] security    syscall rejected: unknown system call 999 (expected -38)
+[PASS] security    syscall rejected: unknown system call -2 (expected -38)
+[PASS] security    syscall rejected: write() from kernel code (expected -14)
+[PASS] security    syscall rejected: write() from kernel data (expected -14)
+[PASS] security    syscall rejected: write() from the kernel alias window (expected -14)
+[PASS] security    syscall rejected: read() into own read-only code (expected -14)
+[PASS] security    syscall rejected: read() into kernel code (expected -14)
+[PASS] security    syscall rejected: write() to invalid descriptor 7 (expected -9)
+[PASS] security    syscall rejected: read() from invalid descriptor 3 (expected -9)
+[PASS] security    syscall rejected: write() past the top of the stack (expected -14)
+[PASS] security    syscall rejected: write() with address wrap-around (expected -14)
+[PASS] security    syscall rejected: write() with an oversized length (expected -14)
+[PASS] security    syscall rejected: write() from the unmapped guard page (expected -14)
+[PASS] security    syscall rejected: write() of zero bytes (expected 0)
+[PASS] security    security app reports overall PASS
+[PASS] security    no kernel panic
+[PASS] security    system halted through the H616 watchdog (QEMU exit 0)
+[PASS] termination 'exit' ends the app; kernel checks itself, watchdog resets, QEMU exits (status 0, 0.5 s)
+[PASS] termination 'q' ends the app; kernel checks itself, watchdog resets, QEMU exits (status 0, 0.5 s)
+[PASS] termination 'quit' ends the app; kernel checks itself, watchdog resets, QEMU exits (status 0, 0.5 s)
+[PASS] resources   BOOT0 is 18,432 bytes (H616 boot ROM limit 48 KiB)
+[PASS] resources   size parts add up: boot 895 + kernel 8100 + calculator 8303 + padding 1134
+[PASS] resources   everything runs in on-chip SRAM: 92,160 bytes in use, DRAM untouched
+[PASS] resources   QEMU host peak memory measured: 37.5 MiB
+113 of 113 checks passed

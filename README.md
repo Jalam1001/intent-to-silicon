@@ -9,27 +9,36 @@ This README is the project's single source of information. The website at
 <https://jalam1001.github.io/intent-to-silicon/> is built from it on every change, so the
 two always say the same thing.
 
-**Current release: v0.2** (2026-12-15). Two targets, both verified in QEMU:
+**Current release: v0.3** (2026-12-15). Three targets, all verified in QEMU:
 
 - ARM64, Raspberry Pi 3 Model B: `system.img`, 13,824 bytes, integer calculator.
 - RISC-V, Kendryte K230: `system-riscv64.img`, 15,904 bytes, floating-point calculator
   with a full-screen text interface.
+- ARM64, Orange Pi Zero 2 (Allwinner H616): an 18,432-byte BOOT0 on `sdcard-h616.img`,
+  the same full-screen calculator, on a QEMU machine that this project wrote because
+  QEMU had none for this board.
 
-Neither has been run on a physical board yet. Every result below comes from emulation.
+None has been run on a physical board yet. Every result below comes from emulation.
 
 ## Run it on Android (Termux)
 
-Install QEMU for the target you want (or both) and download the launcher once:
+Install QEMU and download the launcher once:
 
     pkg install qemu-system-aarch64-headless qemu-system-riscv64-headless curl
     curl -fsSLO https://github.com/Jalam1001/intent-to-silicon/releases/latest/download/run.sh
     bash run.sh
 
-`bash run.sh` asks which computer to start (1 for ARM64, 2 for RISC-V) and remembers the
-answer. To choose without the question:
+`bash run.sh` asks which computer to start (1 for the Raspberry Pi 3, 2 for the K230,
+3 for the Orange Pi Zero 2) and remembers the answer. To choose without the question:
 
+    bash run.sh --target h616
     bash run.sh --target riscv64
     bash run.sh --target arm64
+
+The Orange Pi Zero 2 needs this project's own QEMU machine. Each release carries that
+QEMU built for Termux (`qemu-system-aarch64-i2s`, about 6 MB); `run.sh` downloads it,
+checks it like every other file and starts it. It uses the libraries of the
+`qemu-system-aarch64-headless` package above, so nothing has to be compiled on the phone.
 
 The launcher checks for a newer release, downloads it only when there is one, verifies
 every file against the release's SHA-256 checksums, keeps the previous release, works
@@ -37,12 +46,14 @@ offline, and keeps itself up to date. `bash run.sh --rollback` goes back one rel
 `bash run.sh --list` shows what is installed. Details:
 [docs/delivery.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/delivery.md).
 
-Direct downloads for v0.2:
-[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.2/run.sh),
-[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.2/system-riscv64.img),
-[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.2/system.img),
-[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.2/SHA256SUMS),
-[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.2/manifest.txt).
+Direct downloads for v0.3:
+[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/run.sh),
+[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/sdcard-h616.img),
+[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/qemu-system-aarch64-i2s),
+[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/system-riscv64.img),
+[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/system.img),
+[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/SHA256SUMS),
+[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/manifest.txt).
 All releases: <https://github.com/Jalam1001/intent-to-silicon/releases>.
 
 ## Vision
@@ -93,8 +104,8 @@ Pi firmware is needed in QEMU.
   (`pi3-sdcard-v0.1.zip`, attached to the v0.1 release) is prepared but has not been run on
   a board. See [hardware/README.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/hardware/README.md).
 
-In v0.2 the ARM64 code is unchanged apart from its version string, and it passes the same
-tests (see Verified results below).
+In v0.2 and v0.3 the ARM64 code is unchanged apart from its version string, and it
+passes the same tests.
 
 ## Version 0.2: RISC-V interactive calculator (Kendryte K230)
 
@@ -212,14 +223,91 @@ Measured with QEMU 11.1.4, the version Termux ships, on 2026-12-15. Full reports
 - A physical K230 boots from its boot ROM and SD card, not QEMU's `-bios` loading; that
   path is not part of v0.2.
 
-## Future research track: Allwinner H616 (Orange Pi Zero 2)
+## Version 0.3: Orange Pi Zero 2 (Allwinner H616), an AI-written QEMU machine
 
-Planned, not started. The Orange Pi Zero 2 uses the Allwinner H616 (four Cortex-A53
-cores). QEMU has no H616 board, and its existing Allwinner machines are all 32-bit. The
-experiment is to first write the missing QEMU board implementation (CPU cluster, memory
-map, UART, interrupt controller, timers) and only then generate the application
-environment for it, the same way as for the Pi 3 and the K230. No Allwinner code is part
-of v0.2.
+QEMU had no machine for the Orange Pi Zero 2. Its Allwinner boards are all 32-bit, and
+the H616 has four 64-bit Cortex-A53 cores. So v0.3 has two parts: first a new QEMU
+machine for the board, then the protected calculator system for it. Both were written by
+Claude from the H616 manual, the Linux device tree and U-Boot's boot-image format.
+Details: [docs/h616.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/h616.md).
+
+### The QEMU machine
+
+`orangepi-zero2` is a 628-line patch to QEMU 11.1.4 (`qemu/patches/`). It reuses QEMU's
+Cortex-A53, GIC-400, 16550 UART, Allwinner SD host and watchdog models, and adds the H616
+memory map, SRAM, DRAM, the board, and a boot ROM loader that reads an eGON BOOT0 image
+from the SD card at 8 KiB into SRAM at 0x20000, as the real chip does. About 60 other
+blocks of the memory map (display, GPU, USB, Ethernet, clocks, pins and more) are
+present only as placeholders that read as zero. No Allwinner code or firmware is used.
+
+Known deviations from the board, documented in docs/h616.md: core 0 starts directly in
+64-bit mode (the real boot ROM starts in 32-bit mode, and the image carries the stub that
+switches, but QEMU cannot run that switch); DRAM works without the controller being set
+up (the system does not use DRAM); the clock and pin registers are not modelled, so the
+kernel's writes to them are not checked by QEMU.
+
+For Android, the patched QEMU is built with Termux's own package builder and tested in a
+Termux container on every change. It is attached to the release as
+`qemu-system-aarch64-i2s`.
+
+### The system and the calculator
+
+The same design as before, in ARM64 assembly for the H616: a boot stage that goes from
+EL3 to EL1 and parks three cores, a kernel at EL1 with the MMU (no page both writable and
+executable), three system calls with pointer checks, a guard page, an integrity check
+and a watchdog halt, and the calculator at EL0. The calculator is the v0.2 full-screen
+one, ported instruction by instruction: floating point, brackets, `sqrt`, powers,
+percentages, `pi`, `e`, `ans`, history, memory (`ms`, `mr`, `m+`, `m-`, `mc`), `clear`,
+help and `exit`. Everything runs in the chip's 224 KiB of on-chip SRAM.
+
+### Size and memory
+
+| Part | Bytes |
+|---|---:|
+| eGON BOOT0 header | 96 |
+| Boot stage (EL3 to EL1) | 799 |
+| Kernel (EL1) | 8,100 |
+| Calculator (EL0), header, code and data | 8,303 |
+| Padding (page boundary for W^X, 512-byte sectors) | 1,134 |
+| **boot0-h616.bin** | **18,432** |
+
+`sdcard-h616.img` is 65,536 bytes: BOOT0 at 8 KiB, padded because QEMU needs an SD card
+image whose size is a power of two. Running, the system uses 92,160 bytes of SRAM and no
+DRAM. The QEMU process peaked at about 38 MB on the test machine.
+
+### Verified results (QEMU, not hardware)
+
+Measured with the patched QEMU 11.1.4 on 2026-12-15.
+
+- Orange Pi Zero 2: 113 of 113 checks passed: boot from the SD card through the boot ROM
+  model, EL3 to EL1, MMU on, 48 calculations with exact displays, 200 random expressions
+  compared with Python, the text interface, 19 error cases, exit with the integrity
+  check and the watchdog halt, sizes.
+- Security: 25 forbidden attempts by a test application (kernel memory, page tables,
+  devices, running data as code, privileged instructions and registers, counters, stack
+  overflow) and 14 system call checks. Every attempt was stopped, and the kernel's hash
+  was the same after each one.
+- 6 of 6 deliberately weakened kernels were caught by the security tests.
+- Speed in QEMU: from starting QEMU to the calculator screen about 0.23 s; from Enter to
+  the redrawn screen about 3 ms; exit to QEMU closed 0.5 s (the watchdog's shortest
+  timeout).
+- Regression: the ARM64 Pi 3 image passes its 148 checks and the RISC-V K230 image its
+  121; 5 of 5 weakened kernels are caught for each.
+- Launcher: 74 of 74 delivery checks, now with the third target, the release's own QEMU
+  file and its checksum, and the v0.2 launcher on the phone updating itself to v0.3.
+- In a Termux container (aarch64), the release's QEMU starts, and `run.sh` boots the
+  Orange Pi image with it and computes.
+
+### Known limitations
+
+- Emulation only. No Orange Pi Zero 2 has been tested, and the QEMU machine is a minimal
+  model, not a full one. The image includes the 32-bit start-up stub a real board needs,
+  but that path has never run.
+- The `qemu-system-aarch64-i2s` file is built for Termux on 64-bit ARM Android only.
+  On a computer, build QEMU 11.1.4 with the patch (docs/h616.md).
+- No timer interrupt, as in v0.1 and v0.2: an endless loop in the application is not
+  stopped.
+- One core is used.
 
 ## Release history
 
@@ -229,6 +317,7 @@ of v0.2.
 | 2026-12-14 | v0.1-rc2 | ARM64 13,840 bytes | launcher reports a QEMU that cannot start |
 | 2026-12-15 | v0.1 | ARM64 13,824 bytes | verification, Pi 3 SD card package, launcher updates itself |
 | 2026-12-15 | v0.2 | ARM64 13,824 bytes, RISC-V 15,904 bytes | RISC-V K230 target, floating-point calculator with text interface, launcher for both targets, website |
+| 2026-12-15 | v0.3 | ARM64 13,824 bytes, RISC-V 15,904 bytes, H616 BOOT0 18,432 bytes | Orange Pi Zero 2 QEMU machine (new), H616 system and calculator, QEMU for Termux in the release, launcher for three targets |
 
 Per-release details: [CHANGELOG.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/CHANGELOG.md)
 and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/docs/releases).
@@ -236,24 +325,30 @@ and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/do
 ## Build and test (developers)
 
 Needs GNU binutils for aarch64 and riscv64 (`aarch64-linux-gnu-as`, `riscv64-linux-gnu-as`
-and their `ld` and `objcopy`), and QEMU 11 or newer for the K230 tests.
+and their `ld` and `objcopy`), QEMU 11 or newer for the K230 tests, and QEMU 11.1.4 with
+`qemu/patches` for the Orange Pi tests (`scripts/ci_qemu.sh PREFIX` builds it).
 
-    ./build.sh                                      # both targets, into build/out/
+    ./build.sh                                      # all three targets, into build/out/
     tests/run_all.sh /path/to/qemu-system-aarch64   # every suite, logs in tests/results/v<version>/
     python3 -I tests/k230/run_tests_k230.py --qemu qemu-system-riscv64
     python3 -I tests/k230/run_tests_k230.py --qemu qemu-system-riscv64 --mutation
     k230/verify_assembly.sh                         # all RISC-V target code is assembly
+    python3 -I tests/h616/run_tests_h616.py --qemu PREFIX/bin/qemu-system-aarch64
+    python3 -I tests/h616/run_tests_h616.py --qemu PREFIX/bin/qemu-system-aarch64 --mutation
+    h616/verify_assembly.sh                         # all H616 target code is assembly
 
 Layout: `firmware/`, `kernel/` and `applications/` are the ARM64 target; `k230/` is the
-RISC-V target; `run.sh` is the launcher; `tests/` holds the tests and their results;
+RISC-V target; `h616/` is the Orange Pi Zero 2 target; `qemu/` holds the QEMU machine
+patch and the Termux build; `run.sh` is the launcher; `tests/` holds the tests and their results;
 `docs/` the documents; `site/` builds the website from this README.
 
 ## Documents
 
+- [docs/h616.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/h616.md): the Orange Pi Zero 2 QEMU machine (emulated and missing parts, deviations), the H616 system, sizes, verification
 - [docs/k230.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/k230.md): RISC-V K230 architecture, memory map, protection, system calls, measurements
 - [docs/architecture.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/architecture.md): ARM64 architecture
 - [docs/security.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/security.md) and [docs/security-report.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/security-report.md): ARM64 protections and results
 - [docs/resource-report.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/resource-report.md): ARM64 image, memory, timing
 - [docs/delivery.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/delivery.md): the launcher, updates, checksums, rollback
 - [docs/cost-log.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/cost-log.md): time, plan usage and money spent per stage
-- [PRD.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/PRD.md) (v0.1) and [docs/prd/v0.2.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/prd/v0.2.md): the requirements as written
+- [PRD.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/PRD.md) (v0.1) [docs/prd/v0.2.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/prd/v0.2.md) and [docs/prd/v0.3.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/prd/v0.3.md): the requirements

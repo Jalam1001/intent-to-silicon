@@ -5,11 +5,35 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.3, Orange Pi Zero 2 H616 | 18,432 bytes (boot0-h616.bin, on the 65,536-byte sdcard-h616.img) | 96 header + 799 | 8,100 | 8,303 (TUI calculator) | new target and new QEMU machine; 1,134 bytes of padding |
+| v0.3, RISC-V K230 | 15,904 bytes (system-riscv64.img) | 612 | 4,232 | 7,576 (TUI calculator) | unchanged code, version string 0.3 |
+| v0.3, ARM64 Pi 3 | 13,824 bytes (system.img) | 574 | 8,208 | 1,884 (calculator) | unchanged code, version string 0.3 |
 | v0.2, RISC-V K230 | 15,904 bytes (system-riscv64.img) | 612 | 4,232 | 7,576 (TUI calculator) | new target; 3,484 bytes of padding keep the boot stage alone in its page |
 | v0.2, ARM64 Pi 3 | 13,824 bytes (system.img) | 574 | 8,208 | 1,884 (calculator) | unchanged code, version string 0.2 |
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.3 (2026-12-15)
+
+A third target, the Orange Pi Zero 2 (Allwinner H616), on a QEMU machine written for
+this project, because QEMU had none. The ARM64 and RISC-V systems are unchanged apart
+from their version strings. Details: `docs/releases/v0.3.md`, `docs/h616.md`.
+
+- QEMU machine `orangepi-zero2` (`qemu/patches/`, 628 lines on QEMU 11.1.4): four
+  Cortex-A53 cores, SRAM, DRAM, GIC-400, six UARTs, SD host, watchdog, and a boot ROM
+  loader that reads eGON BOOT0 from the SD card; 60 other blocks as placeholders.
+- The same QEMU built for Android Termux with Termux's package builder and tested in a
+  Termux container; attached to the release as `qemu-system-aarch64-i2s`.
+- H616 system in ARM64 assembly (`h616/`): eGON BOOT0, EL3 to EL1 boot stage, EL1
+  kernel with MMU and WXN, three system calls, guard page, integrity check, watchdog
+  halt; everything in on-chip SRAM. BOOT0 is 18,432 bytes; 92,160 bytes of SRAM in use.
+- The v0.2 full-screen calculator ported to ARM64, with the same commands and messages.
+- Tests: 113 H616 checks, 6 of 6 weakened kernels caught, 11 assembly-only checks;
+  delivery tests grown to 74 checks; v0.1 and v0.2 suites unchanged and passing.
+- run.sh: third target (`--target h616`, menu choice 3), downloads and verifies the
+  Termux QEMU on Termux on ARM64, starts a copy of the SD card image.
+- CI builds QEMU 11.1.4 with the patch, so every suite runs on every change.
 
 ## v0.2 (2026-12-15)
 

@@ -16,6 +16,27 @@ bash run.sh
 Install only the QEMU you need: `qemu-system-aarch64-headless` runs the ARM64 (Pi 3)
 target, `qemu-system-riscv64-headless` the RISC-V (K230) target.
 
+## Three targets (from v0.3)
+
+A v0.3 release adds `sdcard-h616.img` (Orange Pi Zero 2, Allwinner H616) and
+`qemu-system-aarch64-i2s`, this project's QEMU with the `orangepi-zero2` machine, built
+for Android Termux. Both are listed in `SHA256SUMS`.
+
+- The menu has a third choice (3, the default the first time); `--target h616` (or
+  `orangepi`, `zero2`) chooses it directly.
+- On Termux on 64-bit ARM, run.sh downloads `qemu-system-aarch64-i2s` (about 6 MB) with
+  the release, checks it, makes it executable and uses it for the Orange Pi. It needs
+  the libraries of Termux's `qemu-system-aarch64-headless` package; if that is missing,
+  run.sh says so with the `pkg install` command. Elsewhere the file is not downloaded,
+  and `I2S_QEMU_H616` names a QEMU built with the patch (`I2S_FETCH_QEMU=1` downloads it
+  anyway).
+- QEMU needs a writable SD card image, so run.sh starts a copy in
+  `~/.intent-to-silicon/run/`; the release directory is never changed.
+- A release installed by an older launcher, without the new files, is completed on the
+  next run. The v0.2 launcher on the phone updates itself to the v0.3 launcher first.
+- The delivery tests cover all of this: 74 checks, among them a corrupt SD card image,
+  a changed QEMU file, a QEMU without the machine, and the v0.2 launcher's update.
+
 ## Two targets (from v0.2)
 
 A v0.2 release carries two images: `system.img` (ARM64, Raspberry Pi 3) and

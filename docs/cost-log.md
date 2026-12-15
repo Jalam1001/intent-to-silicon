@@ -39,6 +39,14 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | run.sh for both targets, release files, CI with QEMU 11.1.4 | 01:31 | 01:37 | 58/58 delivery checks |
 | Full local test run, README, website, docs | 01:37 | 01:50 | every suite passes |
 
+| v0.3 PRD received (Orange Pi Zero 2, new QEMU machine) | 2026-12-15 03:58 | | |
+| H616 manual, device tree, U-Boot boot format; QEMU machine written and built | 03:58 | about 04:15 | 628-line patch on QEMU 11.1.4 |
+| QEMU built for Termux and tested in a Termux container (GitHub Actions) | about 04:05 | about 04:20 | route confirmed to Javed |
+| H616 boot stage, kernel and calculator port; first boot | about 04:15 | about 04:28 | |
+| H616 tests (113 checks, 6 weakened kernels), image trimmed to 18,432 bytes | 04:28 | 04:37 | |
+| run.sh third target, delivery tests (74), CI and release wiring | 04:37 | 04:46 | v0.1 148/148 and v0.2 121/121 still pass |
+| README, website, docs | 04:46 | | |
+
 Active working time for v0.1, including rc1 and rc2: about 2 h 15 min (19:16-21:12 and
 00:15-00:31 UTC), plus the 3-hour pause for the usage limit.
 
@@ -59,6 +67,8 @@ any other use in the same window is counted too: treat these as upper bounds.
 | 2026-12-15 00:15 (5-hour window reset; work resumed) | - | reset |
 | 2026-12-15 00:36 (v0.1 ready to publish) | 31% | 37% |
 | 2026-12-15 01:59 (v0.2 ready to publish) | 41% | 94% |
+| 2026-12-15 03:58 (v0.3 PRD received) | 41% | - |
+| 2026-12-15 04:46 (v0.3 tests passing) | 41% | 39% |
 
 From the final-release PRD to v0.1 ready, the weekly reading rose from 23% to 31%; the
 whole project so far, from the 14% baseline, used about 17 points of a week's limit
@@ -67,6 +77,11 @@ whole project so far, from the 14% baseline, used about 17 points of a week's li
 v0.2, from its PRD to the release being ready to publish, used about 10 points of the
 week (31% to 41%, upper bound). The 5-hour window was at 94% when v0.2 was ready.
 Money spent on v0.2: $0.
+
+v0.3: at the start the main chat noted that this week's Claude Duet credit stood at $14
+used. Money spent on hardware for v0.3: $0. The Termux build of QEMU runs on GitHub's
+runners (about 30 minutes per build, one ARM64 runner for the container test), free on
+a public repository.
 
 ## CI minutes (GitHub Actions)
 

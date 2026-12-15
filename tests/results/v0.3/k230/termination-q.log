@@ -1,0 +1,49 @@
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.3, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 4,034 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+╭──────────────────────────────────────╮
+│ INTENT TO SILICON   RISC-V K230 v0.3 │
+├──────────────────────────────────────┤
+│                                      │
+│                                      │
+│                                    0 │
+├──────────────────────────────────────┤
+│ History                              │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+├──────────────────────────────────────┤
+│ + - * / ^ %  sqrt pi e  ans  ( )     │
+│ ms mr mc m+ m-  c  ? help  q exit    │
+╰──────────────────────────────────────╯
+> 2+2╭──────────────────────────────────────╮
+│ INTENT TO SILICON   RISC-V K230 v0.3 │
+├──────────────────────────────────────┤
+│                                      │
+│                                  2+2 │
+│                                  = 4 │
+├──────────────────────────────────────┤
+│ History                              │
+│ 2+2 = 4                              │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+├──────────────────────────────────────┤
+│ + - * / ^ %  sqrt pi e  ans  ( )     │
+│ ms mr mc m+ m-  c  ? help  q exit    │
+╰──────────────────────────────────────╯
+> qCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)

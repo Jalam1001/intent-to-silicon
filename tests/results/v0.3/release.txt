@@ -1,0 +1,86 @@
+  Release files for v0.3 in tests/results/v0.3/release-files:
+    SHA256SUMS: 396 bytes
+    manifest.txt: 1716 bytes
+    run.sh: 20491 bytes
+    sdcard-h616.img: 65536 bytes
+    sizes-h616.md: 463 bytes
+    sizes-riscv64.md: 264 bytes
+    sizes.md: 538 bytes
+    system-riscv64.img: 15904 bytes
+    system.img: 13824 bytes
+--- sha256sum -c SHA256SUMS
+system.img: OK
+system-riscv64.img: OK
+sdcard-h616.img: OK
+manifest.txt: OK
+run.sh: OK
+--- manifest
+name=Intent to Silicon
+version=0.3
+tag=v0.3
+board=Raspberry Pi 3 Model B (BCM2837, 4x Cortex-A53)
+qemu_machine=raspi3b
+qemu_command=qemu-system-aarch64 -M raspi3b -kernel system.img -nographic -no-reboot
+load_address=0x80000
+image=system.img
+image_bytes=13824
+image_sha256=bb8a34a5e9f9ddb2b1f8263be0df432973389529f004896da698a3a63f4a2d77
+boot_stage_bytes=574
+kernel_bytes=8208
+calculator_bytes=1884
+app_header_bytes=64
+padding_bytes=3094
+runtime_memory_bytes=126976
+targets=arm64 riscv64 h616
+riscv64_image=system-riscv64.img
+riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)
+riscv64_qemu_machine=k230
+riscv64_qemu_command=qemu-system-riscv64 -M k230 -bios system-riscv64.img -nographic -no-reboot
+riscv64_load_address=0x0
+riscv64_image_bytes=15904
+riscv64_image_sha256=c6d6be84bbf007f8e7e3665afd9edf659eb5937b76826eae1f870b37b95e4a7b
+riscv64_boot_stage_bytes=612
+riscv64_kernel_bytes=4232
+riscv64_calculator_bytes=7576
+riscv64_padding_bytes=3484
+h616_image=sdcard-h616.img
+h616_board=Orange Pi Zero 2 (Allwinner H616, 4x Cortex-A53)
+h616_qemu_machine=orangepi-zero2 (added by this project: qemu/patches, QEMU 11.1.4)
+h616_qemu_command=qemu-system-aarch64 -M orangepi-zero2 -nographic -no-reboot -drive file=sdcard-h616.img,if=sd,format=raw
+h616_boot=H616 boot ROM model reads eGON BOOT0 from SD offset 8 KiB into SRAM A1 at 0x20000
+h616_image_bytes=65536
+h616_image_sha256=5ea2830fec25d0b7f4a166e6d07b1df9c45724b07ffa44532b4b4f302401efc7
+h616_boot0_bytes=18432
+h616_egon_header_bytes=96
+h616_boot_stage_bytes=799
+h616_kernel_bytes=8100
+h616_calculator_bytes=8303
+h616_padding_bytes=1134
+h616_runtime_sram_bytes=92160
+firmware_blobs=none
+source_commit=b5265e61bbdaf1f5ea25a54c2e2c884393fa2cf5 (uncommitted changes)
+--- SD card package, built twice
+build 1: 003320a52564fc63cdc9ab86ed78670cdac92fd8b35767832961c7b76cf72bab
+build 2: 003320a52564fc63cdc9ab86ed78670cdac92fd8b35767832961c7b76cf72bab
+--- SD card package contents
+Archive:  build/out/pi3-sdcard-v0.3.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     1594  2026-01-01 00:00   pi3-sdcard/LICENCE.broadcom
+     1538  2026-01-01 00:00   pi3-sdcard/README.txt
+      545  2026-01-01 00:00   pi3-sdcard/SHA256SUMS
+    52476  2026-01-01 00:00   pi3-sdcard/bootcode.bin
+     1095  2026-01-01 00:00   pi3-sdcard/config.txt
+     7325  2026-01-01 00:00   pi3-sdcard/fixup.dat
+  2988128  2026-01-01 00:00   pi3-sdcard/start.elf
+    13824  2026-01-01 00:00   pi3-sdcard/system.img
+---------                     -------
+  3066525                     8 files
+bootcode.bin: OK
+start.elf: OK
+fixup.dat: OK
+config.txt: OK
+system.img: OK
+LICENCE.broadcom: OK
+README.txt: OK
+SD card system.img is the release image

@@ -1,0 +1,12 @@
+[PASS] K230 target source is assembly only: 10 .s, 3 .inc, 2 .ld files
+[PASS] system-riscv64: linker loaded only project objects (5 files)
+[PASS] sectest-riscv64: linker loaded only project objects (5 files)
+[PASS] calculator: linker loaded only project objects (4 files)
+[PASS] sectest: linker loaded only project objects (2 files)
+[PASS] no object has a compiler's mark (12 objects)
+[PASS] every object file comes from a tracked .s source
+[PASS] system-riscv64.elf has no undefined symbols
+[PASS] sectest-riscv64.elf has no undefined symbols
+[PASS] the only generated input is version.inc:    .ascii "0.3"
+[PASS] system-riscv64.img is exactly objcopy -O binary of its ELF
+11 of 11 K230 assembly checks passed

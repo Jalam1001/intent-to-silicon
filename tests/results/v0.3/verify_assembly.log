@@ -1,0 +1,14 @@
+[PASS] target source is assembly only: 9 .s, 2 .inc, 2 .ld files
+[PASS] system: the linker added no code of its own (no veneers)
+[PASS] system: linker loaded only project objects: build/obj/k_boot.o build/obj/k_uart.o build/obj/k_mmu.o build/obj/k_exceptions.o build/obj/k_kmain.o build/obj/blob_calculator.o 
+[PASS] system: no library, libgcc or C runtime in the link map
+[PASS] calculator: the linker added no code of its own (no veneers)
+[PASS] calculator: linker loaded only project objects: build/obj/calculator_calc.o build/obj/calculator_ulib.o 
+[PASS] calculator: no library, libgcc or C runtime in the link map
+[PASS] no object has a compiler's .comment, debug producer or version string (14 objects)
+[PASS] every object file maps to a tracked .s source
+[PASS] system.elf has no undefined symbols
+[PASS] calculator.elf has no undefined symbols
+[PASS] all assembled sources are tracked; the only generated input is version.inc:    .ascii "0.3"
+[PASS] system.img is exactly objcopy -O binary of system.elf
+13 of 13 assembly checks passed
