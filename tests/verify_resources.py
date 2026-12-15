@@ -311,7 +311,11 @@ def main():
                 "kernel_reserved": next(s["size"] for s in ks if s["name"] == ".bss"),
                 "app_used": sum(s for a, s, n, o in amap if n.startswith(".bss")),
                 "app_reserved_page": PAGE}
-    sizes = json.load(open(os.path.join(B, "out", "sizes.json")))
+    sj = os.path.join(B, "out", "sizes.json")
+    if not os.path.exists(sj):   # written by scripts/size_report.py; make it if missing
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "..", "scripts", "size_report.py"), B], check=True, stdout=subprocess.DEVNULL)
+    sizes = json.load(open(sj))
     rep_pad = sizes["system.img_padding"]
     my_pad = C["parts"].get("alignment fill", 0) + C["parts"].get("application page padding", 0)
     R["size_report_padding"], R["verified_padding"] = rep_pad, my_pad

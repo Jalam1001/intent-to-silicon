@@ -29,10 +29,10 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | Physical Pi 3 package pushed | 2026-12-15 00:15 | 00:15 | prepared before the pause |
 | run.sh self-update; delivery test fix | 00:16 | 00:23 | 42/42 delivery checks |
 | Architecture document and assembly-only check | 00:23 | 00:26 | 13/13 |
-| Full test run, release notes, cost log | 00:26 | 00:33 | every suite passes; v0.1 ready to publish |
+| Full test run, release notes, cost log | 00:26 | 00:31 | every suite passes; v0.1 ready to publish |
 
 Active working time for v0.1, including rc1 and rc2: about 2 h 15 min (19:16-21:12 and
-00:15-00:33 UTC), plus the 3-hour pause for the usage limit.
+00:15-00:31 UTC), plus the 3-hour pause for the usage limit.
 
 ## Claude plan usage
 
