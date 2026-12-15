@@ -2,13 +2,19 @@ name: termux-qemu
 # Builds QEMU 11.1.4 (aarch64-softmmu only) for Android Termux with the
 # Intent to Silicon patches in qemu/patches, using the official Termux
 # package builder, then runs the result inside a Termux userland container
-# (termux-docker) on an ARM64 runner.
+# (termux-docker) on an ARM64 runner: QEMU starts, lists orangepi-zero2, and
+# run.sh boots the Orange Pi image with it (qemu/termux/boot_test.sh).
 on:
   push:
     branches: [main, v0.3-dev]
     paths: ['qemu/**', '.github/workflows/termux-qemu.yml', 'h616/**', 'run.sh']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to build (empty: the calling workflow's ref)"
+        type: string
+        default: ''
 permissions:
   contents: read
 env:
@@ -19,6 +25,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - name: Fetch termux-packages at a pinned commit
         run: |
           git init -q "$RUNNER_TEMP/tp"
@@ -51,10 +59,18 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/download-artifact@v4
         with:
           name: qemu-termux-aarch64
           path: out
+      - name: Build the images and the release files
+        run: |
+          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu
+          ./build.sh
+          QEMU_TERMUX=out/qemu-system-aarch64-i2s scripts/make_release.sh build rel
+          cat rel/SHA256SUMS
       - name: Run inside a Termux userland (termux-docker, aarch64)
         run: |
           chmod -R a+rwX "$PWD"

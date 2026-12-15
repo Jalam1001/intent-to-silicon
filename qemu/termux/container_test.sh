@@ -10,5 +10,5 @@ Q=$HOME/qemu-system-aarch64-i2s
 cp "$W/out/qemu-system-aarch64-i2s" "$Q"; chmod +x "$Q"
 "$Q" --version
 "$Q" -machine help | tee "$HOME/machines.txt"
-if grep -q orangepi-zero2 "$HOME/machines.txt"; then echo "orangepi-zero2 present"; fi
-if [ -x "$W/qemu/termux/boot_test.sh" ]; then bash "$W/qemu/termux/boot_test.sh" "$W" "$Q"; fi
+grep -q '^orangepi-zero2 ' "$HOME/machines.txt"
+if [ -d "$W/rel" ]; then bash "$W/qemu/termux/boot_test.sh" "$W" "$Q"; fi

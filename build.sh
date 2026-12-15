@@ -3,10 +3,13 @@
 # Host requirements: GNU binutils for AArch64 (aarch64-linux-gnu-as/ld/objcopy)
 # or the same tools with another prefix via CROSS=..., plus sha256sum.
 # Builds both targets: ARM64 (Raspberry Pi 3, here) and RISC-V (Kendryte K230,
-# k230/build.sh, which needs binutils-riscv64-linux-gnu; SKIP_K230=1 skips it).
+# k230/build.sh, which needs binutils-riscv64-linux-gnu; SKIP_K230=1 skips it),
+# and the Orange Pi Zero 2 / Allwinner H616 (h616/build.sh, same AArch64 tools;
+# SKIP_H616=1 skips it).
 # Output (build/out/):
 #   system.img   ARM64: kernel + calculator  (the image run.sh boots for arm64)
 #   system-riscv64.img, sectest-riscv64.img   RISC-V K230 images (from build/k230)
+#   sdcard-h616.img, sectest-h616.img, boot0-h616.bin   Orange Pi Zero 2 images (from build/h616)
 #   sectest.img  kernel + security test application
 #   crashtest.img  test-only calculator with a "crash" command (not released)
 #   *.map, *.elf for inspection, SHA256SUMS
@@ -75,6 +78,11 @@ if [ "${SKIP_K230:-0}" != 1 ]; then
   k230/build.sh "$B/k230" >/dev/null
   cp "$B/k230/out/system-riscv64.img" "$B/k230/out/sectest-riscv64.img" "$OUT/"
   IMGS+=(system-riscv64.img sectest-riscv64.img)
+fi
+if [ "${SKIP_H616:-0}" != 1 ]; then
+  CROSS="$CROSS" h616/build.sh "$B/h616" >/dev/null
+  cp "$B/h616/out/sdcard-h616.img" "$B/h616/out/sectest-h616.img" "$B/h616/out/boot0-h616.bin" "$OUT/"
+  IMGS+=(sdcard-h616.img sectest-h616.img boot0-h616.bin)
 fi
 
 ( cd "$OUT" && sha256sum "${IMGS[@]}" > SHA256SUMS )

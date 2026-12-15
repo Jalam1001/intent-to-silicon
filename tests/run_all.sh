@@ -12,6 +12,8 @@
 #
 # The RISC-V K230 suites use I2S_QEMU_RISCV (default: qemu-system-riscv64 next to
 # the first QEMU, else on PATH); it must be QEMU 11 or newer (the k230 machine).
+# The Orange Pi Zero 2 suites use I2S_QEMU_H616 (default: the first QEMU); it
+# must be QEMU 11.1.4 built with qemu/patches (the orangepi-zero2 machine).
 #
 # Results go to tests/results/v<VERSION>/ (summary.md lists every suite and its
 # result); docs/security-report.md and docs/resource-report.md are regenerated.
@@ -62,7 +64,7 @@ tests/mutation_test.sh --qemu "$PQ" "${PQA[@]}" > "$R/mutation.txt" 2>&1 && r=PA
 note "security tests catch weakened kernels" "$r ($(tail -1 "$R/mutation.txt"))" "mutation.txt"
 
 # 5. delivery: run.sh install, update, self-update, offline, rollback
-DELIVERY_OUT="$R" tests/delivery_test.sh "$PQ" "${PA[@]}" > "$R/delivery.txt" 2>&1 && r=PASS || r=FAIL
+DELIVERY_OUT="$R" I2S_QEMU_H616="${I2S_QEMU_H616:-$PQ}" tests/delivery_test.sh "$PQ" "${PA[@]}" > "$R/delivery.txt" 2>&1 && r=PASS || r=FAIL
 note "delivery (run.sh)" "$r ($(tail -1 "$R/delivery.txt" | sed 's/ (log.*//'))" "delivery.txt, delivery.log"
 
 # 6. isolation evidence from QEMU's exception log
@@ -88,6 +90,17 @@ note "RISC-V K230: weakened kernels caught" "$r ($(tail -1 "$R/k230-mutation.txt
 k230/verify_assembly.sh > "$R/k230-verify_assembly.log" 2>&1 && r=PASS || r=FAIL
 note "all RISC-V target code is assembly" "$r ($(tail -1 "$R/k230-verify_assembly.log"))" "k230-verify_assembly.log"
 cp build/out/sizes-riscv64.md "$R/sizes-riscv64.md" 2>/dev/null
+
+# 8b. Orange Pi Zero 2 / H616: every suite, weakened kernels, assembly only
+HQ="${I2S_QEMU_H616:-$PQ}"
+HV="$("$HQ" --version 2>/dev/null | head -1 | awk '{print $4}')"
+python3 -I tests/h616/run_tests_h616.py --qemu "$HQ" --build build/h616/out --out "$R/h616" > "$R/h616.txt" 2>&1 && r=PASS || r=FAIL
+note "Orange Pi Zero 2 H616 suites (QEMU ${HV:-missing}, orangepi-zero2)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/h616.txt" | tail -1))" "h616/report.md"
+python3 -I tests/h616/run_tests_h616.py --qemu "$HQ" --mutation > "$R/h616-mutation.txt" 2>&1 && r=PASS || r=FAIL
+note "H616: weakened kernels caught" "$r ($(tail -1 "$R/h616-mutation.txt"))" "h616-mutation.txt"
+h616/verify_assembly.sh > "$R/h616-verify_assembly.log" 2>&1 && r=PASS || r=FAIL
+note "all H616 target code is assembly" "$r ($(tail -1 "$R/h616-verify_assembly.log"))" "h616-verify_assembly.log"
+python3 -I scripts/h616_sizes.py build > /dev/null && cp build/out/sizes-h616.md "$R/sizes-h616.md"
 
 # 9. release integrity: the files that will be attached, and the SD card package
 {
@@ -124,6 +137,8 @@ ended=$(date -u +%s)
   echo "system.img SHA-256: \`$(sha256sum build/out/system.img | awk '{print $1}')\`, $(wc -c < build/out/system.img | tr -d ' ') bytes."
   echo
   echo "system-riscv64.img SHA-256: \`$(sha256sum build/out/system-riscv64.img | awk '{print $1}')\`, $(wc -c < build/out/system-riscv64.img | tr -d ' ') bytes."
+  echo
+  echo "sdcard-h616.img SHA-256: \`$(sha256sum build/out/sdcard-h616.img | awk '{print $1}')\`, $(wc -c < build/out/sdcard-h616.img | tr -d ' ') bytes (BOOT0 $(wc -c < build/out/boot0-h616.bin | tr -d ' ') bytes)."
 } > "$SUM"
 echo "summary: $SUM"
 ! grep -q '| FAIL' "$SUM"

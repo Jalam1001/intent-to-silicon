@@ -6,11 +6,13 @@
 # served by tests/release_server.py in the same URL layout as github.com.
 # Each launch really boots the downloaded image in QEMU and runs a calculation.
 #
-# Both targets are exercised: ARM64 (raspi3b) and, from v0.2, RISC-V (k230).
+# All three targets are exercised: ARM64 (raspi3b), from v0.2 RISC-V (k230),
+# and from v0.3 the Orange Pi Zero 2 (orangepi-zero2, this project's QEMU machine).
 #
 # Usage: tests/delivery_test.sh [qemu-system-aarch64 path] [extra qemu args...]
 # The RISC-V QEMU is $I2S_QEMU_RISCV, or qemu-system-riscv64 next to the
-# AArch64 one, or qemu-system-riscv64 on PATH.
+# AArch64 one, or qemu-system-riscv64 on PATH. The Orange Pi QEMU is
+# $I2S_QEMU_H616, or the AArch64 QEMU if it lists orangepi-zero2.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QEMU_BIN="${1:-qemu-system-aarch64}"; shift || true
@@ -35,8 +37,14 @@ RV_BIN="$(command -v "${RV_BIN:-qemu-system-riscv64}")" || { echo "delivery_test
 printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$RV_BIN" > "$W/bin/qemu-system-riscv64"
 chmod +x "$W/bin/qemu-system-riscv64"
 unset I2S_QEMU_RISCV
+H6_BIN="${I2S_QEMU_H616:-$QEMU_BIN}"
+H6_BIN="$(command -v "$H6_BIN")" && "$H6_BIN" -machine help 2>/dev/null | grep -q '^orangepi-zero2 ' \
+  || { echo "delivery_test.sh: no QEMU with the orangepi-zero2 machine (set I2S_QEMU_H616)" >&2; exit 1; }
+printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$H6_BIN" > "$W/bin/qemu-h616"
+chmod +x "$W/bin/qemu-h616"
+unset I2S_QEMU_H616 I2S_FETCH_QEMU
 # checksums over the release files present in a directory
-sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img manifest.txt run.sh; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
+sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
 
 # flip one byte (XOR 0xFF) so the file really changes
 flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
@@ -80,6 +88,16 @@ sed -i 's/^tag=v0.2$/tag=v0.7-old/' "$W/srv/v0.7-old/manifest.txt"
 
 # v0.8-rvcorrupt: ARM64 image fine, RISC-V image changed after the checksums
 mkrel v0.8-rvcorrupt v0.2; flip "$W/srv/v0.8-rvcorrupt/system-riscv64.img" 300
+# v0.9-qemu: carries the Orange Pi QEMU as a release file, as v0.3 does for Termux
+# (here a wrapper around the test QEMU that marks its use in the output)
+mkdir -p "$W/srv/v0.9-qemu"; cp "$W/srv/v0.2/"* "$W/srv/v0.9-qemu/"
+sed -i 's/^tag=v0.2$/tag=v0.9-qemu/' "$W/srv/v0.9-qemu/manifest.txt"
+printf '#!/usr/bin/env bash\ncase " $* " in *" -drive "*) echo "[bundled orangepi QEMU]" >&2 ;; esac\nexec %q "$@"\n' "$H6_BIN" > "$W/srv/v0.9-qemu/qemu-system-aarch64-i2s"
+sums "$W/srv/v0.9-qemu"
+# v0.10-qemubad: its QEMU file was changed after the checksums were made
+mkrel v0.10-qemubad v0.9-qemu; echo '# changed' >> "$W/srv/v0.10-qemubad/qemu-system-aarch64-i2s"
+# v0.11-h6corrupt: the Orange Pi SD card image changed after the checksums
+mkrel v0.11-h6corrupt v0.2; flip "$W/srv/v0.11-h6corrupt/sdcard-h616.img" 9000
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -236,7 +254,7 @@ check "--target arm64 switches back to the Raspberry Pi 3 image" 'booted 0.2 && 
 run --offline --target k230
 check "RISC-V: target alias k230 works offline" booted_rv 0.2
 OUT="$(bash "$LAUNCHER" --list 2>&1)"
-check "--list shows the targets of each release" has "v0.2  (arm64 riscv64) (current)"
+check "--list shows the targets of each release" has "v0.2  (arm64 riscv64 h616) (current)"
 OUT="$(bash "$LAUNCHER" --offline --target sparc 2>&1)"; RC=$?
 check "unknown target is refused with a message" 'has "unknown target: sparc" && [ "$RC" -ne 0 ]'
 I2S_QEMU_RISCV="$W/bin/no-such-qemu" run --offline --target riscv64
@@ -267,7 +285,7 @@ def until(s, t=30):
         if r:
             try: buf += os.read(fd, 65536)
             except OSError: break
-until("Choose 1 or 2"); os.write(fd, b"2\r")
+until("Choose 1, 2 or 3"); os.write(fd, b"2\r")
 until("\x1b[J"); time.sleep(0.5); os.write(fd, b"25*16\r"); until("= 400", 10)
 os.write(fd, b"q\r"); until("system halt", 10)
 sys.stdout.write(buf.decode("utf-8", "replace"))
@@ -275,7 +293,53 @@ PY
 )"
 printf '\n===== interactive menu\n%s\n' "$OUT" >> "$LOG"
 check "interactive menu: choosing 2 starts the K230 calculator" 'has "Which computer should QEMU start?" && booted_rv 0.2'
-check "interactive menu: default offered is RISC-V on first use" has "Choose 1 or 2 [2]:"
+check "interactive menu: default offered is the Orange Pi Zero 2 on first use" has "Choose 1, 2 or 3 [3]:"
+
+# ---- Orange Pi Zero 2 / H616 target (v0.3)
+booted_h6() { has "BOOT0 (ARM64 assembly) from the H616 boot ROM" && has "Intent to Silicon v$1" && has "= 400" && has "System halted."; }
+export I2S_QEMU_H616="$W/bin/qemu-h616"
+rm -rf "$I2S_HOME"; latest v0.11-h6corrupt; run --target h616
+check "H616: release with a corrupt SD card image is refused" 'has "SHA-256 mismatch for sdcard-h616.img" && [ ! -e "$I2S_HOME/releases/v0.11-h6corrupt" ]'
+latest v0.2; run --target h616
+check "H616: first install boots the Orange Pi Zero 2 image and computes 25 * 16 = 400" 'has "Installed v0.2" && booted_h6 0.2'
+check "H616: launcher names the board and the orangepi-zero2 machine" has "Orange Pi Zero 2 (Allwinner H616)  ("
+check "H616: release carries a verified sdcard-h616.img" '[ -f "$I2S_HOME/releases/v0.2/sdcard-h616.img" ] && grep -q " sdcard-h616.img$" "$I2S_HOME/releases/v0.2/SHA256SUMS"'
+check "H616: QEMU ran a copy, the installed image is unchanged" '(cd "$I2S_HOME/releases/v0.2" && sha256sum -c --ignore-missing --quiet SHA256SUMS) && [ -f "$I2S_HOME/run/sdcard-h616.img" ]'
+run
+check "H616: the chosen target is remembered for the next start" 'booted_h6 0.2 && [ "$(cat "$I2S_HOME/target")" = h616 ]'
+run --offline --target orangepi
+check "H616: target alias orangepi works offline" booted_h6 0.2
+run --offline --target riscv64
+check "H616: --target riscv64 still starts the K230 from the same release" booted_rv 0.2
+printf '#!/bin/sh\n[ "$1" = "--version" ] && echo "QEMU emulator version 11.1.4" && exit 0\necho "raspi3b  Raspberry Pi 3B (revision 1.2)"\n' > "$W/bin/stock-qemu"
+chmod +x "$W/bin/stock-qemu"
+I2S_QEMU_H616="$W/bin/stock-qemu" run --offline --target h616
+check "H616: a QEMU without orangepi-zero2 is reported, pointing to this project's patch" 'has "no orangepi-zero2 machine" && [ "$RC" -ne 0 ]'
+flip "$I2S_HOME/releases/v0.2/sdcard-h616.img" 9000
+run --offline --target h616
+check "H616: tampered installed SD card image refused at launch" 'has "SHA-256 mismatch for sdcard-h616.img" && ! has "H616 boot ROM"'
+latest v0.7-old; run --target h616
+check "H616: a release without the Orange Pi image says so" 'has "has no Orange Pi Zero 2 image" && [ "$RC" -ne 0 ]'
+unset I2S_QEMU_H616
+# The QEMU shipped in the release: fetched only where it can run (Termux on ARM64;
+# I2S_FETCH_QEMU=1 here), checked like every other file, then used.
+rm -rf "$I2S_HOME"; latest v0.9-qemu; run --target h616 --update-only
+check "H616: off Termux the release's Termux QEMU is not downloaded" 'has "Installed v0.9-qemu" && [ ! -e "$I2S_HOME/releases/v0.9-qemu/qemu-system-aarch64-i2s" ]'
+I2S_FETCH_QEMU=1 run --target h616
+check "H616: with the QEMU wanted, an install missing it is completed" 'has "incomplete or damaged; installing it again" && [ -x "$I2S_HOME/releases/v0.9-qemu/qemu-system-aarch64-i2s" ]'
+check "H616: the release's own QEMU starts the Orange Pi image" 'has "[bundled orangepi QEMU]" && booted_h6 0.2'
+latest v0.10-qemubad; I2S_FETCH_QEMU=1 run --target h616
+check "H616: a release whose QEMU file was changed is refused" 'has "SHA-256 mismatch for qemu-system-aarch64-i2s" && [ ! -e "$I2S_HOME/releases/v0.10-qemubad" ] && has "[bundled orangepi QEMU]"'
+
+# The released v0.2 launcher (on the phone now) updating to a v0.3-layout release:
+# it fetches the files it knows, replaces itself with the new run.sh, and the new
+# run.sh completes the install with the Orange Pi image. (It cannot be given
+# --target h616, which v0.2 does not know, so it boots the remembered ARM64 target.)
+OLDHOME="$W/oldhome3"; latest v0.5
+mkdir -p "$W/phone3"; cp "$ROOT/tests/fixtures/run-v0.2.sh" "$W/phone3/run.sh"
+OUT="$( (sleep 2.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 60 bash "$W/phone3/run.sh" 2>&1)"; RC=$?
+printf '\n===== bash run-v0.2.sh (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.2 launcher: updates itself, then the new launcher adds the Orange Pi image" 'has "Updated run.sh to the launcher from v0.5" && has "incomplete or damaged; installing it again" && [ -f "$OLDHOME/releases/v0.5/sdcard-h616.img" ] && booted 0.2'
 
 # The released v0.1 launcher (on the phone now) updating to a v0.2-layout release:
 # it fetches only the files it knows, replaces itself with the new run.sh, and the

@@ -3,6 +3,7 @@
 #
 #   bash run.sh               check for a newer release, update if needed, ask
 #                             which target to start (when run in a terminal), launch
+#   bash run.sh --target h616      start the Orange Pi Zero 2 calculator (alias: orangepi, zero2)
 #   bash run.sh --target riscv64   start the RISC-V K230 calculator (alias: k230, riscv)
 #   bash run.sh --target arm64     start the ARM64 Raspberry Pi 3 calculator (alias: pi3, arm)
 #   bash run.sh --offline     launch the installed release without going online
@@ -13,6 +14,13 @@
 #   bash run.sh --no-self-update  as above, but never replace this script
 #   bash run.sh --help
 # Options combine, for example: bash run.sh --offline --target k230
+#
+# The Orange Pi Zero 2 (Allwinner H616) machine is not in stock QEMU; this project
+# adds it (qemu/patches). From v0.3 each release carries that QEMU built for
+# Termux (qemu-system-aarch64-i2s, checked like every other file). On Termux on
+# ARM64 run.sh downloads it and uses it; it needs the libraries of Termux's own
+# qemu-system-aarch64-headless package. Elsewhere set I2S_QEMU_H616 to a QEMU
+# built with the patch (I2S_FETCH_QEMU=1 downloads the Termux binary anyway).
 #
 # Each release also carries its own run.sh, listed in SHA256SUMS. After an online
 # update check, if the newest release's verified run.sh differs from this file,
@@ -32,10 +40,14 @@ BASE_URL="${I2S_BASE_URL:-https://github.com}"   # overridable for tests
 HOME_DIR="${I2S_HOME:-$HOME/.intent-to-silicon}"
 QEMU="${I2S_QEMU:-qemu-system-aarch64}"               # ARM64 target
 QEMU_RISCV="${I2S_QEMU_RISCV:-qemu-system-riscv64}"   # RISC-V target
+QEMU_H616="${I2S_QEMU_H616:-}"                        # Orange Pi Zero 2 target (see above)
 ASSETS=(system.img SHA256SUMS manifest.txt)
 # Fetched when the release's SHA256SUMS lists them: run.sh from v0.1 on,
-# system-riscv64.img (the RISC-V K230 image) from v0.2 on.
-OPTIONAL_ASSETS=(run.sh system-riscv64.img)
+# system-riscv64.img (the RISC-V K230 image) from v0.2 on, sdcard-h616.img
+# (the Orange Pi Zero 2 SD card image) from v0.3 on.
+OPTIONAL_ASSETS=(run.sh system-riscv64.img sdcard-h616.img)
+# The Termux build of the patched QEMU: fetched and checked only where it can run.
+QEMU_ASSET=qemu-system-aarch64-i2s
 TARGET=""
 SELF_UPDATE=1; [ -n "${I2S_NO_SELF_UPDATE:-}" ] && SELF_UPDATE=0
 ORIG_ARGS=("$@")
@@ -45,7 +57,7 @@ say()  { printf '%s\n' "$*"; }
 warn() { printf 'run.sh: %s\n' "$*" >&2; }
 die()  { warn "$*"; exit 1; }
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,/^# Options combine/p' "$0" | sed 's/^# \{0,1\}//'; }
 
 MODE=normal
 USE_TAG=""
@@ -57,7 +69,7 @@ while [ $# -gt 0 ]; do
     --list) MODE=list ;;
     --update-only) MODE=update-only ;;
     --no-self-update) SELF_UPDATE=0 ;;
-    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64 or riscv64"; TARGET="$1" ;;
+    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64, riscv64 or h616"; TARGET="$1" ;;
     --target=*) TARGET="${1#--target=}" ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see bash run.sh --help)" ;;
@@ -69,7 +81,8 @@ case "$(printf '%s' "$TARGET" | tr 'A-Z' 'a-z')" in
   "") ;;
   arm64|arm|aarch64|pi|pi3|rpi3|raspi3b|1) TARGET=arm64 ;;
   riscv64|riscv|rv64|risc-v|k230|2) TARGET=riscv64 ;;
-  *) die "unknown target: $TARGET (use arm64 or riscv64)" ;;
+  h616|orangepi|orangepi-zero2|orange|opi|zero2|opiz2|3) TARGET=h616 ;;
+  *) die "unknown target: $TARGET (use arm64, riscv64 or h616)" ;;
 esac
 
 # ---------------------------------------------------------------- environment
@@ -113,11 +126,18 @@ check_qemu() {
   out="$("$q" -machine help 2>&1)" || true
   if ! grep -q "^$machine " <<<"$out"; then
     warn "$q ($(head -n1 <<<"$("$q" --version 2>&1)")) does not list the $machine machine."
+    [ "$machine" = orangepi-zero2 ] && die "this QEMU has no orangepi-zero2 machine; it comes from this project's patch (docs/h616.md)"
     if is_termux; then
       die "update QEMU with: pkg upgrade   (the $machine machine needs QEMU 11 or later)"
     fi
     die "a QEMU with the $machine machine is needed (QEMU 11 or later for k230)"
   fi
+}
+
+# The release's Termux QEMU is wanted on Termux on ARM64 (or when asked for).
+want_qemu_asset() {
+  [ -n "${I2S_FETCH_QEMU:-}" ] && return 0
+  is_termux && case "$(uname -m)" in aarch64|arm64) true ;; *) false ;; esac
 }
 
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 (Termux: pkg install $2)"; }
@@ -134,14 +154,18 @@ set_link() {
 
 # Check a release directory against its own SHA256SUMS. Prints nothing on success.
 # system.img and manifest.txt must be there; every other release file that
-# SHA256SUMS lists (run.sh, system-riscv64.img) must be there too and match.
+# SHA256SUMS lists (run.sh, system-riscv64.img, sdcard-h616.img) must be there
+# too and match. The Termux QEMU must be there where want_qemu_asset says so,
+# and must match wherever it is present.
 verify_dir() {
   local dir=$1 f want got
   [ -f "$dir/SHA256SUMS" ] || { warn "$dir: SHA256SUMS missing"; return 1; }
-  for f in system.img manifest.txt "${OPTIONAL_ASSETS[@]}"; do
+  for f in system.img manifest.txt "${OPTIONAL_ASSETS[@]}" "$QEMU_ASSET"; do
     want="$(awk -v f="$f" '$2 == f || $2 == "*" f { print $1 }' "$dir/SHA256SUMS")"
     case "$f" in
       system.img|manifest.txt) [ -n "$want" ] || { warn "$dir: no checksum listed for $f"; return 1; } ;;
+      "$QEMU_ASSET") [ -n "$want" ] || { [ ! -f "$dir/$f" ] || { warn "$dir: $f is not listed in SHA256SUMS"; return 1; }; continue; }
+        [ -f "$dir/$f" ] || want_qemu_asset || continue ;;
       *) [ -n "$want" ] || { [ ! -f "$dir/$f" ] || { warn "$dir: $f is not listed in SHA256SUMS"; return 1; }; continue; } ;;
     esac
     [ -f "$dir/$f" ] || { warn "$dir: $f missing"; return 1; }
@@ -154,6 +178,7 @@ verify_dir() {
 targets_of() {
   local t="arm64"
   [ -f "$1/system-riscv64.img" ] && t="$t riscv64"
+  [ -f "$1/sdcard-h616.img" ] && t="$t h616"
   printf '%s\n' "$t"
 }
 
@@ -193,9 +218,12 @@ install_release() {
     mv -f "$stage/$f.part" "$stage/$f"
   done
   # Optional files: fetched only if SHA256SUMS lists them; then they must verify.
-  for f in "${OPTIONAL_ASSETS[@]}"; do
+  local opt=("${OPTIONAL_ASSETS[@]}")
+  want_qemu_asset && opt+=("$QEMU_ASSET")
+  for f in "${opt[@]}"; do
     awk -v f="$f" '$2 == f || $2 == "*" f { found = 1 } END { exit !found }' "$stage/SHA256SUMS" || continue
-    if ! curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+    [ "$f" = "$QEMU_ASSET" ] && say "Downloading the Orange Pi Zero 2 QEMU for Termux (about 6 MB)..."
+    if ! curl -fsSL --connect-timeout 10 --max-time 600 --retry 2 \
          -o "$stage/$f.part" "$BASE_URL/$REPO/releases/download/$tag/$f"; then
       warn "download of $f for $tag failed; keeping the installed release"
       rm -rf "$stage"; return 1
@@ -206,6 +234,7 @@ install_release() {
     warn "release $tag failed verification and was not installed"
     rm -rf "$stage"; return 1
   fi
+  [ -f "$stage/$QEMU_ASSET" ] && chmod 755 "$stage/$QEMU_ASSET"
   if ! grep -qx "tag=$tag" "$stage/manifest.txt"; then
     warn "release $tag: manifest names a different version; not installed"
     rm -rf "$stage"; return 1
@@ -278,10 +307,26 @@ self_update() {
 choose_target() {
   local dir=$1 saved="" ans def
   [ -f "$HOME_DIR/target" ] && saved="$(tr -d ' \n' < "$HOME_DIR/target")"
-  case "$saved" in arm64|riscv64) ;; *) saved="" ;; esac
+  case "$saved" in arm64|riscv64|h616) ;; *) saved="" ;; esac
   if [ -z "$TARGET" ]; then
-    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/system-riscv64.img" ]; then
-      def="${saved:-riscv64}"
+    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/sdcard-h616.img" ]; then
+      def="${saved:-h616}"
+      say ""
+      say "Which computer should QEMU start?"
+      say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
+      say "  2) RISC-V  Kendryte K230          (full-screen floating-point calculator, v0.2)"
+      say "  3) ARM64   Orange Pi Zero 2 H616  (full-screen floating-point calculator, v0.3)"
+      printf 'Choose 1, 2 or 3 [%s]: ' "$(case "$def" in arm64) echo 1 ;; riscv64) echo 2 ;; *) echo 3 ;; esac)"
+      read -r ans || ans=""
+      case "$ans" in
+        "") TARGET="$def" ;;
+        1|arm64|arm|pi|pi3) TARGET=arm64 ;;
+        2|riscv64|riscv|k230) TARGET=riscv64 ;;
+        3|h616|orangepi|zero2) TARGET=h616 ;;
+        *) die "please answer 1, 2 or 3" ;;
+      esac
+    elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/system-riscv64.img" ]; then
+      def="${saved:-riscv64}"; [ "$def" = h616 ] && def=riscv64
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B  (integer calculator, v0.1 design)"
@@ -308,6 +353,32 @@ launch() {
   dir="$HOME_DIR/releases/$cur"
   verify_dir "$dir" || die "installed $cur failed its SHA-256 check. Try: bash run.sh --rollback"
   choose_target "$dir"
+  if [ "$TARGET" = h616 ]; then
+    [ -f "$dir/sdcard-h616.img" ] || die "$cur has no Orange Pi Zero 2 image (it arrived in v0.3). Use --target arm64 or riscv64, or update."
+    local q="$QEMU_H616"
+    if [ -z "$q" ]; then
+      if [ -x "$dir/$QEMU_ASSET" ]; then
+        q="$dir/$QEMU_ASSET"
+        # The bundled QEMU uses the shared libraries of Termux's own QEMU package.
+        if is_termux && ! command -v qemu-system-aarch64 >/dev/null 2>&1; then
+          die "the Orange Pi QEMU needs Termux's QEMU libraries. Install them once with: pkg install qemu-system-aarch64-headless"
+        fi
+      else
+        q="$QEMU"
+      fi
+    fi
+    check_qemu "$q" orangepi-zero2 qemu-system-aarch64-headless \
+      "build QEMU 11.1.4 with qemu/patches (docs/h616.md) and set I2S_QEMU_H616"
+    # QEMU needs a writable SD card image; the release copy stays untouched.
+    mkdir -p "$HOME_DIR/run" && cp -f "$dir/sdcard-h616.img" "$HOME_DIR/run/sdcard-h616.img" \
+      || die "cannot copy the SD card image to $HOME_DIR/run"
+    say "Intent to Silicon $cur, Orange Pi Zero 2 (Allwinner H616)  ($(wc -c < "$dir/sdcard-h616.img" | tr -d ' ') byte SD card image, QEMU machine orangepi-zero2)"
+    [ "$q" = "$dir/$QEMU_ASSET" ] && say "QEMU: the Orange Pi build that came with $cur"
+    say "Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?"
+    say ""
+    exec "$q" -M orangepi-zero2 -nographic -no-reboot \
+      -drive "file=$HOME_DIR/run/sdcard-h616.img,if=sd,format=raw"
+  fi
   if [ "$TARGET" = riscv64 ]; then
     [ -f "$dir/system-riscv64.img" ] || die "$cur has no RISC-V image (RISC-V arrived in v0.2). Use --target arm64, or update."
     check_qemu "$QEMU_RISCV" k230 qemu-system-riscv64-headless "apt install qemu-system-misc, if it is version 11 or later"

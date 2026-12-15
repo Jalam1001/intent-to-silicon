@@ -40,7 +40,10 @@ build_app() {   # name source...   (EL0 application -> app.bin)
   done
   "$LD" "${LDFLAGS[@]}" -T "$H/applications/lib/app.ld" -Map "$OUT/$name.map" -o "$OUT/$name.elf" "${objs[@]}"
   mkdir -p "$B/$name"
-  "$OBJCOPY" -O binary "$OUT/$name.elf" "$B/$name/app.bin"
+  # app blob = header + code + read-only data, then initialised data (no page padding)
+  "$OBJCOPY" -O binary -j .text "$OUT/$name.elf" "$B/$name/rx.bin"
+  "$OBJCOPY" -O binary -j .data "$OUT/$name.elf" "$B/$name/rw.bin"
+  cat "$B/$name/rx.bin" "$B/$name/rw.bin" > "$B/$name/app.bin"
   cp "$B/$name/app.bin" "$OUT/$name.bin"
 }
 C="$H/applications/calculator"

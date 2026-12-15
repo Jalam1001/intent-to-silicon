@@ -14,11 +14,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install AArch64 and RISC-V binutils, and QEMU 8.2 (raspi3b)
         run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu qemu-system-arm
-      - name: QEMU 11.1.4 cache (k230 needs QEMU 11; same version as Termux)
+      - name: QEMU 11.1.4 cache (k230 needs QEMU 11; same version as Termux; with this project's orangepi-zero2 patch)
         uses: actions/cache@v4
         with:
           path: ~/qemu11
-          key: qemu-11.1.4-${{ runner.os }}-ubuntu-24.04-v1
+          key: qemu-11.1.4-${{ runner.os }}-ubuntu-24.04-v2-${{ hashFiles('qemu/patches/**', 'scripts/ci_qemu.sh') }}
       - name: Build QEMU 11.1.4 if not cached
         run: scripts/ci_qemu.sh "$HOME/qemu11"
       - name: Build
@@ -30,7 +30,7 @@ jobs:
       - name: Security tests catch weakened kernels
         run: tests/mutation_test.sh
       - name: Delivery tests (run.sh, both targets)
-        run: DELIVERY_OUT=test-results I2S_QEMU_RISCV=~/qemu11/bin/qemu-system-riscv64 tests/delivery_test.sh
+        run: DELIVERY_OUT=test-results I2S_QEMU_RISCV=~/qemu11/bin/qemu-system-riscv64 I2S_QEMU_H616=~/qemu11/bin/qemu-system-aarch64 tests/delivery_test.sh
       - name: Isolation evidence from QEMU's exception log
         run: python3 -I tests/isolation_evidence.py --out test-results/isolation --report test-results/security-report.md
       - name: Resource verification (no instruction counts in CI; the plugin is not packaged)
@@ -43,10 +43,17 @@ jobs:
         run: python3 -I tests/k230/run_tests_k230.py --qemu ~/qemu11/bin/qemu-system-riscv64 --mutation
       - name: All RISC-V target code is assembly
         run: k230/verify_assembly.sh
+      - name: Orange Pi Zero 2 (H616) tests (this project's QEMU machine)
+        run: python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --build build/h616/out --out test-results/h616
+      - name: H616 security tests catch weakened kernels
+        run: python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --mutation
+      - name: All H616 target code is assembly
+        run: h616/verify_assembly.sh
       - name: Size report
         run: |
           python3 -I scripts/size_report.py build && cat build/out/sizes.md >> "$GITHUB_STEP_SUMMARY"
           python3 -I scripts/k230_sizes.py build && cat build/out/sizes-riscv64.md >> "$GITHUB_STEP_SUMMARY"
+          python3 -I scripts/h616_sizes.py build && cat build/out/sizes-h616.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,3 +65,5 @@ jobs:
             build/out/system-riscv64.img
             build/out/sizes.md
             build/out/sizes-riscv64.md
+            build/out/sdcard-h616.img
+            build/out/sizes-h616.md

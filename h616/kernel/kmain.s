@@ -203,17 +203,18 @@ app_validate:
     ldr     x5, [x0, #APPH_RW_FILESZ]
     ldr     x6, [x0, #APPH_RW_MEMSZ]
     ldr     x7, [x0, #APPH_FLAGS]
-    cbz     x4, 8f
-    tst     x4, #0xFFF
-    b.ne    8f
+    cmp     x4, #APPH_SIZE              // RX bytes in the image: at least the header
+    b.lo    8f
+    add     x11, x4, #0xFFF             // x11 = RX rounded up to whole pages
+    and     x11, x11, #~0xFFF
     tst     x6, #0xFFF
     b.ne    8f
     cmp     x5, x6
     b.hi    8f
     ldr     x9, =(USER_GUARD - USER_BASE)
-    cmp     x4, x9
+    cmp     x11, x9
     b.hi    8f
-    sub     x10, x9, x4
+    sub     x10, x9, x11
     cmp     x6, x10
     b.hi    8f
     ldr     x9, =USER_BASE
@@ -233,6 +234,8 @@ app_validate:
     ldr     x9, =app_entry
     str     x3, [x9]
     ldr     x9, =app_rx_size
+    str     x11, [x9]
+    ldr     x9, =app_rx_filesz
     str     x4, [x9]
     ldr     x9, =app_rw_filesz
     str     x5, [x9]
@@ -261,19 +264,26 @@ app_validate:
     b       system_halt
 
 // app_load: copy the application into the user region through the
-// kernel-only alias window, zero .bss and the stack, sync caches.
+// kernel-only alias window, zero the rest of the last code page, .bss and
+// the stack, sync caches.
 app_load:
     ldr     x0, =app_image
     ldr     x1, =USER_ALIAS
     ldr     x2, =app_rx_size
     ldr     x2, [x2]
-    mov     x3, x2
-1:  cbz     x3, 2f
+    ldr     x3, =app_rx_filesz
+    ldr     x3, [x3]
+    sub     x6, x2, x3                  // padding to the end of the RX pages
+1:  cbz     x3, 9f
     ldrb    w4, [x0], #1
     strb    w4, [x1], #1
     sub     x3, x3, #1
     b       1b
-2:  ldr     x3, =app_rw_filesz          // x0, x1 now at start of RW data
+9:  cbz     x6, 2f
+    strb    wzr, [x1], #1
+    sub     x6, x6, #1
+    b       9b
+2:  ldr     x3, =app_rw_filesz          // x0 at RW data in the image, x1 at the RW pages
     ldr     x3, [x3]
     ldr     x5, =app_rw_memsz
     ldr     x5, [x5]
@@ -445,11 +455,12 @@ kernel_canary:  .skip 8
 
 .section .bss, "aw", %nobits
 .balign 8
-.global app_entry, app_rx_size, app_rw_filesz, app_rw_memsz, app_flags, app_name
+.global app_entry, app_rx_size, app_rx_filesz, app_rw_filesz, app_rw_memsz, app_flags, app_name
 boot_el:        .skip 8
 run_count:      .skip 8
 app_entry:      .skip 8
 app_rx_size:    .skip 8
+app_rx_filesz:  .skip 8
 app_rw_filesz:  .skip 8
 app_rw_memsz:   .skip 8
 app_flags:      .skip 8

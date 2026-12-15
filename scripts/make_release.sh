@@ -4,9 +4,12 @@
 # Produces in out-dir (default build/release):
 #   system.img    ARM64 image QEMU loads for the Raspberry Pi 3 (raspi3b)
 #   system-riscv64.img  RISC-V image QEMU loads for the Kendryte K230 (k230), from v0.2
+#   sdcard-h616.img  Orange Pi Zero 2 (Allwinner H616) SD card image for this
+#                 project's orangepi-zero2 QEMU machine, from v0.3
+#   qemu-system-aarch64-i2s  that QEMU built for Termux (only when QEMU_TERMUX=path is set)
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
 #   run.sh        the Termux launcher, so run.sh can update itself
-#   SHA256SUMS    SHA-256 of system.img, system-riscv64.img, manifest.txt and run.sh
+#   SHA256SUMS    SHA-256 of every file above except sizes*.md
 #   sizes.md      size table for the release notes
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,7 +21,14 @@ TAG="v$VERSION"
 python3 -I scripts/size_report.py "$B" >/dev/null
 rm -rf "$OUT"; mkdir -p "$OUT"
 python3 -I scripts/k230_sizes.py "$B" >/dev/null
-cp "$B/out/system.img" "$B/out/system-riscv64.img" "$B/out/sizes.md" "$B/out/sizes-riscv64.md" run.sh "$OUT/"
+python3 -I scripts/h616_sizes.py "$B" >/dev/null
+cp "$B/out/system.img" "$B/out/system-riscv64.img" "$B/out/sdcard-h616.img" "$B/out/sizes.md" \
+   "$B/out/sizes-riscv64.md" "$B/out/sizes-h616.md" run.sh "$OUT/"
+QFILES=()
+if [ -n "${QEMU_TERMUX:-}" ]; then
+  cp "$QEMU_TERMUX" "$OUT/qemu-system-aarch64-i2s"; chmod 755 "$OUT/qemu-system-aarch64-i2s"
+  QFILES=(qemu-system-aarch64-i2s)
+fi
 COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 DIRTY=""; git diff --quiet HEAD 2>/dev/null || DIRTY=" (uncommitted changes)"
 sizes_json="$B/out/sizes.json"
@@ -40,7 +50,7 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
-  echo "targets=arm64 riscv64"
+  echo "targets=arm64 riscv64 h616"
   rv() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-riscv64.json" "$1"; }
   echo "riscv64_image=system-riscv64.img"
   echo "riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)"
@@ -53,9 +63,28 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "riscv64_kernel_bytes=$(rv kernel_bytes)"
   echo "riscv64_calculator_bytes=$(rv calculator_bytes)"
   echo "riscv64_padding_bytes=$(rv boot_page_padding_bytes)"
+  h6() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-h616.json" "$1"; }
+  echo "h616_image=sdcard-h616.img"
+  echo "h616_board=Orange Pi Zero 2 (Allwinner H616, 4x Cortex-A53)"
+  echo "h616_qemu_machine=orangepi-zero2 (added by this project: qemu/patches, QEMU 11.1.4)"
+  echo "h616_qemu_command=qemu-system-aarch64 -M orangepi-zero2 -nographic -no-reboot -drive file=sdcard-h616.img,if=sd,format=raw"
+  echo "h616_boot=H616 boot ROM model reads eGON BOOT0 from SD offset 8 KiB into SRAM A1 at 0x20000"
+  echo "h616_image_bytes=$(wc -c < "$OUT/sdcard-h616.img" | tr -d ' ')"
+  echo "h616_image_sha256=$(sha256sum "$OUT/sdcard-h616.img" | awk '{print $1}')"
+  echo "h616_boot0_bytes=$(h6 boot0_bytes)"
+  echo "h616_egon_header_bytes=$(h6 egon_header_bytes)"
+  echo "h616_boot_stage_bytes=$(h6 boot_stage_bytes)"
+  echo "h616_kernel_bytes=$(h6 kernel_bytes)"
+  echo "h616_calculator_bytes=$(h6 calculator_bytes)"
+  echo "h616_padding_bytes=$(h6 padding_bytes)"
+  echo "h616_runtime_sram_bytes=$(h6 runtime_sram_bytes)"
+  if [ ${#QFILES[@]} -gt 0 ]; then
+    echo "h616_qemu_termux=qemu-system-aarch64-i2s (Android Termux, aarch64; uses the libraries of pkg qemu-system-aarch64-headless)"
+    echo "h616_qemu_termux_bytes=$(wc -c < "$OUT/qemu-system-aarch64-i2s" | tr -d ' ')"
+  fi
   echo "firmware_blobs=none"
   echo "source_commit=$COMMIT$DIRTY"
 } > "$OUT/manifest.txt"
-( cd "$OUT" && sha256sum system.img system-riscv64.img manifest.txt run.sh > SHA256SUMS )
+( cd "$OUT" && sha256sum system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh "${QFILES[@]}" > SHA256SUMS )
 echo "Release files for $TAG in $OUT:"
 ( cd "$OUT" && ls -l | awk 'NR>1 {print "  " $9 ": " $5 " bytes"}' )
