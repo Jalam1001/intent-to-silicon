@@ -1,12 +1,12 @@
 name: pages
-# Build the website from README.md and publish it on GitHub Pages, then fetch the
-# public page and check it (README headings, source commit, release download links).
-# Runs on README changes, and again after the release workflow has attached the
-# release files, so the download links are checked once they exist.
+# Build the public research website from site/ (poster, executive summary and the
+# complete research narrative in site/materials) and publish it on GitHub Pages,
+# then fetch the public pages and check them (scripts/verify_site.sh).
+# README.md is the technical documentation on GitHub and is not used for the website.
 on:
   push:
     branches: [main]
-    paths: [README.md, VERSION, site/**, scripts/verify_site.sh, .github/workflows/pages.yml]
+    paths: [VERSION, site/**, scripts/verify_site.sh, .github/workflows/pages.yml]
   workflow_run:
     workflows: [release]
     types: [completed]
@@ -26,9 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Install pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
-      - name: Build the page from README.md
+      - name: Build the website from site/
         run: site/build.sh _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

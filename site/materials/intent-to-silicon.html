@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Intent to Silicon</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="intent-to-silicon">Intent to Silicon</h1>
+<h2 id="rethinking-computing-in-the-age-of-artificial-intelligence">Rethinking Computing in the Age of Artificial Intelligence</h2>
+<h3 id="from-human-intent-to-executable-machine-instructions">From Human Intent to Executable Machine Instructions</h3>
+<p>Intent to Silicon is an experimental research project investigating a fundamental question: How much software do we actually need between human intent and the silicon that carries it out? For decades, computing has evolved by introducing successive layers of abstraction. These layers have made computers increasingly accessible to humans, but they have also introduced substantial computational complexity and resource overhead.</p>
+<p>The emergence of artificial intelligence, particularly autonomous engineering agents, provides an opportunity to reconsider this architecture. Instead of continuing to build increasingly complex software systems, can we return to the fundamental principles of computing and allow artificial intelligence to generate highly optimized, hardware-specific executable systems directly from human intent?</p>
+<p>This question becomes particularly important in the emerging world of AIoT, where millions of inexpensive, specialized intelligent devices will operate under significant constraints on memory, processing power and energy consumption. Intent to Silicon is an experimental investigation of this possibility.</p>
+<hr />
+<h2 id="why-we-need-to-return-to-the-drawing-board">1. Why We Need to Return to the Drawing Board</h2>
+<p>Three fundamental developments motivate this research.</p>
+<h3 id="the-growing-cost-of-software-abstraction">The Growing Cost of Software Abstraction</h3>
+<p>Modern computing systems are built upon multiple layers of abstraction. Between a user's intention and the physical processor lie applications, programming languages, libraries, frameworks, runtimes, operating systems, device drivers and firmware. Each layer was introduced for legitimate reasons. Programming languages made software development more accessible. Operating systems provided resource management and hardware independence. Libraries and frameworks reduced development time and allowed programmers to reuse existing functionality.</p>
+<p>However, these benefits come at a cost. Every additional layer potentially introduces memory consumption, processing overhead, storage requirements, execution latency and energy consumption. Although individual components can be extensively profiled and optimized, optimization within individual layers does not necessarily produce global optimization of the entire computing system. A highly optimized application running on a highly optimized framework, runtime and operating system may still consume considerably more resources than a system designed specifically to perform the same task directly on the available hardware.</p>
+<p>The fundamental problem is not necessarily inefficient programming within individual layers. It is the accumulated complexity of the architecture itself. Historically, these abstractions were necessary because humans could not efficiently manage the enormous complexity of programming directly at the machine level. Artificial intelligence is beginning to change that equation. Rather than asking how we can further optimize an increasingly complicated software stack, we can now ask a more fundamental question: How much of that stack can be eliminated altogether?</p>
+<h3 id="the-emerging-explosion-of-aiot-devices">The Emerging Explosion of AIoT Devices</h3>
+<p>Artificial intelligence is expanding in two directions. At one extreme, increasingly powerful AI systems are being developed within massive data centers containing enormous computational resources. At the other extreme, intelligence is moving into smaller, inexpensive and increasingly specialized devices. This emerging ecosystem is commonly referred to as AIoT — the Artificial Intelligence of Things, combining artificial intelligence with the Internet of Things.</p>
+<p>These devices may include intelligent scientific instruments, educational tools, environmental sensors, agricultural controllers, diagnostic equipment, wearable devices, household appliances, security systems and industrial monitoring equipment. Unlike general-purpose computers, many of these devices are designed to perform a limited number of specialized tasks. They are also resource-constrained. They may have limited memory, modest processing capabilities, restricted storage and very small energy budgets.</p>
+<p>Conventional software architectures can become a fundamental bottleneck in such environments. In some cases, the infrastructure required to support an application consumes more resources than the application itself. In others, conventional software simply cannot operate within the available hardware constraints. Adding more memory, faster processors and larger batteries is one possible solution. But doing so increases hardware costs and energy consumption.</p>
+<p>An alternative is to reconsider how software is constructed. Rather than adapting a general-purpose computing environment to a specialized device, we can construct a computing environment specifically for that device and its intended functionality. This requires returning to the drawing board — to processor architectures, memory organization, hardware interfaces, assembly language and machine instructions. The objective is to extract the maximum useful functionality from the minimum available hardware.</p>
+<h3 id="binary-is-the-fundamental-language-of-computing">Binary Is the Fundamental Language of Computing</h3>
+<p>Regardless of the sophistication of modern programming languages and software frameworks, digital computing ultimately operates through binary representations. Processors execute machine instructions. Memory stores binary information. Hardware registers, buses and peripheral interfaces communicate through digitally encoded signals. At the fundamental level, a computing system operates through sequences of ones and zeros interpreted according to the architecture of the underlying hardware. Everything else is a mechanism for translating human intentions into those operations.</p>
+<p>Assembly language provides a relatively direct representation of machine instructions. Higher-level programming languages introduce additional abstractions to make programming more manageable for humans. But artificial intelligence does not necessarily require the same abstractions that humans require. As AI systems become increasingly capable of learning from processor instruction sets, executable binaries, disassembled programs, hardware documentation and runtime execution traces, they may develop substantially greater proficiency in machine-level software generation and optimization.</p>
+<p>This opens the possibility of AI engineering agents generating executable systems directly from human specifications, with less dependence on conventional programming languages and software frameworks. The AI agent could determine which instructions, memory structures, hardware interfaces and supporting software components are necessary to accomplish a particular task. Humans would concentrate on specifying what a device must accomplish, while artificial intelligence would determine how to implement that functionality on the available hardware.</p>
+<p>For specialized AIoT devices, this could eventually become a preferred mode of application development. This remains a research hypothesis rather than an established universal development methodology. Intent to Silicon was initiated to investigate its practical feasibility.</p>
+<hr />
+<h2 id="just-in-time-application-delivery">2. Just-in-Time Application Delivery</h2>
+<p>The broader vision behind Intent to Silicon is a computing paradigm called Just-in-Time Application Delivery, or JITAD. In conventional computing, applications are generally developed in advance for particular operating systems, processor architectures and software environments. Users select applications from existing software ecosystems and install them on compatible devices.</p>
+<p>JITAD proposes a different relationship between human intent, artificial intelligence and computing hardware. A human describes the required functionality through a specification, including operational requirements and acceptance criteria. An AI engineering agent examines the target hardware, identifies its available computational resources and determines whether the requested functionality is feasible. If necessary, the agent proposes modifications to the original specification based on hardware limitations.</p>
+<p>Once the specification is approved, the agent generates a hardware-specific executable system, verifies its functionality and delivers it to the target device. The resulting executable contains the software components required to accomplish the specified task, rather than automatically inheriting an entire general-purpose computing ecosystem.</p>
+<p>The process can be summarized as:</p>
+<p><strong>Human Intent → Hardware Discovery → Feasibility Analysis → Approved Specification → AI Engineering → Verified Executable → Silicon</strong></p>
+<p>The objective is not to eliminate abstraction indiscriminately. It is to retain only those abstractions and supporting components that provide measurable value for the intended application.</p>
+<hr />
+<h2 id="hardware-selection-computing-under-100">3. Hardware Selection: Computing Under $100</h2>
+<p>Intent to Silicon deliberately concentrates on commercially available computing boards costing less than $100. The purpose is not to demonstrate artificial intelligence generating software for expensive, resource-rich computers. It is to investigate how much useful functionality can be extracted from inexpensive computing hardware through intelligent software engineering.</p>
+<p>The initial research concentrates on two processor architectures. ARM64 is selected because of its widespread adoption in smartphones, embedded systems and inexpensive single-board computers. RISC-V is selected because of its open instruction set architecture and growing significance in embedded computing and specialized processor development.</p>
+<p>Within these architectures, different hardware platforms can be selected according to their cost, available memory, processing capabilities, documentation and suitability for specialized AIoT applications. Particular attention is given to inexpensive Allwinner-based boards, which offer interesting opportunities for constructing low-cost intelligent devices.</p>
+<p>Hardware selection is governed by the following criteria:</p>
+<ul>
+<li>Commercially available boards costing less than $100.</li>
+<li>ARM64 or RISC-V processor architecture.</li>
+<li>Availability of hardware documentation.</li>
+<li>Existing hardware emulation support or the feasibility of developing it.</li>
+<li>Suitability for specialized AIoT applications.</li>
+</ul>
+<p>The long-term engineering objective is to maximize useful functionality per dollar of hardware, per byte of memory and per unit of energy consumed.</p>
+<h3 id="democratizing-ai-research-an-opportunity-for-individuals-and-universities">Democratizing AI Research: An Opportunity for Individuals and Universities</h3>
+<p>One of the most consequential developments in artificial intelligence is the rapidly increasing cost of frontier AI research. Developing and training increasingly powerful foundation models requires extraordinary computational resources, advanced semiconductor infrastructure, high-bandwidth memory, sophisticated interconnects, massive data centers and substantial amounts of electricity. At present, only a relatively small number of corporations, research laboratories and well-funded institutions have access to computational resources on this scale.</p>
+<p>This creates a significant barrier to participation. Independent researchers and individuals cannot realistically afford such infrastructure. Even many universities, established research institutions and commercial enterprises are increasingly unable to participate directly in frontier model development at a competitive scale.</p>
+<p>However, training increasingly powerful foundation models represents only one direction of artificial intelligence research. An equally important direction involves taking existing AI capabilities and transforming them into useful, practical applications that operate within the constraints of inexpensive computing devices. This is where AIoT presents an extraordinary opportunity.</p>
+<p>An individual researcher does not necessarily need a thousand-dollar development board, an expensive GPU workstation or access to a large computing cluster to begin experimenting with intelligent devices. Inexpensive ARM64 and RISC-V development boards, including Allwinner-based systems available in the approximate price range of $50 to $60, provide an accessible starting point for investigating embedded computing, specialized applications, edge intelligence and resource-efficient software development. Depending on their memory and computational capabilities, these devices can support experiments with small language models, quantized neural networks, specialized inference engines and other forms of embedded artificial intelligence.</p>
+<p>The availability of increasingly capable small AI models, combined with inexpensive hardware and AI engineering agents, creates opportunities for individuals whose primary resources are curiosity, creativity and a willingness to experiment. Instead of being excluded from artificial intelligence research because they cannot afford frontier-scale computing infrastructure, individuals can participate in developing the next generation of intelligent devices.</p>
+<p>Universities also have an important opportunity in this emerging field. Engineering and computer science departments could develop courses and experimental laboratories centered on AIoT, embedded artificial intelligence, small language models, processor architectures, hardware emulation and AI-assisted software engineering. Students could investigate the complete pathway from human intent to executable software, experiment with different processor architectures, measure resource utilization and develop specialized intelligent devices without requiring prohibitively expensive laboratory infrastructure.</p>
+<p>The same opportunities extend beyond formal educational institutions to independent developers, hobbyists, tinkerers, makers and small entrepreneurial teams. Artificial intelligence education need not be restricted to studying large language models through cloud-based interfaces. It can also involve understanding how intelligence is implemented within physical devices and how software, silicon, memory and energy interact to produce useful functionality.</p>
+<p>One of the most important geographical centers of this emerging transformation is Shenzhen, China. Shenzhen's extensive electronics manufacturing ecosystem, semiconductor supply chains, development board manufacturers, component suppliers and rapid prototyping capabilities provide an exceptionally favorable environment for the development of inexpensive intelligent devices. The convergence of small AI models, low-cost computing hardware, specialized silicon and AI-assisted engineering could accelerate the development and commercialization of AIoT products considerably.</p>
+<p>Over the next two years, we may witness a rapid proliferation of inexpensive, specialized AI-powered devices emerging from this ecosystem and entering global markets. These devices may not resemble conventional computers or smartphones. Instead, intelligence may become embedded within everyday instruments, appliances, sensors, educational tools, diagnostic equipment and other specialized products.</p>
+<p>Intent to Silicon is motivated partly by this opportunity. While frontier AI model development is becoming increasingly capital-intensive and concentrated, practical AI engineering at the edge offers a potentially much more accessible and distributed field of research, education, experimentation and innovation. The objective is to demonstrate that meaningful participation in the emerging world of artificial intelligence does not necessarily require extraordinary financial resources. A curious individual, an inexpensive computing board, an AI engineering agent and an ordinary smartphone may provide a remarkably capable starting point.</p>
+<hr />
+<h2 id="an-experimental-computer-engineering-laboratory-inside-a-smartphone">4. An Experimental Computer Engineering Laboratory Inside a Smartphone</h2>
+<p>One of the important features of this project is that the initial experiments do not require purchasing physical computing boards. The experimental environment is an ordinary Android smartphone using an ARM64 processor. Termux provides a Linux-compatible terminal and software development environment directly on Android. Within Termux, QEMU provides hardware emulation capabilities.</p>
+<p>QEMU can reproduce the behavior of different processor architectures and selected hardware components, including memory systems, interrupt controllers, timers, serial interfaces and other peripherals. This allows a single physical ARM64 smartphone to execute software designed for different virtual computing platforms, including both ARM64 and RISC-V architectures.</p>
+<p>The target processor architecture does not have to match the processor architecture of the smartphone. A RISC-V computing system, for example, can be developed and executed on an ARM64 Android phone through QEMU's processor emulation capabilities. This provides considerable flexibility in experimental hardware selection.</p>
+<p>Instead of purchasing a new computing board every time a different processor or hardware configuration is selected, the initial development and verification can take place within an emulated environment. Once the experimental results justify further investigation, the corresponding physical hardware can be acquired for native execution and validation. The combination of artificial intelligence, QEMU and Android Termux effectively transforms an ordinary smartphone into an experimental computer engineering laboratory.</p>
+<hr />
+<h2 id="the-minimal-computing-architecture">5. The Minimal Computing Architecture</h2>
+<p>The initial Intent to Silicon experiments use a deliberately simple application: a calculator. The calculator itself is not the primary research objective. It provides a well-defined computational task through which the underlying engineering methodology can be developed and verified. Each experimental computing system consists of three principal software components.</p>
+<h3 id="a-minimal-boot-stage">A Minimal Boot Stage</h3>
+<p>The boot stage initializes the processor and establishes the execution environment required by the kernel. Only the initialization functionality necessary for the selected hardware and application is included.</p>
+<h3 id="a-protected-kernel">A Protected Kernel</h3>
+<p>A small kernel provides the essential functionality required to execute the application safely. This includes processor privilege management, hardware-enforced memory protection, exception handling, minimal system calls and controlled access to hardware resources. The kernel is not a conventional general-purpose operating system. It is constructed specifically to support the required application.</p>
+<h3 id="an-unprivileged-application">An Unprivileged Application</h3>
+<p>The calculator executes as an unprivileged application within the protected computing environment. This separation between privileged kernel operations and application execution demonstrates that a minimal computing system does not necessarily require abandoning fundamental protection mechanisms.</p>
+<p>The entire guest computing environment is written in assembly language. There is no Linux operating system inside the guest, no libc, no conventional application framework, no language runtime and no bundled firmware blobs. The boot stage, protected kernel and calculator application are packaged into a single compact system image.</p>
+<hr />
+<h2 id="experiment-one-raspberry-pi-3-arm64">6. Experiment One: Raspberry Pi 3 — ARM64</h2>
+<p>The first experimental platform was the Raspberry Pi 3, based on the Broadcom BCM2837 processor and the ARM64 architecture. This board was deliberately selected because an appropriate QEMU machine implementation was already available within the Android Termux environment.</p>
+<p>Claude Duet was provided with a written product requirements document specifying the target hardware, architectural constraints, required functionality and acceptance criteria. The agent developed the boot stage, protected kernel and calculator application entirely in ARM64 assembly language. It also developed the build system, automated tests, documentation and deployment infrastructure.</p>
+<p>The resulting system image occupied just <strong>13,824 bytes</strong>, consisting of:</p>
+<ul>
+<li>Boot stage: 574 bytes.</li>
+<li>Protected kernel: 8,208 bytes.</li>
+<li>Calculator application: 1,884 bytes.</li>
+<li>Alignment and padding: 3,158 bytes.</li>
+</ul>
+<p>The implementation passed 148 automated tests. The complete computing environment was subsequently executed successfully through QEMU within Termux on an Android phone. This first experiment established the feasibility of constructing a complete, protected, application-specific computing environment without a conventional operating system.</p>
+<hr />
+<h2 id="experiment-two-kendryte-k230-risc-v">7. Experiment Two: Kendryte K230 — RISC-V</h2>
+<p>The second experiment introduced an entirely different processor architecture: RISC-V. The selected platform was the Kendryte K230, which also had an existing QEMU machine implementation available within the Android Termux environment. The objective was to determine whether the engineering methodology established in the first experiment could be transferred to another processor architecture.</p>
+<p>Claude Duet developed a new computing environment in RISC-V assembly language. The calculator was also substantially enhanced. Instead of a simple command-line integer calculator, the application incorporated a full-screen Terminal User Interface, or TUI, supporting floating-point arithmetic, calculation history, mathematical functions and memory operations.</p>
+<p>The resulting system image occupied <strong>15,904 bytes</strong>, consisting of:</p>
+<ul>
+<li>Boot stage: 612 bytes.</li>
+<li>Protected kernel: 4,232 bytes.</li>
+<li>Calculator application: 7,576 bytes.</li>
+<li>Alignment and padding: 3,484 bytes.</li>
+</ul>
+<p>The complete system operated within 90,112 bytes of guest memory. The RISC-V implementation passed 121 automated tests. The existing ARM64 implementation continued to pass all 148 tests, while the common launcher passed 58 tests.</p>
+<p>The RISC-V computing environment was subsequently executed successfully on the ARM64 Android smartphone. This experiment demonstrated that the proposed methodology was not restricted to a single processor architecture. It also demonstrated that additional application functionality could be incorporated while maintaining an exceptionally small computing environment.</p>
+<hr />
+<h2 id="experiment-three-allwinner-h616-beyond-application-development">8. Experiment Three: Allwinner H616 — Beyond Application Development</h2>
+<p>The third experiment introduced a substantially more challenging engineering problem. The selected platform was the Orange Pi Zero 2, based on the Allwinner H616 ARM64 processor. Allwinner-based computing boards are particularly interesting because of their relatively low cost and potential suitability for specialized AIoT applications.</p>
+<p>Unlike the first two experimental platforms, however, the required board-specific QEMU machine implementation was not available in the existing Android Termux environment. This introduced an entirely new dimension to the research. The AI engineering agent was no longer being asked merely to construct software for an existing emulated hardware platform. It was being asked to develop the missing hardware emulation infrastructure itself.</p>
+<p>Claude Duet was provided with the hardware documentation for the Allwinner H616 and Orange Pi Zero 2, together with access to the existing QEMU source code. The agent examined the hardware specifications, identified the components necessary for the intended computing environment and developed a new board-specific QEMU machine implementation. It then compiled the modified QEMU emulator for the ARM64 Android Termux environment.</p>
+<p>Once the emulated hardware platform had been established, the agent developed the corresponding assembly-based boot stage, protected kernel and interactive TUI calculator application. The resulting guest computing environment occupied <strong>18,432 bytes</strong>.</p>
+<p>The project therefore progressed beyond AI-generated application development into AI-generated hardware emulation infrastructure. The agent developed both the experimental hardware environment and the software that executes within it. This is particularly significant because it potentially expands the range of hardware platforms available for experimentation. When a suitable hardware emulator does not exist, an AI engineering agent may be able to develop one from available hardware documentation.</p>
+<p>The current H616 machine implementation models the hardware components required by the experimental application. It is not intended to reproduce every peripheral or capability of the physical board.</p>
+<hr />
+<h2 id="three-experiments-three-levels-of-engineering-autonomy">9. Three Experiments, Three Levels of Engineering Autonomy</h2>
+<p>The three experimental milestones represent progressively greater engineering challenges.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th>Hardware platform</th>
+<th>Architecture</th>
+<th style="text-align: right;">Guest image</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>v0.1</td>
+<td>Raspberry Pi 3</td>
+<td>ARM64</td>
+<td style="text-align: right;">13,824 bytes</td>
+</tr>
+<tr class="even">
+<td>v0.2</td>
+<td>Kendryte K230</td>
+<td>RISC-V</td>
+<td style="text-align: right;">15,904 bytes</td>
+</tr>
+<tr class="odd">
+<td>v0.3</td>
+<td>Orange Pi Zero 2</td>
+<td>ARM64</td>
+<td style="text-align: right;">18,432 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>The first experiment demonstrated AI-generated construction of a minimal computing system for an existing hardware emulator. The second demonstrated the transfer of this methodology to a different processor architecture, together with increased application functionality. The third demonstrated that the AI engineering agent could also develop the missing hardware emulation infrastructure before constructing the computing system itself.</p>
+<p>All three guest computing environments occupy less than 19 KB. These figures include the boot stage, protected kernel, calculator application and necessary alignment overhead. They do not include the host QEMU emulator, Android, Termux or external image packaging.</p>
+<p>The small guest images demonstrate the extent to which conventional software infrastructure can be eliminated for a well-defined computational task. They do not yet establish quantitative improvements in physical energy consumption or native execution performance. Those measurements will require subsequent hardware experiments.</p>
+<hr />
+<h2 id="human-intent-and-ai-engineering">10. Human Intent and AI Engineering</h2>
+<p>Another important dimension of this research is the relationship between human expertise and artificial intelligence. The project was developed through Claude Duet, acting as an AI software engineering agent, under the direction of Javed Alam, Professor Emeritus of Engineering at Youngstown State University.</p>
+<p>The human role consisted primarily of defining the research objectives, selecting hardware platforms, establishing architectural constraints, preparing product requirements documents and specifying acceptance criteria. The AI agent performed the implementation work, including hardware documentation analysis, assembly programming, QEMU development, compilation, debugging, automated testing, documentation, deployment scripts and GitHub release management.</p>
+<p>The first two versions progressed from written specifications to released computing systems in approximately seven hours. The third version subsequently extended the project into hardware emulator development. The entire project was directed from an Android smartphone.</p>
+<p>This represents a different model of engineering work. Rather than manually implementing every technical detail, the human establishes the intent and evaluates the results, while the AI engineering agent manages the implementation process. The effectiveness of this relationship must ultimately be evaluated through verified task completion, engineering quality, development time, computational cost and the amount of human intervention required.</p>
+<hr />
+<h2 id="making-the-experimental-systems-accessible">11. Making the Experimental Systems Accessible</h2>
+<p>An important project requirement is that the resulting computing systems should be accessible without requiring users to become experts in assembly programming, processor architectures or QEMU configuration. A common launcher provides access to all three experimental platforms. After the initial setup, the systems can be launched from Termux using a single command:</p>
+<p><code>bash run.sh</code></p>
+<p>The launcher manages the selection and retrieval of the appropriate released artifacts and execution environment. This allows the experimental systems to be demonstrated directly on an Android phone. The source code, engineering documentation, automated tests and executable releases are publicly available through GitHub. No additional physical hardware was purchased for the initial three experiments.</p>
+<hr />
+<h2 id="future-research-directions">12. Future Research Directions</h2>
+<p>The initial experiments establish a foundation for a broader research program. The next stage involves transferring the assembly-based computing environments from emulated hardware to physical computing boards. This will require validating hardware initialization, processor behavior, memory protection, peripheral interfaces and application execution on actual silicon. Physical deployment will also allow quantitative measurements of startup time, memory utilization, processing performance and energy consumption.</p>
+<p>Additional inexpensive ARM64 and RISC-V computing boards will be investigated as appropriate. The longer-term research will extend beyond calculators to specialized applications relevant to AIoT, including scientific instruments, intelligent sensors, diagnostic equipment and other resource-constrained computing devices.</p>
+<p>Another important research direction is automated hardware discovery. A lightweight resident agent could identify the processor architecture, available memory, storage, hardware interfaces and other computational resources of a device. This information could then be provided to an AI engineering agent, allowing it to evaluate application feasibility and generate an executable system specifically optimized for the available hardware. Ultimately, the objective is to establish an increasingly automated pathway from human intent to verified executable machine instructions.</p>
+<hr />
+<h2 id="conclusion">13. Conclusion</h2>
+<p>Intent to Silicon is not primarily a calculator development project. It is an experimental investigation into whether artificial intelligence allows us to reconsider the fundamental architecture of computing.</p>
+<p>The software abstractions developed over the past several decades have been extraordinarily valuable. They enabled humans to manage increasingly complex computing systems and construct applications that would otherwise have been impractical. But the emergence of AI engineering agents creates an opportunity to revisit some of those architectural decisions. For specialized, resource-constrained AIoT devices, it may become increasingly practical to generate application-specific computing environments directly at the hardware level.</p>
+<p>The first three experiments demonstrate that AI engineering agents can construct protected, assembly-based computing systems for multiple processor architectures, maintain exceptionally small executable images and even develop missing hardware emulation infrastructure. These are preliminary proof-of-concept experiments, not yet a replacement for conventional software engineering.</p>
+<p>Nevertheless, the initial results have not disappointed. They provide a compelling reason to continue investigating a computing paradigm in which human beings specify intent, artificial intelligence manages engineering complexity, and silicon executes precisely the functionality required.</p>
+<p><strong>From human intent to silicon — with as little unnecessary software in between as possible.</strong></p>
+<hr />
+<h2 id="project-resources">Project Resources</h2>
+<p><strong>Intent to Silicon — Project Website</strong></p>
+<p><a href="https://jalam1001.github.io/intent-to-silicon/" class="uri">https://jalam1001.github.io/intent-to-silicon/</a></p>
+<p><strong>GitHub — Source Code and Engineering Documentation</strong></p>
+<p><a href="https://github.com/Jalam1001/intent-to-silicon" class="uri">https://github.com/Jalam1001/intent-to-silicon</a></p>
+<p><strong>Executable Releases</strong></p>
+<p><a href="https://github.com/Jalam1001/intent-to-silicon/releases" class="uri">https://github.com/Jalam1001/intent-to-silicon/releases</a></p>
+<p><strong>Research Direction:</strong> Intent to Silicon · Just-in-Time Application Delivery · AIoT · AI-Driven Computer Engineering</p>
+<p><strong>Human Direction:</strong> Javed Alam, Professor Emeritus of Engineering, Youngstown State University</p>
+<p><strong>AI Engineering Agent:</strong> Claude Duet</p>
+</body>
+</html>

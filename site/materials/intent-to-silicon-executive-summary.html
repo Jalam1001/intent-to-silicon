@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Intent to Silicon — Executive Summary</title><style>body{font-family:system-ui,sans-serif;color:#20252b;line-height:1.65;max-width:760px;margin:40px auto;padding:0 22px}h1{font-size:1.85rem;line-height:1.2}a{color:#075a96;overflow-wrap:anywhere}li{margin:.4em 0}.tags{color:#075a96}</style></head><body><article>
+<h1>Intent to Silicon: Rethinking Computing in the Age of AI</h1>
+<p>What if artificial intelligence could eliminate much of the software overhead between human intent and silicon?</p>
+<p>While frontier AI research increasingly requires enormous computing resources accessible to relatively few organizations, another opportunity is emerging: AIoT (Artificial Intelligence of Things). Small AI models, inexpensive hardware and AI engineering agents could enable individuals, universities and small companies to develop specialized intelligent devices without massive capital investment.</p>
+<p>My <strong>Intent to Silicon</strong> research project explores this opportunity using ARM64 and RISC-V computing boards costing less than $100. Instead of relying on conventional operating systems, libraries and frameworks, Claude Duet generated minimal, protected computing environments entirely in assembly language.</p>
+<p>Three proof-of-concept experiments produced the following guest system images, each containing a boot stage, protected kernel and calculator:</p>
+<ul><li>Raspberry Pi 3 (ARM64): <strong>13,824 bytes</strong></li><li>Kendryte K230 (RISC-V): <strong>15,904 bytes</strong></li><li>Orange Pi Zero 2 (Allwinner H616): <strong>18,432 bytes</strong></li></ul>
+<p>For the third board, the AI agent went beyond application development: it created the missing board-specific QEMU emulation infrastructure and compiled it for Android Termux. All three experiments were conducted using an Android smartphone, without purchasing physical boards. The first two versions were completed in approximately seven hours. Physical hardware validation and energy measurements remain future work.</p>
+<p>The broader vision is <strong>Just-in-Time Application Delivery (JITAD)</strong>: human intent, hardware discovery, feasibility analysis, AI engineering and verified hardware-specific executables. The objective is to maximize useful functionality per dollar, per byte of memory and per unit of energy.</p>
+<p>With inexpensive Allwinner-based boards in the $50–$60 range, this approach opens new possibilities for university AI laboratories, independent researchers and tinkerers. Shenzhen’s electronics ecosystem could drive a rapid proliferation of affordable AI-powered devices over the next two years.</p>
+<p><strong>From human intent to silicon — with as little unnecessary software in between as possible.</strong></p>
+<p>Project website:<br><a href="https://jalam1001.github.io/intent-to-silicon/">https://jalam1001.github.io/intent-to-silicon/</a></p>
+<p>Source code and releases:<br><a href="https://github.com/Jalam1001/intent-to-silicon">https://github.com/Jalam1001/intent-to-silicon</a></p>
+<p>Javed Alam, Professor Emeritus of Engineering, Youngstown State University</p>
+<p class="tags">#AIoT #EdgeAI #ArtificialIntelligence #EmbeddedSystems #RISCV #ARM64 #JITAD #AIEngineering #Shenzhen</p>
+</article></body></html>
