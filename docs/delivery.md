@@ -3,7 +3,7 @@
 ## One-time setup
 
 ```
-pkg install qemu-system-aarch64-headless curl
+pkg install qemu-system-aarch64-headless qemu-system-riscv64-headless curl
 curl -fsSLO https://github.com/Jalam1001/intent-to-silicon/releases/latest/download/run.sh
 ```
 
@@ -12,6 +12,32 @@ After that, every time:
 ```
 bash run.sh
 ```
+
+Install only the QEMU you need: `qemu-system-aarch64-headless` runs the ARM64 (Pi 3)
+target, `qemu-system-riscv64-headless` the RISC-V (K230) target.
+
+## Two targets (from v0.2)
+
+A v0.2 release carries two images: `system.img` (ARM64, Raspberry Pi 3) and
+`system-riscv64.img` (RISC-V, Kendryte K230). Both are listed in `SHA256SUMS` and
+`manifest.txt` and checked the same way.
+
+- In a terminal, `bash run.sh` asks which one to start (1 ARM64, 2 RISC-V) and remembers
+  the answer in `~/.intent-to-silicon/target`; Enter takes the remembered one (RISC-V the
+  first time).
+- `bash run.sh --target riscv64` (or `k230`, `riscv`) and `--target arm64` (or `pi3`,
+  `arm`) choose without asking and are remembered too.
+- Without a terminal (scripts) it uses the remembered target, or ARM64.
+- RISC-V starts `qemu-system-riscv64 -M k230 -bios system-riscv64.img -nographic
+  -no-reboot`; ARM64 starts the same command as in v0.1.
+- Each target checks only its own QEMU: a missing `qemu-system-riscv64` or one without
+  the `k230` machine is reported with the `pkg install` command to fix it.
+- Rolling back to v0.1, which has no RISC-V image, works; asking it for RISC-V says that
+  RISC-V arrived in v0.2.
+- If an installed release is incomplete or a file no longer matches its checksum, the
+  next run installs it again.
+- The v0.1 launcher updates itself to the v0.2 launcher on its first run, then installs
+  v0.2 (tested in `tests/delivery_test.sh` with the real v0.1 `run.sh`).
 
 ## What run.sh does
 
@@ -99,7 +125,12 @@ a tampered installed image, a QEMU that cannot start, a slow QEMU machine list, 
 launcher self-update (applied once, opt-out by flag and by variable, backup kept, no
 downgrade on rollback, a tampered `run.sh` in a release refused, an older release with
 no `run.sh` still installed), the v0.1-rc1 launcher installing a release that lists
-`run.sh`, and a first install while offline. Each launch boots the
+`run.sh`, and a first install while offline. From v0.2 it also covers the RISC-V
+target: a corrupt RISC-V image refused, first install booting the K230, the remembered
+target, `--target` and its aliases, an unknown target, a missing QEMU or one without
+the `k230` machine, a release without a RISC-V image, a tampered installed RISC-V image
+repaired, the menu on a real terminal, and the real v0.1 launcher updating itself and
+then installing v0.2 (58 checks in all). Each launch boots the
 image in QEMU and runs a calculation. A local server is used because a corrupt file or a
 dropped connection cannot be forced on github.com; run.sh is also run against the real
 GitHub release before it is handed over.

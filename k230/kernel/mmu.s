@@ -1,9 +1,10 @@
 # mmu.s - Sv39 page tables (4 KiB pages only).
 #
 # Virtual address space (one address space; kernel pages lack the U bit):
-#   0x00000000-...         kernel image R-X, kernel only (code, read-only data,
-#                          app blob). Its first 1 KiB is the boot stage, which
-#                          PMP keeps closed to S- and U-mode whatever the PTE says.
+#   0x00000000-0x00000FFF  boot stage page, R-- kernel only; PMP keeps it closed
+#                          to S- and U-mode whatever the PTE says
+#   0x00001000-...         kernel image R-X, kernel only (code, read-only data,
+#                          app blob)
 #   kernel .bss            RW-, kernel only (state, page tables, stack)
 #   0x00100000-0x001FFFFF  application physical pages, RW-, kernel only
 #                          (the loader writes through this mapping)

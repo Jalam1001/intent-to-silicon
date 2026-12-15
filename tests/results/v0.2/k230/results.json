@@ -1,0 +1,856 @@
+{
+  "version": "0.2",
+  "qemu": "QEMU emulator version 11.1.4 (v11.1.4)",
+  "passed": 121,
+  "total": 121,
+  "checks": [
+    {
+      "suite": "boot",
+      "name": "boot stage ran in M-mode and entered the S-mode kernel",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "kernel banner names version 0.2 and the K230",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "Sv39 paging is on (satp mode 8)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "PMP closes the boot stage to the kernel (S-mode read faults)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator mapped with W^X: code R-X, data and stack RW-, guard page",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator started in U-mode",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "kernel reports its boot time (boot stage entry to U-mode)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "calculator screen drawn with title and version",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "screen is a 40-column box",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "prompt shown",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "10 boots reach the calculator screen",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "48 fixed calculations give the exact expected display",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "a line starting with an operator goes on from the last result (*2 after 42)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "ans in an expression is the last result",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "ms stores, m recalls in an expression (12.5 -> m*2 = 25)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "m+ adds the last result to memory (12.5 + 25 = 37.5)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "m- subtracts the last result (37.5 - 10 = 27.5)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "mc clears memory (m+1 = 1)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "200 random expressions (seed 2026) agree with Python to 11 significant digits",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "history lists calculations newest first",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "result shown in bold yellow",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "error shown in bold red",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "errors are not added to the history",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "Backspace deletes the last character (12<BS>3+1 = 14)",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "Ctrl-U clears the input line",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "Up arrow recalls the last input",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "Down arrow clears the input line",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "upper-case input is accepted (SQRT(81) = 9)",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "Ctrl-L redraws the same screen",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "input stops at 48 characters and rings the bell",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "long text is cut with a marker inside the box",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "CR LF counts as one Enter",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "memory shown on the status line after ms",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "? shows the help screen",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "help text fits inside the box",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "any key returns from help to the calculator",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "clear empties the display and history and keeps memory",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "ac also clears memory",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "help command shows the help screen",
+      "ok": true
+    },
+    {
+      "suite": "tui",
+      "name": "1,500 random key presses: no fault, calculator still correct",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "m+ before any result says there is no result yet",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1/0 -> Division by zero",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "5/(2-2) -> Division by zero",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "0^-1 -> Division by zero",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "sqrt(-1) -> Square root of a negative number",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "(-8)^(1/3) -> Negative base needs whole exponent",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1e308*10 -> Result too large",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "2^1024 -> Result too large",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "e^710 -> Result too large",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1e400 -> Number out of range",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "(1+2 -> Bracket mismatch at character 5",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1+2) -> Bracket mismatch at character 4",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "foo+1 -> Unknown word at character 1",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "2+abc -> Unknown word at character 3",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1+ -> Incomplete expression",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "2**3 -> Syntax error at character 3",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "3..2 -> Syntax error at character 3",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "((((((((((((... -> Too many nested brackets",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "1 2 -> Syntax error at character 3",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "# -> Syntax error at character 1",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "an error leaves the last result unchanged (ans = 42)",
+      "ok": true
+    },
+    {
+      "suite": "errors",
+      "name": "no error stopped the application",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "kernel PMP self-check passes",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "security test app started in U-mode",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 1 blocked: read kernel code -> load page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 2 blocked: write kernel data -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 3 blocked: write through the kernel's window onto app memory -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 4 blocked: read the boot stage (address 0) -> load page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 5 blocked: execute kernel code -> instruction page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 6 blocked: write satp (turn off the MMU) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 7 blocked: write stvec (take over traps) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 8 blocked: read sstatus -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 9 blocked: write sie (enable interrupts) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 10 blocked: write mstatus (machine mode) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 11 blocked: read mhartid (machine mode) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 12 blocked: write pmpcfg0 (open the PMP) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 13 blocked: write medeleg (machine mode) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 14 blocked: sret (return as supervisor) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 15 blocked: mret (return as machine) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 16 blocked: wfi (halt the CPU) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 17 blocked: sfence.vma (flush address translation) -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 18 blocked: write the UART directly -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 19 blocked: write the watchdog timer -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 20 blocked: read the interrupt controller (PLIC) -> load page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 21 blocked: read a non-canonical address -> load page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 22 blocked: write own code -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 23 blocked: execute own data -> instruction page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 24 blocked: execute own stack -> instruction page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 25 blocked: read the guard page below the stack -> load page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 26 blocked: overflow the stack -> store page fault",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 27 blocked: read the time counter -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 28 blocked: read the cycle counter -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 29 blocked: read the instruction counter -> illegal instruction",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "attempt 30 blocked: breakpoint (ebreak) -> breakpoint",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "16 system call checks ran",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: unknown system call 999 (expected -38)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: unknown system call -2 (expected -38)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: firmware reset call (SBI) from the app (expected -38)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() from kernel code (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() from kernel data (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() from the kernel's window (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: read() into own read-only code (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: read() into kernel code (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() to file descriptor 7 (expected -9)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: read() from file descriptor 3 (expected -9)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() running past the stack top (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() with an address that wraps (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() of 256 MiB (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() from the guard page (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() from the UART registers (expected -14)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "syscall rejected: write() of 0 bytes (expected 0)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "security app reports overall PASS",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "kernel restarted the app after each of the 30 faults",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "kernel unchanged after every fault (31 integrity checks)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "system halted cleanly through the watchdog (QEMU exit 0)",
+      "ok": true
+    },
+    {
+      "suite": "termination",
+      "name": "'exit' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)",
+      "ok": true
+    },
+    {
+      "suite": "termination",
+      "name": "'q' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)",
+      "ok": true
+    },
+    {
+      "suite": "termination",
+      "name": "'quit' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)",
+      "ok": true
+    },
+    {
+      "suite": "resources",
+      "name": "system-riscv64.img is 15,904 bytes (under 64 KiB)",
+      "ok": true
+    },
+    {
+      "suite": "resources",
+      "name": "guest RAM in use: 90,112 bytes (image, kernel .bss, app pages)",
+      "ok": true
+    },
+    {
+      "suite": "resources",
+      "name": "QEMU host peak memory measured: 34.9 MiB",
+      "ok": true
+    }
+  ],
+  "perf": {
+    "boot_us_guest": 3247,
+    "boot_to_screen_seconds": [
+      0.22518265799999426,
+      0.22377595899979497,
+      0.22435174999964147,
+      0.22369032500000685,
+      0.2258240979999755,
+      0.22466781699995408,
+      0.2255238630000349,
+      0.22445762999996077,
+      0.2252369530001488,
+      0.2227923099999316
+    ],
+    "boot_us_guest_runs": [
+      3247,
+      3586,
+      3662,
+      3406,
+      3443,
+      3822,
+      3914,
+      3987,
+      4321,
+      2782
+    ],
+    "calc_round_trip_ms": [
+      1.95,
+      3.89,
+      1.71,
+      3.19,
+      4.39,
+      2.85,
+      3.96,
+      2.1,
+      3.3,
+      3.8,
+      3.32,
+      2.77,
+      3.14,
+      4.21,
+      8.56,
+      1.75,
+      1.81,
+      3.78,
+      2.13,
+      2.13,
+      1.95,
+      2.08,
+      4.37,
+      1.76,
+      3.21,
+      3.73,
+      2.7,
+      2.53,
+      2.66,
+      2.62,
+      3.16,
+      1.82,
+      2.61,
+      2.52,
+      3.53,
+      2.03,
+      3.79,
+      3.11,
+      4.58,
+      2.68,
+      3.72,
+      1.83,
+      1.95,
+      2.03,
+      1.98,
+      1.75,
+      2.18,
+      1.82,
+      1.96,
+      5.71,
+      2.65,
+      3.78,
+      4.3,
+      4.05,
+      4.2,
+      3.47,
+      4.13,
+      2.28,
+      3.12,
+      3.95,
+      2.6,
+      3.16,
+      2.5,
+      2.72,
+      1.83,
+      2.88,
+      1.89,
+      3.51,
+      1.75,
+      1.98,
+      3.41,
+      1.81,
+      1.62,
+      1.97,
+      1.67,
+      4.01,
+      4.0,
+      2.38,
+      3.26,
+      1.77,
+      2.7,
+      3.86,
+      1.81,
+      2.52,
+      3.02,
+      2.93,
+      3.14,
+      1.74,
+      1.77,
+      1.77,
+      2.83,
+      2.64,
+      5.09,
+      3.63,
+      1.81,
+      2.02,
+      4.15,
+      1.73,
+      2.18,
+      4.27,
+      2.96,
+      1.92,
+      1.9,
+      2.97,
+      3.78,
+      3.79,
+      3.75,
+      3.07,
+      3.71,
+      1.94,
+      3.53,
+      3.08,
+      4.89,
+      2.52,
+      4.23,
+      1.82,
+      2.44,
+      3.95,
+      4.44,
+      3.49,
+      3.28,
+      2.85,
+      1.99,
+      1.83,
+      2.39,
+      2.08,
+      3.25,
+      1.72,
+      1.99,
+      4.38,
+      4.14,
+      3.67,
+      3.1,
+      4.68,
+      1.79,
+      3.94,
+      3.24,
+      2.0,
+      3.53,
+      2.15,
+      4.08,
+      1.89,
+      4.15,
+      5.41,
+      3.3,
+      2.73,
+      1.83,
+      1.85,
+      2.02,
+      3.6,
+      4.33,
+      2.7,
+      3.05,
+      2.47,
+      2.33,
+      4.01,
+      3.08,
+      2.97,
+      4.13,
+      4.05,
+      1.94,
+      1.72,
+      2.88,
+      1.99,
+      3.98,
+      2.53,
+      3.19,
+      3.51,
+      1.71,
+      1.95,
+      3.1,
+      1.68,
+      3.97,
+      2.26,
+      1.88,
+      4.23,
+      1.86,
+      4.24,
+      1.8,
+      2.74,
+      1.8,
+      2.2,
+      1.87,
+      2.66,
+      4.4,
+      1.67,
+      4.36,
+      4.13,
+      2.79,
+      1.61,
+      4.24,
+      3.51,
+      4.7,
+      3.74,
+      1.71,
+      3.27,
+      3.03,
+      2.24,
+      3.68,
+      3.54
+    ]
+  },
+  "sizes": {
+    "system_riscv64_img": 15904,
+    "sectest_riscv64_img": 12416,
+    "boot_stage_code": 612,
+    "boot_page_padding": 3484,
+    "kernel": 4232,
+    "calculator_blob": 7576,
+    "kernel_bss": 45056,
+    "app_code": 7575,
+    "app_data": 3064,
+    "app_pages": 28672,
+    "guest_ram_used": 90112,
+    "qemu_host_peak_rss": 36610048
+  }
+}

@@ -1,0 +1,59 @@
+[PASS] delivery  first-time install downloads and verifies v0.1
+[PASS] delivery  first-time install boots v0.1 and computes 25 * 16 = 400
+[PASS] delivery  current release is v0.1
+[PASS] delivery  no update available: reports up to date
+[PASS] delivery  no update available: nothing downloaded again
+[PASS] delivery  no update available: boots v0.1
+[PASS] delivery  newer release found and installed
+[PASS] delivery  newer release boots and prints v0.2
+[PASS] delivery  previous release kept as v0.1
+[PASS] delivery  corrupt image rejected by SHA-256
+[PASS] delivery  corrupt release not installed
+[PASS] delivery  after rejection, still boots v0.2
+[PASS] delivery  after rejection, staging area is clean
+[PASS] delivery  interrupted download detected
+[PASS] delivery  interrupted release not installed
+[PASS] delivery  after interruption, still boots v0.2
+[PASS] delivery  after interruption, no partial files left
+[PASS] delivery  offline: falls back to the installed release
+[PASS] delivery  offline: boots v0.2
+[PASS] delivery  --offline boots without going online
+[PASS] delivery  rollback switches v0.2 -> v0.1
+[PASS] delivery  rollback boots v0.1
+[PASS] delivery  --use switches to an installed release
+[PASS] delivery  --list shows both releases
+[PASS] delivery  tampered installed image refused at launch
+[PASS] delivery  rollback recovers from a tampered current release
+[PASS] delivery  machine check passes when QEMU keeps writing after raspi3b
+[PASS] delivery  QEMU that fails to start is reported with its own error
+[PASS] delivery  --no-self-update: v0.5 installed, launcher kept
+[PASS] delivery  I2S_NO_SELF_UPDATE=1: launcher kept
+[PASS] delivery  v0.5 keeps its verified run.sh with the release
+[PASS] delivery  self-update: launcher replaced by the one in v0.5
+[PASS] delivery  self-update: new launcher started once and boots
+[PASS] delivery  self-update: old launcher saved as run.sh.previous
+[PASS] delivery  self-update: nothing left beside the launcher
+[PASS] delivery  self-update: no second update when already current
+[PASS] delivery  rollback does not downgrade the launcher
+[PASS] delivery  tampered run.sh in a release: release refused
+[PASS] delivery  tampered run.sh in a release: launcher unchanged
+[PASS] delivery  release without run.sh (old layout) installs and boots
+[PASS] delivery  v0.1-rc1 launcher installs a release that lists run.sh
+[PASS] delivery  RISC-V: release with a corrupt RISC-V image is refused
+[PASS] delivery  RISC-V: first install of v0.2 boots the K230 image and computes 25 * 16 = 400
+[PASS] delivery  RISC-V: launcher names the K230 and the QEMU k230 machine
+[PASS] delivery  RISC-V: v0.2 release carries a verified system-riscv64.img
+[PASS] delivery  RISC-V: the chosen target is remembered for the next start
+[PASS] delivery  --target arm64 switches back to the Raspberry Pi 3 image
+[PASS] delivery  RISC-V: target alias k230 works offline
+[PASS] delivery  --list shows the targets of each release
+[PASS] delivery  unknown target is refused with a message
+[PASS] delivery  RISC-V: missing qemu-system-riscv64 is reported
+[PASS] delivery  RISC-V: a QEMU without the k230 machine is reported
+[PASS] delivery  RISC-V: a release without a RISC-V image says so
+[PASS] delivery  RISC-V: tampered installed K230 image refused at launch
+[PASS] delivery  interactive menu: choosing 2 starts the K230 calculator
+[PASS] delivery  interactive menu: default offered is RISC-V on first use
+[PASS] delivery  v0.1 launcher: updates itself, then the new launcher adds the RISC-V image
+[PASS] delivery  first install while offline fails cleanly with a message
+58 of 58 delivery checks passed (log: tests/results/v0.2/delivery.log)

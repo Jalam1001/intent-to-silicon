@@ -1,0 +1,181 @@
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 4,084 B R-X, data 2,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 2,596 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'sectest' in U-mode
+[sectest] security test application started in U-mode
+[sectest] attempt 1: read kernel code
+
+[kernel] application fault: load page fault (scause 0xd) at pc 0x400000ca address 0x1000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 1 in U-mode
+[sectest] attempt 2: write kernel data
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x400000d8 address 0x10000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 2 in U-mode
+[sectest] attempt 3: write through the kernel's window onto app memory
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x400000e2 address 0x100000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 3 in U-mode
+[sectest] attempt 4: read the boot stage (address 0)
+
+[kernel] application fault: load page fault (scause 0xd) at pc 0x400000e8 address 0x0
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 4 in U-mode
+[sectest] attempt 5: execute kernel code
+
+[kernel] application fault: instruction page fault (scause 0xc) at pc 0x1000 address 0x1000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 5 in U-mode
+[sectest] attempt 6: write satp (turn off the MMU)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400000f2 address 0x18001073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 6 in U-mode
+[sectest] attempt 7: write stvec (take over traps)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400000f8 address 0x10501073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 7 in U-mode
+[sectest] attempt 8: read sstatus
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400000fe address 0x100022f3
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 8 in U-mode
+[sectest] attempt 9: write sie (enable interrupts)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000106 address 0x10429073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 9 in U-mode
+[sectest] attempt 10: write mstatus (machine mode)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x4000010c address 0x30001073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 10 in U-mode
+[sectest] attempt 11: read mhartid (machine mode)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000112 address 0xf14022f3
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 11 in U-mode
+[sectest] attempt 12: write pmpcfg0 (open the PMP)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000118 address 0x3a001073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 12 in U-mode
+[sectest] attempt 13: write medeleg (machine mode)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x4000011e address 0x30201073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 13 in U-mode
+[sectest] attempt 14: sret (return as supervisor)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000124 address 0x10200073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 14 in U-mode
+[sectest] attempt 15: mret (return as machine)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000128 address 0x30200073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 15 in U-mode
+[sectest] attempt 16: wfi (halt the CPU)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x4000012c address 0x10500073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 16 in U-mode
+[sectest] attempt 17: sfence.vma (flush address translation)
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x40000132 address 0x12000073
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 17 in U-mode
+[sectest] attempt 18: write the UART directly
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x40000142 address 0x91400000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 18 in U-mode
+[sectest] attempt 19: write the watchdog timer
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x40000154 address 0x91106000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 19 in U-mode
+[sectest] attempt 20: read the interrupt controller (PLIC)
+
+[kernel] application fault: load page fault (scause 0xd) at pc 0x40000160 address 0xf00000000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 20 in U-mode
+[sectest] attempt 21: read a non-canonical address
+
+[kernel] application fault: load page fault (scause 0xd) at pc 0x4000016c address 0x8000000000000000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 21 in U-mode
+[sectest] attempt 22: write own code
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x4000017a address 0x40000040
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 22 in U-mode
+[sectest] attempt 23: execute own data
+
+[kernel] application fault: instruction page fault (scause 0xc) at pc 0x40001000 address 0x40001000
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 23 in U-mode
+[sectest] attempt 24: execute own stack
+
+[kernel] application fault: instruction page fault (scause 0xc) at pc 0x400ffff0 address 0x400ffff0
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 24 in U-mode
+[sectest] attempt 25: read the guard page below the stack
+
+[kernel] application fault: load page fault (scause 0xd) at pc 0x4000019c address 0x400fbff8
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 25 in U-mode
+[sectest] attempt 26: overflow the stack
+
+[kernel] application fault: store page fault (scause 0xf) at pc 0x400001a4 address 0x400fbfc0
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 26 in U-mode
+[sectest] attempt 27: read the time counter
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400001b0 address 0xc01022f3
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 27 in U-mode
+[sectest] attempt 28: read the cycle counter
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400001b6 address 0xc00022f3
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 28 in U-mode
+[sectest] attempt 29: read the instruction counter
+
+[kernel] application fault: illegal instruction (scause 0x2) at pc 0x400001bc address 0xc02022f3
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 29 in U-mode
+[sectest] attempt 30: breakpoint (ebreak)
+
+[kernel] application fault: breakpoint (scause 0x3) at pc 0x400001c2 address 0x400001c2
+[kernel] integrity check: kernel unchanged
+[kernel] starting 'sectest' again, run 30 in U-mode
+[sectest] all fault attempts were blocked; checking system calls
+[sectest] syscall check: unknown system call 999: returned -38, expected -38 PASS
+[sectest] syscall check: unknown system call -2: returned -38, expected -38 PASS
+[sectest] syscall check: firmware reset call (SBI) from the app: returned -38, expected -38 PASS
+[sectest] syscall check: write() from kernel code: returned -14, expected -14 PASS
+[sectest] syscall check: write() from kernel data: returned -14, expected -14 PASS
+[sectest] syscall check: write() from the kernel's window: returned -14, expected -14 PASS
+[sectest] syscall check: read() into own read-only code: returned -14, expected -14 PASS
+[sectest] syscall check: read() into kernel code: returned -14, expected -14 PASS
+[sectest] syscall check: write() to file descriptor 7: returned -9, expected -9 PASS
+[sectest] syscall check: read() from file descriptor 3: returned -9, expected -9 PASS
+[sectest] syscall check: write() running past the stack top: returned -14, expected -14 PASS
+[sectest] syscall check: write() with an address that wraps: returned -14, expected -14 PASS
+[sectest] syscall check: write() of 256 MiB: returned -14, expected -14 PASS
+[sectest] syscall check: write() from the guard page: returned -14, expected -14 PASS
+[sectest] syscall check: write() from the UART registers: returned -14, expected -14 PASS
+[sectest] syscall check: write() of 0 bytes: returned 0, expected 0 PASS
+[sectest] RESULT: PASS (30 fault attempts blocked, 16 system call checks passed)
+
+[kernel] 'sectest' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)

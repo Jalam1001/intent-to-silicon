@@ -3,11 +3,39 @@
 Each release lists what changed and how big the image QEMU loads is, so growth from
 version to version stays visible. Details per release are in `docs/releases/`.
 
-| Release | system.img | Boot stage | Kernel | Application | Notes |
+| Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.2, RISC-V K230 | 15,904 bytes (system-riscv64.img) | 612 | 4,232 | 7,576 (TUI calculator) | new target; 3,484 bytes of padding keep the boot stage alone in its page |
+| v0.2, ARM64 Pi 3 | 13,824 bytes (system.img) | 574 | 8,208 | 1,884 (calculator) | unchanged code, version string 0.2 |
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.2 (2026-12-15)
+
+A second target, RISC-V, on QEMU's `k230` machine (Kendryte K230), with a new calculator.
+The ARM64 target is unchanged apart from its version string. Details:
+`docs/releases/v0.2.md`, `docs/k230.md`.
+
+- RISC-V system in assembly (`k230/`): machine-mode boot stage with physical memory
+  protection, supervisor-mode kernel with Sv39 paging, three system calls, pointer
+  checks, guard page, restart after a fault and an integrity check; user-mode
+  calculator. `system-riscv64.img` is 15,904 bytes; it uses 90,112 bytes of guest RAM.
+- Calculator with a full-screen text interface: double-precision floating point,
+  brackets, `sqrt`, powers, percentages, `ans`, history of the last six calculations,
+  memory (`ms`, `mr`, `m+`, `m-`, `mc`), clear, help, exit, error messages with positions.
+- RISC-V security test application: 30 forbidden attempts and 16 malformed system calls,
+  all blocked.
+- run.sh runs either target: a menu on first use, `--target riscv64` or `arm64`, the
+  choice remembered; releases list both images in `SHA256SUMS`; a damaged install is
+  repaired on the next run.
+- Tests: `tests/k230/run_tests_k230.py` (121 checks, 5 weakened kernels), the delivery
+  test grows to 58 checks, `tests/run_all.sh` runs the RISC-V suites too; CI and the
+  release workflow build QEMU 11.1.4 (the Termux version) because the k230 machine is not
+  in Ubuntu's QEMU. Results in `tests/results/v0.2/`.
+- Website built from README.md on GitHub Pages (`site/`, `.github/workflows/pages.yml`),
+  checked after each deployment by `scripts/verify_site.sh`.
+- README rewritten as the single source for the repository page and the website.
 
 ## v0.1 (2026-12-15)
 

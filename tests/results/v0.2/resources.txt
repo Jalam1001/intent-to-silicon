@@ -1,0 +1,12 @@
+[PASS] system.img is exactly the linked ELF (objcopy -O binary) 
+[PASS] every image byte assigned to exactly one part 13824 of 13824
+[PASS] all padding bytes are zero 0
+[PASS] no initialized writable data in kernel or calculator kernel .data 0, calculator .data 0
+[PASS] page tables dumped from the running system {'return': {}}
+[PASS] calculator still works after the dump 
+[PASS] no page is writable and executable at either level (W^X) 0 pages
+[PASS] EL0 can reach only the user region 0x200000-0x3FFFFF 18 EL0 pages, 0 outside
+[PASS] EL1 executes only kernel code pages 2 executable pages
+[PASS] peripherals are device memory, kernel-only, never executable 
+[PASS] instruction counts are repeatable 144881 and 144881
+11 of 11 resource checks passed

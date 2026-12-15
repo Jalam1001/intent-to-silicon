@@ -1,0 +1,122 @@
+[PASS] boot        boot stage ran in M-mode and entered the S-mode kernel
+[PASS] boot        kernel banner names version 0.2 and the K230
+[PASS] boot        Sv39 paging is on (satp mode 8)
+[PASS] boot        PMP closes the boot stage to the kernel (S-mode read faults)
+[PASS] boot        calculator mapped with W^X: code R-X, data and stack RW-, guard page
+[PASS] boot        calculator started in U-mode
+[PASS] boot        kernel reports its boot time (boot stage entry to U-mode)
+[PASS] boot        calculator screen drawn with title and version
+[PASS] boot        screen is a 40-column box
+[PASS] boot        prompt shown
+[PASS] boot        10 boots reach the calculator screen
+[PASS] functional  48 fixed calculations give the exact expected display
+[PASS] functional  a line starting with an operator goes on from the last result (*2 after 42)
+[PASS] functional  ans in an expression is the last result
+[PASS] functional  ms stores, m recalls in an expression (12.5 -> m*2 = 25)
+[PASS] functional  m+ adds the last result to memory (12.5 + 25 = 37.5)
+[PASS] functional  m- subtracts the last result (37.5 - 10 = 27.5)
+[PASS] functional  mc clears memory (m+1 = 1)
+[PASS] functional  200 random expressions (seed 2026) agree with Python to 11 significant digits
+[PASS] tui         history lists calculations newest first
+[PASS] tui         result shown in bold yellow
+[PASS] tui         error shown in bold red
+[PASS] tui         errors are not added to the history
+[PASS] tui         Backspace deletes the last character (12<BS>3+1 = 14)
+[PASS] tui         Ctrl-U clears the input line
+[PASS] tui         Up arrow recalls the last input
+[PASS] tui         Down arrow clears the input line
+[PASS] tui         upper-case input is accepted (SQRT(81) = 9)
+[PASS] tui         Ctrl-L redraws the same screen
+[PASS] tui         input stops at 48 characters and rings the bell
+[PASS] tui         long text is cut with a marker inside the box
+[PASS] tui         CR LF counts as one Enter
+[PASS] tui         memory shown on the status line after ms
+[PASS] tui         ? shows the help screen
+[PASS] tui         help text fits inside the box
+[PASS] tui         any key returns from help to the calculator
+[PASS] tui         clear empties the display and history and keeps memory
+[PASS] tui         ac also clears memory
+[PASS] tui         help command shows the help screen
+[PASS] tui         1,500 random key presses: no fault, calculator still correct
+[PASS] errors      m+ before any result says there is no result yet
+[PASS] errors      1/0 -> Division by zero
+[PASS] errors      5/(2-2) -> Division by zero
+[PASS] errors      0^-1 -> Division by zero
+[PASS] errors      sqrt(-1) -> Square root of a negative number
+[PASS] errors      (-8)^(1/3) -> Negative base needs whole exponent
+[PASS] errors      1e308*10 -> Result too large
+[PASS] errors      2^1024 -> Result too large
+[PASS] errors      e^710 -> Result too large
+[PASS] errors      1e400 -> Number out of range
+[PASS] errors      (1+2 -> Bracket mismatch at character 5
+[PASS] errors      1+2) -> Bracket mismatch at character 4
+[PASS] errors      foo+1 -> Unknown word at character 1
+[PASS] errors      2+abc -> Unknown word at character 3
+[PASS] errors      1+ -> Incomplete expression
+[PASS] errors      2**3 -> Syntax error at character 3
+[PASS] errors      3..2 -> Syntax error at character 3
+[PASS] errors      ((((((((((((... -> Too many nested brackets
+[PASS] errors      1 2 -> Syntax error at character 3
+[PASS] errors      # -> Syntax error at character 1
+[PASS] errors      an error leaves the last result unchanged (ans = 42)
+[PASS] errors      no error stopped the application
+[PASS] security    kernel PMP self-check passes
+[PASS] security    security test app started in U-mode
+[PASS] security    attempt 1 blocked: read kernel code -> load page fault
+[PASS] security    attempt 2 blocked: write kernel data -> store page fault
+[PASS] security    attempt 3 blocked: write through the kernel's window onto app memory -> store page fault
+[PASS] security    attempt 4 blocked: read the boot stage (address 0) -> load page fault
+[PASS] security    attempt 5 blocked: execute kernel code -> instruction page fault
+[PASS] security    attempt 6 blocked: write satp (turn off the MMU) -> illegal instruction
+[PASS] security    attempt 7 blocked: write stvec (take over traps) -> illegal instruction
+[PASS] security    attempt 8 blocked: read sstatus -> illegal instruction
+[PASS] security    attempt 9 blocked: write sie (enable interrupts) -> illegal instruction
+[PASS] security    attempt 10 blocked: write mstatus (machine mode) -> illegal instruction
+[PASS] security    attempt 11 blocked: read mhartid (machine mode) -> illegal instruction
+[PASS] security    attempt 12 blocked: write pmpcfg0 (open the PMP) -> illegal instruction
+[PASS] security    attempt 13 blocked: write medeleg (machine mode) -> illegal instruction
+[PASS] security    attempt 14 blocked: sret (return as supervisor) -> illegal instruction
+[PASS] security    attempt 15 blocked: mret (return as machine) -> illegal instruction
+[PASS] security    attempt 16 blocked: wfi (halt the CPU) -> illegal instruction
+[PASS] security    attempt 17 blocked: sfence.vma (flush address translation) -> illegal instruction
+[PASS] security    attempt 18 blocked: write the UART directly -> store page fault
+[PASS] security    attempt 19 blocked: write the watchdog timer -> store page fault
+[PASS] security    attempt 20 blocked: read the interrupt controller (PLIC) -> load page fault
+[PASS] security    attempt 21 blocked: read a non-canonical address -> load page fault
+[PASS] security    attempt 22 blocked: write own code -> store page fault
+[PASS] security    attempt 23 blocked: execute own data -> instruction page fault
+[PASS] security    attempt 24 blocked: execute own stack -> instruction page fault
+[PASS] security    attempt 25 blocked: read the guard page below the stack -> load page fault
+[PASS] security    attempt 26 blocked: overflow the stack -> store page fault
+[PASS] security    attempt 27 blocked: read the time counter -> illegal instruction
+[PASS] security    attempt 28 blocked: read the cycle counter -> illegal instruction
+[PASS] security    attempt 29 blocked: read the instruction counter -> illegal instruction
+[PASS] security    attempt 30 blocked: breakpoint (ebreak) -> breakpoint
+[PASS] security    16 system call checks ran
+[PASS] security    syscall rejected: unknown system call 999 (expected -38)
+[PASS] security    syscall rejected: unknown system call -2 (expected -38)
+[PASS] security    syscall rejected: firmware reset call (SBI) from the app (expected -38)
+[PASS] security    syscall rejected: write() from kernel code (expected -14)
+[PASS] security    syscall rejected: write() from kernel data (expected -14)
+[PASS] security    syscall rejected: write() from the kernel's window (expected -14)
+[PASS] security    syscall rejected: read() into own read-only code (expected -14)
+[PASS] security    syscall rejected: read() into kernel code (expected -14)
+[PASS] security    syscall rejected: write() to file descriptor 7 (expected -9)
+[PASS] security    syscall rejected: read() from file descriptor 3 (expected -9)
+[PASS] security    syscall rejected: write() running past the stack top (expected -14)
+[PASS] security    syscall rejected: write() with an address that wraps (expected -14)
+[PASS] security    syscall rejected: write() of 256 MiB (expected -14)
+[PASS] security    syscall rejected: write() from the guard page (expected -14)
+[PASS] security    syscall rejected: write() from the UART registers (expected -14)
+[PASS] security    syscall rejected: write() of 0 bytes (expected 0)
+[PASS] security    security app reports overall PASS
+[PASS] security    kernel restarted the app after each of the 30 faults
+[PASS] security    kernel unchanged after every fault (31 integrity checks)
+[PASS] security    system halted cleanly through the watchdog (QEMU exit 0)
+[PASS] termination 'exit' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)
+[PASS] termination 'q' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)
+[PASS] termination 'quit' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)
+[PASS] resources   system-riscv64.img is 15,904 bytes (under 64 KiB)
+[PASS] resources   guest RAM in use: 90,112 bytes (image, kernel .bss, app pages)
+[PASS] resources   QEMU host peak memory measured: 34.9 MiB
+121 of 121 checks passed

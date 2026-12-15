@@ -1,0 +1,1005 @@
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+First-time install of v0.1.
+Installed v0.1 (SHA-256 verified).
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Up to date (v0.1).
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Update available: v0.1 -> v0.2.
+Installed v0.2 (SHA-256 verified).
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Update available: v0.2 -> v0.3-corrupt.
+run.sh: /tmp/tmp.q5XaTug1xD/home/staging/v0.3-corrupt.g8yfhK: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 02571c78be35b2dbee7879f643c00b661516b4dbf1e97caec6b29860d4b5bbbf)
+run.sh: release v0.3-corrupt failed verification and was not installed
+Continuing with installed v0.2.
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Update available: v0.2 -> v0.4.
+curl: (18) transfer closed with 8824 bytes remaining to read
+run.sh: download of system.img for v0.4 failed; keeping the installed release
+Continuing with installed v0.2.
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+curl: (7) Failed to connect to 127.0.0.1 port 25121 after 0 ms: Couldn't connect to server
+Offline or GitHub unreachable; using installed v0.2.
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --offline (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --rollback (exit 0)
+Rolled back: v0.2 -> v0.1. (bash run.sh --offline keeps it; plain bash run.sh will update again.)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --use v0.2 (exit 0)
+Using v0.2.
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --offline (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+run.sh: /tmp/tmp.q5XaTug1xD/home/releases/v0.2: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 4808572cc52431bac300b3bccd2d5a3c8fb2f7aafe5ca3ab073199bb47c35778)
+run.sh: installed v0.2 failed its SHA-256 check. Try: bash run.sh --rollback
+
+===== bash run.sh --rollback (exit 0)
+Rolled back: v0.2 -> v0.1. (bash run.sh --offline keeps it; plain bash run.sh will update again.)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --offline (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --offline (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+run.sh: /tmp/tmp.q5XaTug1xD/bin/broken-qemu is installed but does not start (exit status 1). It said:
+    CANNOT LINK EXECUTABLE "qemu-system-aarch64": library "libssl.so.4" not found
+run.sh: fix the QEMU installation, then run this again
+
+===== bash run.sh --no-self-update (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Update available: v0.1 -> v0.5.
+Installed v0.5 (SHA-256 verified).
+Intent to Silicon v0.5, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Up to date (v0.5).
+Intent to Silicon v0.5, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Up to date (v0.5).
+Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.q5XaTug1xD/home/run.sh.previous).
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Up to date (v0.5).
+Intent to Silicon v0.5, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Up to date (v0.5).
+Intent to Silicon v0.5, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --rollback (exit 0)
+Rolled back: v0.5 -> v0.1. (bash run.sh --offline keeps it; plain bash run.sh will update again.)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Update available: v0.1 -> v0.6.
+run.sh: /tmp/tmp.q5XaTug1xD/home/staging/v0.6.o6rKRf: SHA-256 mismatch for run.sh (expected e1416bef1d67751f3c8399d64aa4139d58ddef6aaf5fc0837a20b66086283374, got cf27113ec663c749cc1cb5f283089fe69e739032be9b015fd1dccf588c81d73f)
+run.sh: release v0.6 failed verification and was not installed
+Continuing with installed v0.1.
+Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.1
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x135664da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Update available: v0.1 -> v0.7-old.
+Installed v0.7-old (SHA-256 verified).
+Intent to Silicon v0.7-old, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run-v0.1-rc1.sh (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+First-time install of v0.5.
+Installed v0.5 (SHA-256 verified).
+Intent to Silicon v0.5  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --target riscv64 (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Update available: v0.7-old -> v0.8-rvcorrupt.
+run.sh: /tmp/tmp.q5XaTug1xD/home/staging/v0.8-rvcorrupt.KuBkGt: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got 3cb48d9396f53bd3dcd8454b979c5dba2635e7409864025aca7d8f0c1d1b323a)
+run.sh: release v0.8-rvcorrupt failed verification and was not installed
+Continuing with installed v0.7-old.
+run.sh: v0.7-old has no RISC-V image (RISC-V arrived in v0.2). Use --target arm64, or update.
+
+===== bash run.sh --target riscv64 (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+First-time install of v0.2.
+Installed v0.2 (SHA-256 verified).
+Updated run.sh to the launcher from v0.2 (old one saved as /tmp/tmp.q5XaTug1xD/home/run.sh.previous).
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Up to date (v0.2).
+Intent to Silicon v0.2, RISC-V K230  (15904 byte image, QEMU machine k230)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
+
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 3,464 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+[0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                     [2m[0m [36m│[0m[K
+[36m│[0m                                    [1;33m0[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[J25 * 16[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                              [2m25 * 16[0m [36m│[0m[K
+[36m│[0m                                [1;33m= 400[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m 25 * 16 = 400                        [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[Jexit[0m[2J[HCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)
+
+===== bash run.sh  (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Up to date (v0.2).
+Intent to Silicon v0.2, RISC-V K230  (15904 byte image, QEMU machine k230)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
+
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 5,324 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+[0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                     [2m[0m [36m│[0m[K
+[36m│[0m                                    [1;33m0[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[J25 * 16[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                              [2m25 * 16[0m [36m│[0m[K
+[36m│[0m                                [1;33m= 400[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m 25 * 16 = 400                        [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[Jexit[0m[2J[HCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)
+
+===== bash run.sh --offline --target arm64 (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh --offline --target k230 (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.2, RISC-V K230  (15904 byte image, QEMU machine k230)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
+
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 4,029 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+[0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                     [2m[0m [36m│[0m[K
+[36m│[0m                                    [1;33m0[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[J25 * 16[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                              [2m25 * 16[0m [36m│[0m[K
+[36m│[0m                                [1;33m= 400[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m 25 * 16 = 400                        [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[Jexit[0m[2J[HCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)
+
+===== bash run.sh --offline --target riscv64 (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+run.sh: /tmp/tmp.q5XaTug1xD/bin/no-such-qemu not found. Install QEMU 11 or later with the k230 machine (for example: apt install qemu-system-misc, if it is version 11 or later)
+
+===== bash run.sh --offline --target riscv64 (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+run.sh: /tmp/tmp.q5XaTug1xD/bin/old-riscv (QEMU emulator version 8.2.2) does not list the k230 machine.
+run.sh: a QEMU with the k230 machine is needed (QEMU 11 or later for k230)
+
+===== bash run.sh --target riscv64 (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+Update available: v0.2 -> v0.7-old.
+Installed v0.7-old (SHA-256 verified).
+run.sh: v0.7-old has no RISC-V image (RISC-V arrived in v0.2). Use --target arm64, or update.
+
+===== bash run.sh --use v0.2 --target riscv64 (exit 0)
+Using v0.2.
+Environment: Linux x86_64 (not Termux; continuing)
+Intent to Silicon v0.2, RISC-V K230  (15904 byte image, QEMU machine k230)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
+
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 3,880 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+[0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                     [2m[0m [36m│[0m[K
+[36m│[0m                                    [1;33m0[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[J25 * 16[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                              [2m25 * 16[0m [36m│[0m[K
+[36m│[0m                                [1;33m= 400[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m 25 * 16 = 400                        [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[Jexit[0m[2J[HCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+[boot] reset requested: watchdog armed (2 s)
+
+===== bash run.sh --offline --target riscv64 (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+run.sh: /tmp/tmp.q5XaTug1xD/home/releases/v0.2: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got ac5d6f19a45268f7ab2d0549244ac58f24a78d5996abc3a1b68e6ed8a7b7ae5e)
+run.sh: installed v0.2 failed its SHA-256 check. Try: bash run.sh --rollback
+
+===== interactive menu
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+First-time install of v0.2.
+Installed v0.2 (SHA-256 verified).
+
+Which computer should QEMU start?
+  1) ARM64   Raspberry Pi 3B  (integer calculator, v0.1 design)
+  2) RISC-V  Kendryte K230    (full-screen floating-point calculator)
+Choose 1 or 2 [2]: 2
+Intent to Silicon v0.2, RISC-V K230  (15904 byte image, QEMU machine k230)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
+
+[boot] M-mode: PMP set, traps delegated, entering S-mode kernel
+[kernel] Intent to Silicon v0.2, S-mode kernel on RISC-V K230 (C908 core)
+[kernel] Sv39 paging on, satp 0x8000000000000013
+[kernel] PMP: boot stage unreadable from S-mode: OK
+[kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
+[kernel] boot took 6,792 us from boot stage entry to U-mode start (time CSR)
+[kernel] starting 'calculator' in U-mode
+[0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                     [2m[0m [36m│[0m[K
+[36m│[0m                                    [1;33m0[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[J25*16[H[36m╭──────────────────────────────────────╮[0m[K
+[36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                [2m25*16[0m [36m│[0m[K
+[36m│[0m                                [1;33m= 400[0m [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2mHistory[0m                              [36m│[0m[K
+[36m│[0m 25*16 = 400                          [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m│[0m                                      [36m│[0m[K
+[36m├──────────────────────────────────────┤[0m[K
+[36m│[0m [2m+ - * / ^ %  sqrt pi e  ans  ( )[0m     [36m│[0m[K
+[36m│[0m [2mms mr mc m+ m-  c  ? help  q exit[0m    [36m│[0m[K
+[36m╰──────────────────────────────────────╯[0m[K
+[K[1;32m> [0m[Jq[0m[2J[HCalculator closed.
+
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check: kernel unchanged
+[kernel] system halt
+
+===== bash run-v0.1.sh (exit 0)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+First-time install of v0.5.
+Installed v0.5 (SHA-256 verified).
+Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.q5XaTug1xD/oldhome2/run.sh.previous).
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
+Installed v0.5 is incomplete or damaged; installing it again.
+Installed v0.5 (SHA-256 verified).
+Intent to Silicon v0.5, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
+Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
+
+
+Intent to Silicon v0.2
+
+Firmware initialized
+  boot stage (ARM64 assembly): entered at EL2, switched to EL1 on core 0, cores 1-3 parked, PL011 UART0 at 115200 8N1
+Kernel initialized
+  EL1 kernel (ARM64 assembly), exception vectors at 0x80800, system calls: read(63) write(64) exit(93)
+Memory protection enabled
+  MMU on, SCTLR_EL1=0x30d8181d: kernel pages EL1-only, W^X, peripherals EL1-only, user pages isolated
+User application started
+  'calculator' at EL0 (unprivileged), entry 0x200040
+
+Assembly Calculator
+Enter <integer> <+ - * /> <integer>, for example 25 * 16.
+Type help for details, exit to quit.
+
+> 25 * 16
+400
+> exit
+Goodbye.
+[kernel] 'calculator' exited with status 0
+[kernel] integrity check passed: code/rodata/page-table hash 0x268964da6b4110ff, control registers and canary unchanged
+System halted.
+
+===== bash run.sh  (exit 1)
+Environment: Linux x86_64 (not Termux; continuing)
+Checking GitHub for the latest release of test/intent-to-silicon...
+curl: (7) Failed to connect to 127.0.0.1 port 25121 after 0 ms: Couldn't connect to server
+run.sh: cannot reach GitHub and nothing is installed yet. Connect to the internet and run again.

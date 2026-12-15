@@ -1,0 +1,46 @@
+name: pages
+# Build the website from README.md and publish it on GitHub Pages, then fetch the
+# public page and check it (README headings, source commit, release download links).
+on:
+  push:
+    branches: [main]
+    paths: [README.md, VERSION, site/**, scripts/verify_site.sh, .github/workflows/pages.yml]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+      - name: Build the page from README.md
+        run: site/build.sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  verify:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the public website
+        run: scripts/verify_site.sh "https://jalam1001.github.io/intent-to-silicon/" "$(git rev-parse --short HEAD)"

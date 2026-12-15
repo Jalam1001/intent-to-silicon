@@ -1,0 +1,11 @@
+Built Intent to Silicon v0.2:
+  calculator.bin: 4096 bytes
+  sectest-riscv64.img: 12416 bytes
+  sectest.bin: 4096 bytes
+  sectest.img: 13824 bytes
+  system-riscv64.img: 15904 bytes
+  system.img: 13824 bytes
+  sha256 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf  system.img
+  sha256 6f1bce6d40ccd07bc958f2e39d10aebf898b9e2c8279db1256af2b68d6b0817b  sectest.img
+  sha256 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4  system-riscv64.img
+  sha256 cee8e922f978b6ff1ccff0da8b0ea1b8a661b5d9877125a22d8afa4c30a6ec65  sectest-riscv64.img

@@ -31,8 +31,19 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | Architecture document and assembly-only check | 00:23 | 00:26 | 13/13 |
 | Full test run, release notes, cost log | 00:26 | 00:31 | every suite passes; v0.1 ready to publish |
 
+| v0.2 PRD received (RISC-V K230) | 2026-12-15 00:55 | | |
+| QEMU k230 machine studied (QEMU 11.1.4 source, Termux packages) | 00:56 | 01:05 | k230 is in Termux's qemu-system-riscv64-headless |
+| RISC-V boot stage, kernel, TUI calculator (first working build) | 01:05 | 01:19 | 293 random expressions matched Python |
+| Security test app, build script, boot stage moved to its own page | 01:19 | 01:25 | boot 370 ms to about 3.6 ms in QEMU |
+| K230 test suite (121 checks, 5 weakened kernels) | 01:25 | 01:31 | |
+| run.sh for both targets, release files, CI with QEMU 11.1.4 | 01:31 | 01:37 | 58/58 delivery checks |
+| Full local test run, README, website, docs | 01:37 | 01:50 | every suite passes |
+
 Active working time for v0.1, including rc1 and rc2: about 2 h 15 min (19:16-21:12 and
 00:15-00:31 UTC), plus the 3-hour pause for the usage limit.
+
+Active working time for v0.2 up to the release being ready: about 55 minutes
+(00:55-01:50 UTC).
 
 ## Claude plan usage
 
@@ -67,3 +78,7 @@ All workflow runs up to 2026-12-15 00:28 (14 runs: 13 CI, 1 release), from GitHu
 timing API: 39.4 minutes in total, of which one CI run on fcc4fdd took 15 minutes
 (most of it waiting for a runner). One run failed (f694934, a test bug, fixed); all
 others passed. Cost: $0, the repository is public.
+
+From v0.2 the CI and release workflows also build QEMU 11.1.4 from source, because
+Ubuntu's QEMU has no k230 machine. The first build took about 5 minutes; later runs
+reuse it from the Actions cache. Still $0 on a public repository.

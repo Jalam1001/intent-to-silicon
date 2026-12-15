@@ -1,0 +1,69 @@
+  Release files for v0.2 in tests/results/v0.2/release-files:
+    SHA256SUMS: 314 bytes
+    manifest.txt: 1040 bytes
+    run.sh: 16204 bytes
+    sizes-riscv64.md: 264 bytes
+    sizes.md: 538 bytes
+    system-riscv64.img: 15904 bytes
+    system.img: 13824 bytes
+--- sha256sum -c SHA256SUMS
+system.img: OK
+system-riscv64.img: OK
+manifest.txt: OK
+run.sh: OK
+--- manifest
+name=Intent to Silicon
+version=0.2
+tag=v0.2
+board=Raspberry Pi 3 Model B (BCM2837, 4x Cortex-A53)
+qemu_machine=raspi3b
+qemu_command=qemu-system-aarch64 -M raspi3b -kernel system.img -nographic -no-reboot
+load_address=0x80000
+image=system.img
+image_bytes=13824
+image_sha256=19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf
+boot_stage_bytes=574
+kernel_bytes=8208
+calculator_bytes=1884
+app_header_bytes=64
+padding_bytes=3094
+runtime_memory_bytes=126976
+targets=arm64 riscv64
+riscv64_image=system-riscv64.img
+riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)
+riscv64_qemu_machine=k230
+riscv64_qemu_command=qemu-system-riscv64 -M k230 -bios system-riscv64.img -nographic -no-reboot
+riscv64_load_address=0x0
+riscv64_image_bytes=15904
+riscv64_image_sha256=21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4
+riscv64_boot_stage_bytes=612
+riscv64_kernel_bytes=4232
+riscv64_calculator_bytes=7576
+riscv64_padding_bytes=3484
+firmware_blobs=none
+source_commit=19dd8b94ff0d0ce9dde545a6024dbecbc839e65c (uncommitted changes)
+--- SD card package, built twice
+build 1: 27f1e31399c780d21b753e0bf268e6dafc0f1f571efc0a8548cf7f530e4a3152
+build 2: 27f1e31399c780d21b753e0bf268e6dafc0f1f571efc0a8548cf7f530e4a3152
+--- SD card package contents
+Archive:  build/out/pi3-sdcard-v0.2.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     1594  2026-01-01 00:00   pi3-sdcard/LICENCE.broadcom
+     1538  2026-01-01 00:00   pi3-sdcard/README.txt
+      545  2026-01-01 00:00   pi3-sdcard/SHA256SUMS
+    52476  2026-01-01 00:00   pi3-sdcard/bootcode.bin
+     1095  2026-01-01 00:00   pi3-sdcard/config.txt
+     7325  2026-01-01 00:00   pi3-sdcard/fixup.dat
+  2988128  2026-01-01 00:00   pi3-sdcard/start.elf
+    13824  2026-01-01 00:00   pi3-sdcard/system.img
+---------                     -------
+  3066525                     8 files
+bootcode.bin: OK
+start.elf: OK
+fixup.dat: OK
+config.txt: OK
+system.img: OK
+LICENCE.broadcom: OK
+README.txt: OK
+SD card system.img is the release image

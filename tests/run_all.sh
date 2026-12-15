@@ -10,6 +10,9 @@
 # The first QEMU runs every suite; the others run the boot, functional, security
 # and timing suite (tests/run_tests.py) as a cross-check.
 #
+# The RISC-V K230 suites use I2S_QEMU_RISCV (default: qemu-system-riscv64 next to
+# the first QEMU, else on PATH); it must be QEMU 11 or newer (the k230 machine).
+#
 # Results go to tests/results/v<VERSION>/ (summary.md lists every suite and its
 # result); docs/security-report.md and docs/resource-report.md are regenerated.
 set -uo pipefail
@@ -73,7 +76,20 @@ python3 -I tests/verify_resources.py --qemu "$PQ" "${PQA[@]}" "${pa[@]}" --out "
   --report docs/resource-report.md > "$R/resources.txt" 2>&1 && r=PASS || r=FAIL
 note "resource verification (QEMU $PV)" "$r ($(grep -E 'of [0-9]+' "$R/resources.txt" | tail -1))" "resources/, docs/resource-report.md"
 
-# 8. release integrity: the files that will be attached, and the SD card package
+# 8. RISC-V K230: every suite, weakened kernels, assembly only
+RQ="${I2S_QEMU_RISCV:-}"
+[ -z "$RQ" ] && [ -x "$(dirname "$PQ")/qemu-system-riscv64" ] && RQ="$(dirname "$PQ")/qemu-system-riscv64"
+[ -z "$RQ" ] && RQ="qemu-system-riscv64"
+RV="$("$RQ" --version 2>/dev/null | head -1 | awk '{print $4}')"
+python3 -I tests/k230/run_tests_k230.py --qemu "$RQ" --out "$R/k230" > "$R/k230.txt" 2>&1 && r=PASS || r=FAIL
+note "RISC-V K230 suites (QEMU ${RV:-missing})" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/k230.txt" | tail -1))" "k230/report.md"
+python3 -I tests/k230/run_tests_k230.py --qemu "$RQ" --mutation --out "$R/k230-mutation" > "$R/k230-mutation.txt" 2>&1 && r=PASS || r=FAIL
+note "RISC-V K230: weakened kernels caught" "$r ($(tail -1 "$R/k230-mutation.txt"))" "k230-mutation.txt"
+k230/verify_assembly.sh > "$R/k230-verify_assembly.log" 2>&1 && r=PASS || r=FAIL
+note "all RISC-V target code is assembly" "$r ($(tail -1 "$R/k230-verify_assembly.log"))" "k230-verify_assembly.log"
+cp build/out/sizes-riscv64.md "$R/sizes-riscv64.md" 2>/dev/null
+
+# 9. release integrity: the files that will be attached, and the SD card package
 {
   set -e
   scripts/make_release.sh build "$R/release-files" | sed 's/^/  /'
@@ -106,6 +122,8 @@ ended=$(date -u +%s)
   printf '%s\n' "${results[@]}"
   echo
   echo "system.img SHA-256: \`$(sha256sum build/out/system.img | awk '{print $1}')\`, $(wc -c < build/out/system.img | tr -d ' ') bytes."
+  echo
+  echo "system-riscv64.img SHA-256: \`$(sha256sum build/out/system-riscv64.img | awk '{print $1}')\`, $(wc -c < build/out/system-riscv64.img | tr -d ' ') bytes."
 } > "$SUM"
 echo "summary: $SUM"
 ! grep -q '| FAIL' "$SUM"

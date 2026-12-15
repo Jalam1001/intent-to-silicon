@@ -1,0 +1,6 @@
+[CAUGHT] app code writable: 13 security checks failed
+[CAUGHT] app data and stack executable: 12 security checks failed
+[CAUGHT] system calls skip the pointer check: 4 security checks failed
+[CAUGHT] counters open to U-mode: 8 security checks failed
+[CAUGHT] PMP leaves the boot stage open: 1 security checks failed
+5 of 5 weakened kernels were caught
