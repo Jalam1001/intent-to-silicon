@@ -1,0 +1,22 @@
+# config.txt for Intent to Silicon on a Raspberry Pi 3 Model B.
+# Read by the Raspberry Pi firmware (start.elf) before any ARM core runs.
+# Untested on physical hardware; see hardware/README.md.
+
+# Start the ARM cores in 64-bit (AArch64) state.
+arm_64bit=1
+# Load our image instead of the default kernel8.img, at the address it is linked for.
+kernel=system.img
+# 0x80000 is the firmware's default load address for a 64-bit kernel; stated
+# explicitly because the image is linked for it. (Older firmware option, no
+# longer in the current config.txt documentation; harmless if ignored.)
+kernel_address=0x80000
+# Console: PL011 UART0 on GPIO14 (TX) and GPIO15 (RX), 115200 8N1.
+# disable-bt takes the PL011 back from Bluetooth so it is the primary UART.
+enable_uart=1
+dtoverlay=disable-bt
+# Our baud-rate divisor (26 + 3/64) assumes a 48 MHz UART reference clock, the
+# Pi 3 firmware's default. Pinned with the older init_uart_clock option (not in
+# the current documentation; if the firmware ignores it the default applies).
+init_uart_clock=48000000
+# No rainbow screen on HDMI.
+disable_splash=1
