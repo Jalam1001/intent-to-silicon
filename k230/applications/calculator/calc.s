@@ -378,7 +378,7 @@ mem_op:
     la      t0, have_ans
     ld      t0, 0(t0)
     bnez    t0, 1f
-    li      a0, E_COUNT                 # "No result yet"
+    li      a0, E_NORESULT
     li      a1, 0
     call    set_error
     j       9f

@@ -13,6 +13,7 @@
 .equ E_DEPTH,      9
 .equ E_NAN,        10
 .equ E_INCOMPLETE, 11
-.equ E_COUNT,      12
+.equ E_NORESULT,   12                  # m+, m-, ms before any result
+.equ E_COUNT,      13
 
 .equ MAX_DEPTH,    40

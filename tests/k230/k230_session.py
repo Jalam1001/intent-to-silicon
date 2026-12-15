@@ -149,9 +149,11 @@ class K230Session:
     def line(self, text):
         """Type a line and press Enter; wait for the redraw to finish."""
         mark = len(self.raw)
+        t0 = time.monotonic()
         self.send(text + "\r")
         self.pos = mark
         self.wait_for("\x1b[J")
+        self.last_round_trip = time.monotonic() - t0
         self.quiet(0.15, 2)
         return self.sync_screen()
 
