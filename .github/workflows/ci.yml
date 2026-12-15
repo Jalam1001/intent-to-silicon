@@ -16,12 +16,18 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu qemu-system-arm
       - name: Build
         run: ./build.sh
+      - name: All target code is ARM64 assembly
+        run: scripts/verify_assembly.sh | tee test-assembly.txt
       - name: Boot, functional, security and performance tests
         run: python3 -I tests/run_tests.py --out test-results
       - name: Security tests catch weakened kernels
         run: tests/mutation_test.sh
       - name: Delivery tests (run.sh)
         run: DELIVERY_OUT=test-results tests/delivery_test.sh
+      - name: Isolation evidence from QEMU's exception log
+        run: python3 -I tests/isolation_evidence.py --out test-results/isolation --report test-results/security-report.md
+      - name: Resource verification (no instruction counts in CI; the plugin is not packaged)
+        run: python3 -I tests/verify_resources.py --out test-results/resources --report test-results/resource-report.md
       - name: Size report
         run: python3 -I scripts/size_report.py build && cat build/out/sizes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -30,5 +36,6 @@ jobs:
           name: test-results
           path: |
             test-results
+            test-assembly.txt
             build/out/system.img
             build/out/sizes.md

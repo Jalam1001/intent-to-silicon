@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# run_all.sh - build and run every test, saving the logs for a release.
+#
+#   tests/run_all.sh [--plugin libhotblocks.so] QEMU_SPEC [QEMU_SPEC...]
+#
+# QEMU_SPEC is a qemu-system-aarch64 path, optionally followed by comma-separated
+# extra arguments, for example:
+#   /usr/bin/qemu-system-aarch64
+#   /usr/local/bin/qemu-system-aarch64-11,-L,/usr/local/share/qemu11-bios
+# The first QEMU runs every suite; the others run the boot, functional, security
+# and timing suite (tests/run_tests.py) as a cross-check.
+#
+# Results go to tests/results/v<VERSION>/ (summary.md lists every suite and its
+# result); docs/security-report.md and docs/resource-report.md are regenerated.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+PLUGIN=""
+[ "${1:-}" = "--plugin" ] && { PLUGIN="$2"; shift 2; }
+[ $# -ge 1 ] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+VERSION="$(tr -d ' \n' < VERSION)"
+R="tests/results/v$VERSION"
+rm -rf "$R"; mkdir -p "$R"
+SUM="$R/summary.md"
+started=$(date -u +%s)
+results=()
+note() { results+=("| $1 | $2 | $3 |"); printf '%-44s %s\n' "$1" "$2"; }
+
+spec_qemu() { printf '%s' "${1%%,*}"; }
+spec_args() { local rest; case "$1" in *,*) rest="${1#*,}"; tr ',' '\n' <<<"$rest" ;; esac; }
+qemu_version() { "$(spec_qemu "$1")" $(spec_args "$1" | tr '\n' ' ') --version | head -1 | awk '{print $4}'; }
+
+# 1. build
+if ./build.sh > "$R/build.log" 2>&1; then note "build" PASS "build.log"; else note "build" FAIL "build.log"; cat "$R/build.log"; exit 1; fi
+python3 -I scripts/size_report.py build > /dev/null && cp build/out/sizes.md "$R/sizes.md"
+( cd build/out && sha256sum system.img sectest.img ) > "$R/images.sha256"
+
+# 2. assembly only
+if scripts/verify_assembly.sh > "$R/verify_assembly.log" 2>&1; then r=PASS; else r=FAIL; fi
+note "all target code is ARM64 assembly" "$r ($(tail -1 "$R/verify_assembly.log"))" "verify_assembly.log"
+
+# 3. boot, functional, security, crash recovery, timing on every QEMU
+for spec in "$@"; do
+  q="$(spec_qemu "$spec")"; v="$(qemu_version "$spec")"
+  qa=(); while IFS= read -r a; do [ -n "$a" ] && qa+=(--qemu-arg="$a"); done < <(spec_args "$spec")
+  d="$R/qemu-$v"
+  python3 -I tests/run_tests.py --qemu "$q" "${qa[@]}" --out "$d" > "$d.txt" 2>&1; rc=$?
+  line="$(grep -E '^[0-9]+ of [0-9]+' "$d.txt" | tail -1)"
+  if [ $rc -eq 0 ]; then r=PASS; else r=FAIL; fi
+  note "boot, functional, security, timing: QEMU $v" "$r (${line:-no summary})" "qemu-$v/report.md"
+done
+
+P="$1"; PQ="$(spec_qemu "$P")"
+PA=(); while IFS= read -r a; do [ -n "$a" ] && PA+=("$a"); done < <(spec_args "$P")
+PQA=(); for a in "${PA[@]}"; do PQA+=(--qemu-arg="$a"); done
+PV="$(qemu_version "$P")"
+
+# 4. mutation: weakened kernels must be caught
+tests/mutation_test.sh --qemu "$PQ" "${PQA[@]}" > "$R/mutation.txt" 2>&1 && r=PASS || r=FAIL
+note "security tests catch weakened kernels" "$r ($(tail -1 "$R/mutation.txt"))" "mutation.txt"
+
+# 5. delivery: run.sh install, update, self-update, offline, rollback
+DELIVERY_OUT="$R" tests/delivery_test.sh "$PQ" "${PA[@]}" > "$R/delivery.txt" 2>&1 && r=PASS || r=FAIL
+note "delivery (run.sh)" "$r ($(tail -1 "$R/delivery.txt" | sed 's/ (log.*//'))" "delivery.txt, delivery.log"
+
+# 6. isolation evidence from QEMU's exception log
+python3 -I tests/isolation_evidence.py --qemu "$PQ" "${PQA[@]}" --out "$R/isolation" \
+  --report docs/security-report.md > "$R/isolation.txt" 2>&1 && r=PASS || r=FAIL
+note "isolation evidence (QEMU $PV)" "$r ($(grep -E 'checks? passed|of [0-9]+' "$R/isolation.txt" | tail -1))" "isolation/, docs/security-report.md"
+
+# 7. resource verification
+pa=(); [ -n "$PLUGIN" ] && pa=(--plugin "$PLUGIN")
+python3 -I tests/verify_resources.py --qemu "$PQ" "${PQA[@]}" "${pa[@]}" --out "$R/resources" \
+  --report docs/resource-report.md > "$R/resources.txt" 2>&1 && r=PASS || r=FAIL
+note "resource verification (QEMU $PV)" "$r ($(grep -E 'of [0-9]+' "$R/resources.txt" | tail -1))" "resources/, docs/resource-report.md"
+
+# 8. release integrity: the files that will be attached, and the SD card package
+{
+  set -e
+  scripts/make_release.sh build "$R/release-files" | sed 's/^/  /'
+  echo "--- sha256sum -c SHA256SUMS"
+  (cd "$R/release-files" && sha256sum -c SHA256SUMS)
+  echo "--- manifest"
+  cat "$R/release-files/manifest.txt"
+  echo "--- SD card package, built twice"
+  scripts/make_sdcard.sh > /dev/null; a="$(sha256sum build/out/pi3-sdcard-v$VERSION.zip | awk '{print $1}')"
+  scripts/make_sdcard.sh > /dev/null; b="$(sha256sum build/out/pi3-sdcard-v$VERSION.zip | awk '{print $1}')"
+  echo "build 1: $a"; echo "build 2: $b"; [ "$a" = "$b" ]
+  echo "--- SD card package contents"
+  unzip -l "build/out/pi3-sdcard-v$VERSION.zip"
+  (cd build/out/pi3-sdcard && sha256sum -c SHA256SUMS)
+  cmp build/out/pi3-sdcard/system.img build/out/system.img && echo "SD card system.img is the release image"
+} > "$R/release.txt" 2>&1 && r=PASS || r=FAIL
+rm -rf "$R/release-files"
+note "release files, checksums, reproducible SD card zip" "$r" "release.txt"
+
+ended=$(date -u +%s)
+{
+  echo "# Test results, v$VERSION"
+  echo
+  echo "Run by \`tests/run_all.sh\` on $(date -u -d @"$started" '+%Y-%m-%d %H:%M UTC'), $((ended - started)) s,"
+  echo "source commit $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . ':!tests/results' ':!docs/security-report.md' ':!docs/resource-report.md' || echo ' with uncommitted changes'),"
+  echo "host $(uname -sm), $(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | sed 's/^ //')."
+  echo
+  echo "| Suite | Result | Logs |"
+  echo "|---|---|---|"
+  printf '%s\n' "${results[@]}"
+  echo
+  echo "system.img SHA-256: \`$(sha256sum build/out/system.img | awk '{print $1}')\`, $(wc -c < build/out/system.img | tr -d ' ') bytes."
+} > "$SUM"
+echo "summary: $SUM"
+! grep -q '| FAIL' "$SUM"

@@ -1,7 +1,7 @@
 name: release
 # When a release is published on GitHub, build the system from the tagged source,
-# run every test, and attach system.img, manifest.txt, SHA256SUMS, run.sh and the
-# test report to that release.
+# run every test, and attach system.img, manifest.txt, SHA256SUMS, run.sh, the
+# Pi 3 SD card package and the test report to that release.
 on:
   release:
     types: [published]
@@ -34,9 +34,14 @@ jobs:
           python3 -I tests/run_tests.py --out test-results
           tests/mutation_test.sh
           DELIVERY_OUT=test-results tests/delivery_test.sh
+          scripts/verify_assembly.sh
+          python3 -I tests/isolation_evidence.py --out test-results/isolation
       - name: Release files
         run: |
           scripts/make_release.sh build release
           cp test-results/report.md release/test-report.md
+          scripts/make_sdcard.sh
+          cp build/out/pi3-sdcard-v*.zip release/
+          (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
-        run: gh release upload "$TAG" release/system.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md --clobber
+        run: gh release upload "$TAG" release/system.img release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/pi3-sdcard-v*.zip --clobber
