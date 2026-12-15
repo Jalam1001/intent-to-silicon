@@ -1,0 +1,628 @@
+From 12305bfc2766c0fe735d5241894b15993347d7fe Mon Sep 17 00:00:00 2001
+From: Intent to Silicon <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 04:12:57 +0000
+Subject: [PATCH] hw/arm: add a minimal Allwinner H616 SoC and Orange Pi Zero 2
+ machine
+
+Written for the Intent to Silicon project (v0.3).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ hw/arm/Kconfig                  |  13 ++
+ hw/arm/allwinner-h616.c         | 333 ++++++++++++++++++++++++++++++++
+ hw/arm/meson.build              |   1 +
+ hw/arm/orangepi-zero2.c         | 100 ++++++++++
+ hw/sd/Kconfig                   |   4 +
+ hw/sd/meson.build               |   2 +-
+ include/hw/arm/allwinner-h616.h |  78 ++++++++
+ 7 files changed, 530 insertions(+), 1 deletion(-)
+ create mode 100644 hw/arm/allwinner-h616.c
+ create mode 100644 hw/arm/orangepi-zero2.c
+ create mode 100644 include/hw/arm/allwinner-h616.h
+
+diff --git a/hw/arm/Kconfig b/hw/arm/Kconfig
+index 6f5b2ad..f113f98 100644
+--- a/hw/arm/Kconfig
++++ b/hw/arm/Kconfig
+@@ -316,6 +316,17 @@ config ALLWINNER_A10
+     select UNIMP
+     select USB_OHCI_SYSBUS
+ 
++config ALLWINNER_H616
++    bool
++    default y
++    depends on TCG && AARCH64
++    select ALLWINNER_WDT
++    select SERIAL_MM
++    select ARM_GIC
++    select UNIMP
++    select SD
++    select ALLWINNER_SDHOST
++
+ config ALLWINNER_H3
+     bool
+     default y
+@@ -331,6 +342,7 @@ config ALLWINNER_H3
+     select USB_OHCI_SYSBUS
+     select USB_EHCI_SYSBUS
+     select SD
++    select ALLWINNER_SDHOST
+ 
+ config ALLWINNER_R40
+     bool
+@@ -347,6 +359,7 @@ config ALLWINNER_R40
+     select USB_OHCI_SYSBUS
+     select USB_EHCI_SYSBUS
+     select SD
++    select ALLWINNER_SDHOST
+ 
+ config MAX78000_SOC
+     bool
+diff --git a/hw/arm/allwinner-h616.c b/hw/arm/allwinner-h616.c
+new file mode 100644
+index 0000000..5c691df
+--- /dev/null
++++ b/hw/arm/allwinner-h616.c
+@@ -0,0 +1,333 @@
++/*
++ * Allwinner H616 System on Chip emulation (minimal model)
++ *
++ * Written for the Intent to Silicon project (v0.3).
++ *
++ * Modelled: four Cortex-A53 cores (core 0 runs, 1-3 held powered off),
++ * SRAM A1 and SRAM C, the GIC-400, the six UARTs, SMHC0 (SD card slot),
++ * the watchdog and a Boot ROM *loader* that copies BOOT0 from the SD card.
++ * Everything else in the documented memory map is an unimplemented device.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "qemu/osdep.h"
++#include "qapi/error.h"
++#include "qemu/error-report.h"
++#include "qemu/module.h"
++#include "qemu/units.h"
++#include "qemu/bswap.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/char/serial-mm.h"
++#include "hw/misc/unimp.h"
++#include "hw/core/loader.h"
++#include "hw/core/sysbus.h"
++#include "target/arm/gtimer.h"
++#include "system/address-spaces.h"
++#include "system/system.h"
++#include "hw/arm/allwinner-h616.h"
++
++/* User Manual v1.0, section 3.1; GIC frames from sun50i-h616.dtsi */
++static const hwaddr allwinner_h616_memmap[] = {
++    [AW_H616_DEV_SRAM_A1]  = 0x00020000,
++    [AW_H616_DEV_SRAM_C]   = 0x00028000,
++    [AW_H616_DEV_GIC_DIST] = 0x03021000,
++    [AW_H616_DEV_GIC_CPU]  = 0x03022000,
++    [AW_H616_DEV_GIC_HYP]  = 0x03024000,
++    [AW_H616_DEV_GIC_VCPU] = 0x03026000,
++    [AW_H616_DEV_WDT]      = 0x030090a0,
++    [AW_H616_DEV_SMHC0]    = 0x04020000,
++    [AW_H616_DEV_UART0]    = 0x05000000,
++    [AW_H616_DEV_UART1]    = 0x05000400,
++    [AW_H616_DEV_UART2]    = 0x05000800,
++    [AW_H616_DEV_UART3]    = 0x05000c00,
++    [AW_H616_DEV_UART4]    = 0x05001000,
++    [AW_H616_DEV_UART5]    = 0x05001400,
++    [AW_H616_DEV_SDRAM]    = 0x40000000,
++};
++
++/* Documented regions that are not modelled (User Manual section 3.1) */
++static const struct {
++    const char *name;
++    hwaddr base;
++    hwaddr size;
++} unimplemented[] = {
++    { "brom",          0x00000000, 64 * KiB },
++    { "de",            0x01000000, 4 * MiB },
++    { "di0",           0x01420000, 256 * KiB },
++    { "g2d",           0x01480000, 256 * KiB },
++    { "gpu",           0x01800000, 256 * KiB },
++    { "ce",            0x01904000, 4 * KiB },
++    { "ce-key-sram",   0x01908000, 4 * KiB },
++    { "ve-sram",       0x01a00000, 2 * MiB },
++    { "ve",            0x01c0e000, 8 * KiB },
++    { "sys-cfg",       0x03000000, 4 * KiB },
++    { "ccu",           0x03001000, 4 * KiB },
++    { "dma",           0x03002000, 4 * KiB },
++    { "hstimer",       0x03005000, 4 * KiB },
++    { "sid",           0x03006000, 4 * KiB },
++    { "smc",           0x03007000, 4 * KiB },
++    { "spc",           0x03008000, 1 * KiB },
++    { "timer",         0x03009000, 1 * KiB },
++    { "pwm",           0x0300a000, 1 * KiB },
++    { "gpio",          0x0300b000, 1 * KiB },
++    { "psi",           0x0300c000, 1 * KiB },
++    { "iommu",         0x030f0000, 64 * KiB },
++    { "nand0",         0x04011000, 4 * KiB },
++    { "smhc1",         0x04021000, 4 * KiB },
++    { "smhc2",         0x04022000, 4 * KiB },
++    { "msi-ctrl",      0x047fa000, 4 * KiB },
++    { "dram-ctrl",     0x047fb000, 20 * KiB },
++    { "dram-phy",      0x04800000, 8 * MiB },
++    { "twi0-4",        0x05002000, 5 * KiB },
++    { "spi0",          0x05010000, 4 * KiB },
++    { "spi1",          0x05011000, 4 * KiB },
++    { "emac0",         0x05020000, 64 * KiB },
++    { "emac1",         0x05030000, 64 * KiB },
++    { "ts0",           0x05060000, 4 * KiB },
++    { "ths",           0x05070400, 1 * KiB },
++    { "lradc",         0x05070800, 1 * KiB },
++    { "owa",           0x05093000, 1 * KiB },
++    { "dmic",          0x05095000, 1 * KiB },
++    { "audio-codec",   0x05096000, 4 * KiB },
++    { "audio-hub",     0x05097000, 4 * KiB },
++    { "usb0-otg",      0x05100000, 1 * MiB },
++    { "usb1-host",     0x05200000, 1 * MiB },
++    { "usb2-host",     0x05310000, 4 * KiB },
++    { "usb3-host",     0x05311000, 4 * KiB },
++    { "hdmi-tx0",      0x06000000, 1 * MiB },
++    { "disp-if-top",   0x06510000, 4 * KiB },
++    { "tcon-tv0",      0x06515000, 4 * KiB },
++    { "tcon-tv1",      0x06516000, 4 * KiB },
++    { "tve-top",       0x06520000, 16 * KiB },
++    { "tve0",          0x06524000, 16 * KiB },
++    { "rtc",           0x07000000, 1 * KiB },
++    { "prcm",          0x07010000, 1 * KiB },
++    { "twd",           0x07020800, 1 * KiB },
++    { "cir-rx",        0x07040000, 1 * KiB },
++    { "s-twi0",        0x07081400, 1 * KiB },
++    { "cpu-subsys",    0x08100000, 1 * KiB },
++    { "timestamp-stu", 0x08110000, 4 * KiB },
++    { "timestamp-ctl", 0x08120000, 4 * KiB },
++    { "idc",           0x08130000, 4 * KiB },
++    { "c0-cpux-cfg",   0x09010000, 1 * KiB },
++    { "c0-cpux-mbist", 0x09020000, 4 * KiB },
++};
++
++/* Shared interrupt numbers: manual's interrupt number minus 32 */
++enum {
++    AW_H616_GIC_SPI_UART0 = 0,
++    AW_H616_GIC_SPI_SMHC0 = 35,
++};
++
++/* Generic timer PPIs (sun50i-h616.dtsi "arm,armv8-timer") */
++enum {
++    AW_H616_GIC_PPI_MAINT     = 9,
++    AW_H616_GIC_PPI_HYPTIMER  = 10,
++    AW_H616_GIC_PPI_VIRTTIMER = 11,
++    AW_H616_GIC_PPI_SECTIMER  = 13,
++    AW_H616_GIC_PPI_PHYSTIMER = 14,
++};
++
++/* eGON boot header (U-Boot include/sunxi_image.h, struct boot_file_head) */
++#define EGON_MAGIC          "eGON.BT0"
++#define EGON_STAMP          0x5f0a6c39
++#define EGON_OFF_MAGIC      4
++#define EGON_OFF_CHECKSUM   12
++#define EGON_OFF_LENGTH     16
++#define EGON_OFF_BOOT_MEDIA 0x28    /* "written here by the boot ROM" */
++#define EGON_SD_OFFSET      (8 * KiB)
++
++bool allwinner_h616_bootrom_setup(AwH616State *s, BlockBackend *blk,
++                                  Error **errp)
++{
++    g_autofree uint8_t *buf = g_new0(uint8_t, AW_H616_BOOT0_MAX);
++    uint32_t length, stored, sum = 0;
++
++    if (blk_pread(blk, EGON_SD_OFFSET, AW_H616_BOOT0_MAX, buf, 0) < 0) {
++        error_setg(errp, "H616 BROM: cannot read the SD card at 8 KiB");
++        return false;
++    }
++    if (memcmp(buf + EGON_OFF_MAGIC, EGON_MAGIC, 8) != 0) {
++        error_setg(errp, "H616 BROM: no eGON.BT0 header at 8 KiB on the SD "
++                   "card (the real Boot ROM would fall back to USB FEL, "
++                   "which is not modelled)");
++        return false;
++    }
++    length = ldl_le_p(buf + EGON_OFF_LENGTH);
++    if (length < 32 || length > AW_H616_BOOT0_MAX || (length & 3)) {
++        error_setg(errp, "H616 BROM: BOOT0 length %u is out of range "
++                   "(32 to %u bytes, multiple of 4)", length,
++                   (unsigned)AW_H616_BOOT0_MAX);
++        return false;
++    }
++    /* Sum of all words, with the checksum field read as the stamp value */
++    stored = ldl_le_p(buf + EGON_OFF_CHECKSUM);
++    stl_le_p(buf + EGON_OFF_CHECKSUM, EGON_STAMP);
++    for (uint32_t i = 0; i < length; i += 4) {
++        sum += ldl_le_p(buf + i);
++    }
++    if (sum != stored) {
++        error_setg(errp, "H616 BROM: BOOT0 checksum mismatch (header 0x%08x, "
++                   "computed 0x%08x)", stored, sum);
++        return false;
++    }
++    stl_le_p(buf + EGON_OFF_CHECKSUM, stored);
++    stl_le_p(buf + EGON_OFF_BOOT_MEDIA, 0);    /* SUNXI_BOOTED_FROM_MMC0 */
++
++    rom_add_blob("allwinner-h616.boot0", buf, length, length,
++                 s->memmap[AW_H616_DEV_SRAM_A1], NULL, NULL, NULL, NULL,
++                 false);
++    return true;
++}
++
++static void allwinner_h616_init(Object *obj)
++{
++    AwH616State *s = AW_H616(obj);
++
++    s->memmap = allwinner_h616_memmap;
++
++    for (int i = 0; i < AW_H616_NUM_CPUS; i++) {
++        object_initialize_child(obj, "cpu[*]", &s->cpus[i],
++                                ARM_CPU_TYPE_NAME("cortex-a53"));
++    }
++    object_initialize_child(obj, "gic", &s->gic, TYPE_ARM_GIC);
++    object_initialize_child(obj, "mmc0", &s->mmc0, TYPE_AW_SDHOST_SUN50I_A64);
++    object_initialize_child(obj, "wdt", &s->wdt, TYPE_AW_WDT_SUN6I);
++}
++
++static void allwinner_h616_realize(DeviceState *dev, Error **errp)
++{
++    AwH616State *s = AW_H616(dev);
++    MemoryRegion *sysmem = get_system_memory();
++    unsigned i;
++
++    for (i = 0; i < AW_H616_NUM_CPUS; i++) {
++        DeviceState *cpu = DEVICE(&s->cpus[i]);
++
++        /* Only CPU0 runs after reset; the others wait to be powered on */
++        qdev_prop_set_bit(cpu, "start-powered-off", i > 0);
++        qdev_prop_set_bit(cpu, "has_el3", true);
++        qdev_prop_set_bit(cpu, "has_el2", true);
++        /* The Boot ROM hands over to BOOT0 at the start of SRAM A1 */
++        qdev_prop_set_uint64(cpu, "rvbar", s->memmap[AW_H616_DEV_SRAM_A1]);
++        /* Generic timer runs from the 24 MHz oscillator */
++        qdev_prop_set_uint64(cpu, "cntfrq", 24 * 1000 * 1000);
++        if (!qdev_realize(cpu, NULL, errp)) {
++            return;
++        }
++    }
++
++    /* GIC-400 */
++    qdev_prop_set_uint32(DEVICE(&s->gic), "num-irq",
++                         AW_H616_GIC_NUM_SPI + GIC_INTERNAL);
++    qdev_prop_set_uint32(DEVICE(&s->gic), "revision", 2);
++    qdev_prop_set_uint32(DEVICE(&s->gic), "num-cpu", AW_H616_NUM_CPUS);
++    qdev_prop_set_bit(DEVICE(&s->gic), "has-security-extensions", true);
++    qdev_prop_set_bit(DEVICE(&s->gic), "has-virtualization-extensions", true);
++    if (!sysbus_realize(SYS_BUS_DEVICE(&s->gic), errp)) {
++        return;
++    }
++    sysbus_mmio_map(SYS_BUS_DEVICE(&s->gic), 0, s->memmap[AW_H616_DEV_GIC_DIST]);
++    sysbus_mmio_map(SYS_BUS_DEVICE(&s->gic), 1, s->memmap[AW_H616_DEV_GIC_CPU]);
++    sysbus_mmio_map(SYS_BUS_DEVICE(&s->gic), 2, s->memmap[AW_H616_DEV_GIC_HYP]);
++    sysbus_mmio_map(SYS_BUS_DEVICE(&s->gic), 3, s->memmap[AW_H616_DEV_GIC_VCPU]);
++
++    for (i = 0; i < AW_H616_NUM_CPUS; i++) {
++        DeviceState *cpudev = DEVICE(&s->cpus[i]);
++        int ppibase = AW_H616_GIC_NUM_SPI + i * GIC_INTERNAL + GIC_NR_SGIS;
++        const int timer_irq[] = {
++            [GTIMER_PHYS] = AW_H616_GIC_PPI_PHYSTIMER,
++            [GTIMER_VIRT] = AW_H616_GIC_PPI_VIRTTIMER,
++            [GTIMER_HYP]  = AW_H616_GIC_PPI_HYPTIMER,
++            [GTIMER_SEC]  = AW_H616_GIC_PPI_SECTIMER,
++        };
++
++        for (int irq = 0; irq < ARRAY_SIZE(timer_irq); irq++) {
++            qdev_connect_gpio_out(cpudev, irq,
++                                  qdev_get_gpio_in(DEVICE(&s->gic),
++                                                   ppibase + timer_irq[irq]));
++        }
++        sysbus_connect_irq(SYS_BUS_DEVICE(&s->gic), i,
++                           qdev_get_gpio_in(cpudev, ARM_CPU_IRQ));
++        sysbus_connect_irq(SYS_BUS_DEVICE(&s->gic), i + AW_H616_NUM_CPUS,
++                           qdev_get_gpio_in(cpudev, ARM_CPU_FIQ));
++        sysbus_connect_irq(SYS_BUS_DEVICE(&s->gic), i + 2 * AW_H616_NUM_CPUS,
++                           qdev_get_gpio_in(cpudev, ARM_CPU_VIRQ));
++        sysbus_connect_irq(SYS_BUS_DEVICE(&s->gic), i + 3 * AW_H616_NUM_CPUS,
++                           qdev_get_gpio_in(cpudev, ARM_CPU_VFIQ));
++        sysbus_connect_irq(SYS_BUS_DEVICE(&s->gic), i + 4 * AW_H616_NUM_CPUS,
++                           qdev_get_gpio_in(DEVICE(&s->gic),
++                                            ppibase + AW_H616_GIC_PPI_MAINT));
++    }
++
++    /* On-chip SRAM: A1 (32 KiB) and C (192 KiB) are contiguous */
++    memory_region_init_ram(&s->sram_a1, OBJECT(dev), "sram A1",
++                           AW_H616_SRAM_A1_SIZE, &error_abort);
++    memory_region_add_subregion(sysmem, s->memmap[AW_H616_DEV_SRAM_A1],
++                                &s->sram_a1);
++    memory_region_init_ram(&s->sram_c, OBJECT(dev), "sram C",
++                           AW_H616_SRAM_C_SIZE, &error_abort);
++    memory_region_add_subregion(sysmem, s->memmap[AW_H616_DEV_SRAM_C],
++                                &s->sram_c);
++
++    /* UARTs: DesignWare APB (16550 compatible), 32-bit registers, 24 MHz */
++    for (i = 0; i < AW_H616_NUM_UARTS; i++) {
++        serial_mm_init(sysmem, s->memmap[AW_H616_DEV_UART0 + i], 2,
++                       qdev_get_gpio_in(DEVICE(&s->gic),
++                                        AW_H616_GIC_SPI_UART0 + i),
++                       115200, serial_hd(i), DEVICE_LITTLE_ENDIAN);
++    }
++
++    /* SMHC0, the SD card slot (closest existing model: A64 SMHC) */
++    object_property_set_link(OBJECT(&s->mmc0), "dma-memory",
++                             OBJECT(sysmem), &error_fatal);
++    if (!sysbus_realize(SYS_BUS_DEVICE(&s->mmc0), errp)) {
++        return;
++    }
++    sysbus_mmio_map(SYS_BUS_DEVICE(&s->mmc0), 0, s->memmap[AW_H616_DEV_SMHC0]);
++    sysbus_connect_irq(SYS_BUS_DEVICE(&s->mmc0), 0,
++                       qdev_get_gpio_in(DEVICE(&s->gic), AW_H616_GIC_SPI_SMHC0));
++    object_property_add_alias(OBJECT(s), "sd-bus", OBJECT(&s->mmc0), "sd-bus");
++
++    /*
++     * Watchdog: sun6i layout at TIMER + 0xA0 (section 3.6.5). QEMU's model
++     * implements the system-reset mode only; its interrupt (SPI 50) is not
++     * wired.
++     */
++    if (!sysbus_realize(SYS_BUS_DEVICE(&s->wdt), errp)) {
++        return;
++    }
++    sysbus_mmio_map_overlap(SYS_BUS_DEVICE(&s->wdt), 0,
++                            s->memmap[AW_H616_DEV_WDT], 1);
++
++    for (i = 0; i < ARRAY_SIZE(unimplemented); i++) {
++        create_unimplemented_device(unimplemented[i].name,
++                                    unimplemented[i].base,
++                                    unimplemented[i].size);
++    }
++}
++
++static void allwinner_h616_class_init(ObjectClass *oc, const void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(oc);
++
++    dc->realize = allwinner_h616_realize;
++    /* Reason: uses serial_hd() in realize */
++    dc->user_creatable = false;
++}
++
++static const TypeInfo allwinner_h616_type_info = {
++    .name = TYPE_AW_H616,
++    .parent = TYPE_DEVICE,
++    .instance_size = sizeof(AwH616State),
++    .instance_init = allwinner_h616_init,
++    .class_init = allwinner_h616_class_init,
++};
++
++static void allwinner_h616_register_types(void)
++{
++    type_register_static(&allwinner_h616_type_info);
++}
++
++type_init(allwinner_h616_register_types)
+diff --git a/hw/arm/meson.build b/hw/arm/meson.build
+index 4233a80..95cc9bd 100644
+--- a/hw/arm/meson.build
++++ b/hw/arm/meson.build
+@@ -23,6 +23,7 @@ arm_common_ss.add(when: 'CONFIG_EXYNOS4', if_true: files('exynos4210.c'))
+ arm_common_ss.add(when: 'CONFIG_DIGIC', if_true: files('digic.c'))
+ arm_common_ss.add(when: 'CONFIG_OMAP', if_true: files('omap1.c'))
+ arm_common_ss.add(when: 'CONFIG_ALLWINNER_A10', if_true: files('allwinner-a10.c', 'cubieboard.c'))
++arm_common_ss.add(when: 'CONFIG_ALLWINNER_H616', if_true: files('allwinner-h616.c', 'orangepi-zero2.c'))
+ arm_common_ss.add(when: 'CONFIG_ALLWINNER_H3', if_true: files('allwinner-h3.c', 'orangepi.c'))
+ arm_common_ss.add(when: 'CONFIG_ALLWINNER_R40', if_true: files('allwinner-r40.c', 'bananapi_m2u.c'))
+ arm_common_ss.add(when: 'CONFIG_MAX78000_SOC', if_true: files('max78000_soc.c'))
+diff --git a/hw/arm/orangepi-zero2.c b/hw/arm/orangepi-zero2.c
+new file mode 100644
+index 0000000..09551bf
+--- /dev/null
++++ b/hw/arm/orangepi-zero2.c
+@@ -0,0 +1,100 @@
++/*
++ * Orange Pi Zero 2 (Allwinner H616) machine, minimal model
++ *
++ * Written for the Intent to Silicon project (v0.3). The board boots like
++ * the real one: the H616 Boot ROM model reads BOOT0 from the microSD card
++ * (eGON.BT0 header at 8 KiB) into SRAM and starts core 0 there.
++ *
++ * Deviation: the real Boot ROM runs in AArch32 and enters BOOT0 in
++ * AArch32; a 64-bit BOOT0 then requests a warm reset into AArch64 through
++ * RMR. QEMU's Cortex-A53 resets straight into AArch64, so this machine
++ * enters BOOT0 in AArch64 at EL3, the state that switch produces.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/units.h"
++#include "qapi/error.h"
++#include "qemu/error-report.h"
++#include "system/address-spaces.h"
++#include "system/block-backend.h"
++#include "system/blockdev.h"
++#include "hw/core/boards.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/sd/sd.h"
++#include "hw/arm/allwinner-h616.h"
++#include "hw/arm/machines-qom.h"
++
++static void orangepi_zero2_init(MachineState *machine)
++{
++    AwH616State *h616;
++    DriveInfo *di;
++    BlockBackend *blk;
++    BusState *bus;
++    DeviceState *carddev;
++    Error *err = NULL;
++
++    if (machine->firmware || machine->kernel_filename) {
++        error_report("orangepi-zero2 boots only from the SD card "
++                     "(-drive if=sd,...); -bios and -kernel are not supported");
++        exit(1);
++    }
++    /* Orange Pi Zero 2 boards ship with 512 MiB or 1 GiB of DDR3 */
++    if (machine->ram_size != 512 * MiB && machine->ram_size != 1 * GiB) {
++        error_report("orangepi-zero2 has 512 MiB or 1 GiB of RAM");
++        exit(1);
++    }
++
++    h616 = AW_H616(object_new(TYPE_AW_H616));
++    object_property_add_child(OBJECT(machine), "soc", OBJECT(h616));
++    object_unref(OBJECT(h616));
++    qdev_realize(DEVICE(h616), NULL, &error_abort);
++
++    di = drive_get(IF_SD, 0, 0);
++    blk = di ? blk_by_legacy_dinfo(di) : NULL;
++    bus = qdev_get_child_bus(DEVICE(h616), "sd-bus");
++    carddev = qdev_new(TYPE_SD_CARD);
++    qdev_prop_set_drive_err(carddev, "drive", blk, &error_fatal);
++    qdev_realize_and_unref(carddev, bus, &error_fatal);
++
++    /*
++     * DRAM. Real hardware needs the DRAM controller trained by BOOT0
++     * before this is usable; the controller itself is not modelled.
++     */
++    memory_region_add_subregion(get_system_memory(),
++                                h616->memmap[AW_H616_DEV_SDRAM], machine->ram);
++
++    if (!blk || !blk_is_available(blk)) {
++        error_report("orangepi-zero2: no SD card; the Boot ROM has nothing "
++                     "to load (add -drive if=sd,format=raw,file=...)");
++        exit(1);
++    }
++    if (!allwinner_h616_bootrom_setup(h616, blk, &err)) {
++        error_report_err(err);
++        exit(1);
++    }
++}
++
++static void orangepi_zero2_machine_init(MachineClass *mc)
++{
++    static const char * const valid_cpu_types[] = {
++        ARM_CPU_TYPE_NAME("cortex-a53"),
++        NULL
++    };
++
++    mc->desc = "Orange Pi Zero 2 (Allwinner H616, Cortex-A53), minimal";
++    mc->init = orangepi_zero2_init;
++    mc->block_default_type = IF_SD;
++    mc->units_per_default_bus = 1;
++    mc->min_cpus = AW_H616_NUM_CPUS;
++    mc->max_cpus = AW_H616_NUM_CPUS;
++    mc->default_cpus = AW_H616_NUM_CPUS;
++    mc->default_cpu_type = ARM_CPU_TYPE_NAME("cortex-a53");
++    mc->valid_cpu_types = valid_cpu_types;
++    mc->default_ram_size = 1 * GiB;
++    mc->default_ram_id = "orangepi-zero2.ram";
++    mc->auto_create_sdcard = true;
++}
++
++DEFINE_MACHINE_AARCH64("orangepi-zero2", orangepi_zero2_machine_init)
+diff --git a/hw/sd/Kconfig b/hw/sd/Kconfig
+index 633b9af..d479080 100644
+--- a/hw/sd/Kconfig
++++ b/hw/sd/Kconfig
+@@ -23,3 +23,7 @@ config SDHCI_PCI
+ config CADENCE_SDHCI
+     bool
+     select SDHCI
++
++config ALLWINNER_SDHOST
++    bool
++    select SD
+diff --git a/hw/sd/meson.build b/hw/sd/meson.build
+index b43d45b..7c644ca 100644
+--- a/hw/sd/meson.build
++++ b/hw/sd/meson.build
+@@ -7,6 +7,6 @@ system_ss.add(when: 'CONFIG_SSI_SD', if_true: files('ssi-sd.c'))
+ system_ss.add(when: 'CONFIG_OMAP', if_true: files('omap_mmc.c'))
+ system_ss.add(when: 'CONFIG_RASPI', if_true: files('bcm2835_sdhost.c'))
+ system_ss.add(when: 'CONFIG_ASPEED_SOC', if_true: files('aspeed_sdhci.c'))
+-system_ss.add(when: 'CONFIG_ALLWINNER_H3', if_true: files('allwinner-sdhost.c'))
++system_ss.add(when: 'CONFIG_ALLWINNER_SDHOST', if_true: files('allwinner-sdhost.c'))
+ system_ss.add(when: 'CONFIG_NPCM7XX', if_true: files('npcm7xx_sdhci.c'))
+ system_ss.add(when: 'CONFIG_CADENCE_SDHCI', if_true: files('cadence_sdhci.c'))
+diff --git a/include/hw/arm/allwinner-h616.h b/include/hw/arm/allwinner-h616.h
+new file mode 100644
+index 0000000..dc4f503
+--- /dev/null
++++ b/include/hw/arm/allwinner-h616.h
+@@ -0,0 +1,78 @@
++/*
++ * Allwinner H616 System on Chip emulation (minimal model)
++ *
++ * Written for the Intent to Silicon project (v0.3). Only the parts needed
++ * to boot a small protected kernel from an SD card are modelled; every
++ * other documented region of the memory map is registered as an
++ * unimplemented device so that guest accesses are logged, not silently
++ * treated as RAM.
++ *
++ * Sources: Allwinner H616 User Manual v1.0 (memory map, section 3.1;
++ * interrupt sources, section 3.8; Timer/Watchdog, section 3.6) and the
++ * sun50i-h616.dtsi device tree (GIC-400 register frames).
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#ifndef HW_ARM_ALLWINNER_H616_H
++#define HW_ARM_ALLWINNER_H616_H
++
++#include "qom/object.h"
++#include "hw/intc/arm_gic.h"
++#include "hw/sd/allwinner-sdhost.h"
++#include "hw/watchdog/allwinner-wdt.h"
++#include "target/arm/cpu.h"
++#include "system/block-backend.h"
++
++enum {
++    AW_H616_DEV_SRAM_A1,
++    AW_H616_DEV_SRAM_C,
++    AW_H616_DEV_GIC_DIST,
++    AW_H616_DEV_GIC_CPU,
++    AW_H616_DEV_GIC_HYP,
++    AW_H616_DEV_GIC_VCPU,
++    AW_H616_DEV_WDT,
++    AW_H616_DEV_SMHC0,
++    AW_H616_DEV_UART0,
++    AW_H616_DEV_UART1,
++    AW_H616_DEV_UART2,
++    AW_H616_DEV_UART3,
++    AW_H616_DEV_UART4,
++    AW_H616_DEV_UART5,
++    AW_H616_DEV_SDRAM,
++};
++
++#define AW_H616_NUM_CPUS      (4)
++#define AW_H616_NUM_UARTS     (6)
++/* Interrupt numbers 0..191 in the manual's table: 32 private + 160 shared */
++#define AW_H616_GIC_NUM_SPI   (160)
++
++#define AW_H616_SRAM_A1_SIZE  (32 * KiB)
++#define AW_H616_SRAM_C_SIZE   (192 * KiB)
++/* BOOT0 is copied to SRAM A1 + C; U-Boot's H616 SPL limit is 48 KiB. */
++#define AW_H616_BOOT0_MAX     (48 * KiB)
++
++#define TYPE_AW_H616 "allwinner-h616"
++OBJECT_DECLARE_SIMPLE_TYPE(AwH616State, AW_H616)
++
++struct AwH616State {
++    DeviceState parent_obj;
++
++    ARMCPU cpus[AW_H616_NUM_CPUS];
++    const hwaddr *memmap;
++    GICState gic;
++    AwSdHostState mmc0;
++    AwWdtState wdt;
++    MemoryRegion sram_a1;
++    MemoryRegion sram_c;
++};
++
++/*
++ * Emulate the Boot ROM's SD card boot: read the eGON.BT0 header at
++ * 8 KiB into the card, check it and copy BOOT0 into SRAM at 0x20000.
++ * Returns false (after reporting why) if the card holds no valid BOOT0.
++ */
++bool allwinner_h616_bootrom_setup(AwH616State *s, BlockBackend *blk,
++                                  Error **errp);
++
++#endif /* HW_ARM_ALLWINNER_H616_H */
+-- 
+2.43.0
+
