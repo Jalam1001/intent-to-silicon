@@ -8,4 +8,5 @@
 [PASS] EL0 can reach only the user region 0x200000-0x3FFFFF 18 EL0 pages, 0 outside
 [PASS] EL1 executes only kernel code pages 2 executable pages
 [PASS] peripherals are device memory, kernel-only, never executable 
-10 of 10 resource checks passed
+[PASS] instruction counts are repeatable 144881 and 144881
+11 of 11 resource checks passed

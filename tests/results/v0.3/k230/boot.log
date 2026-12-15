@@ -3,7 +3,7 @@
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 3,535 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 4,036 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 ╭──────────────────────────────────────╮
 │ INTENT TO SILICON   RISC-V K230 v0.3 │

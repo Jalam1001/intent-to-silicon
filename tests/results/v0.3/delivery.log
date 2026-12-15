@@ -98,7 +98,7 @@ System halted.
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 Update available: v0.2 -> v0.3-corrupt.
-run.sh: /tmp/tmp.wcd2DnXsEr/home/staging/v0.3-corrupt.dWReOt: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 02571c78be35b2dbee7879f643c00b661516b4dbf1e97caec6b29860d4b5bbbf)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/staging/v0.3-corrupt.zDo8xl: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 02571c78be35b2dbee7879f643c00b661516b4dbf1e97caec6b29860d4b5bbbf)
 run.sh: release v0.3-corrupt failed verification and was not installed
 Continuing with installed v0.2.
 Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
@@ -165,7 +165,7 @@ System halted.
 ===== bash run.sh  (exit 0)
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
-curl: (7) Failed to connect to 127.0.0.1 port 23607 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 31498 after 0 ms: Couldn't connect to server
 Offline or GitHub unreachable; using installed v0.2.
 Intent to Silicon v0.2, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
 Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU)
@@ -285,7 +285,7 @@ System halted.
 
 ===== bash run.sh --offline (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/home/releases/v0.2: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 4808572cc52431bac300b3bccd2d5a3c8fb2f7aafe5ca3ab073199bb47c35778)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/releases/v0.2: SHA-256 mismatch for system.img (expected 19c8f17fc061759bfff5379b0a21cecc1f67b306b9fd73393687ef67956d2abf, got 4808572cc52431bac300b3bccd2d5a3c8fb2f7aafe5ca3ab073199bb47c35778)
 run.sh: installed v0.2 failed its SHA-256 check. Try: bash run.sh --rollback
 
 ===== bash run.sh --rollback (exit 0)
@@ -349,7 +349,7 @@ System halted.
 
 ===== bash run.sh --offline (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/bin/broken-qemu is installed but does not start (exit status 1). It said:
+run.sh: /tmp/tmp.3Vw9bbBudy/bin/broken-qemu is installed but does not start (exit status 1). It said:
     CANNOT LINK EXECUTABLE "qemu-system-aarch64": library "libssl.so.4" not found
 run.sh: fix the QEMU installation, then run this again
 
@@ -420,7 +420,7 @@ System halted.
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 Up to date (v0.5).
-Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.wcd2DnXsEr/home/run.sh.previous).
+Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.3Vw9bbBudy/home/run.sh.previous).
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 Up to date (v0.5).
@@ -516,7 +516,7 @@ System halted.
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 Update available: v0.1 -> v0.6.
-run.sh: /tmp/tmp.wcd2DnXsEr/home/staging/v0.6.2i7v80: SHA-256 mismatch for run.sh (expected b202652b0700690e4ad7176a359da5fb11b42d43dba8bdcc0f8020b48dde5b19, got 98345b069758a9c8fddc8a1ee6de9f185a6633703a7d443d71fe8925347087ab)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/staging/v0.6.xHLeWO: SHA-256 mismatch for run.sh (expected b202652b0700690e4ad7176a359da5fb11b42d43dba8bdcc0f8020b48dde5b19, got 98345b069758a9c8fddc8a1ee6de9f185a6633703a7d443d71fe8925347087ab)
 run.sh: release v0.6 failed verification and was not installed
 Continuing with installed v0.1.
 Intent to Silicon v0.1, ARM64 Raspberry Pi 3  (13824 byte image, QEMU machine raspi3b)
@@ -614,7 +614,7 @@ System halted.
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 Update available: v0.7-old -> v0.8-rvcorrupt.
-run.sh: /tmp/tmp.wcd2DnXsEr/home/staging/v0.8-rvcorrupt.nftlvu: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got 3cb48d9396f53bd3dcd8454b979c5dba2635e7409864025aca7d8f0c1d1b323a)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/staging/v0.8-rvcorrupt.AqaA8z: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got 3cb48d9396f53bd3dcd8454b979c5dba2635e7409864025aca7d8f0c1d1b323a)
 run.sh: release v0.8-rvcorrupt failed verification and was not installed
 Continuing with installed v0.7-old.
 run.sh: v0.7-old has no RISC-V image (RISC-V arrived in v0.2). Use --target arm64, or update.
@@ -624,7 +624,7 @@ Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 First-time install of v0.2.
 Installed v0.2 (SHA-256 verified).
-Updated run.sh to the launcher from v0.2 (old one saved as /tmp/tmp.wcd2DnXsEr/home/run.sh.previous).
+Updated run.sh to the launcher from v0.2 (old one saved as /tmp/tmp.3Vw9bbBudy/home/run.sh.previous).
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 Up to date (v0.2).
@@ -636,7 +636,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 4,477 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 6,386 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -693,7 +693,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 4,848 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 5,144 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -777,7 +777,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 3,872 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 3,304 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -824,11 +824,11 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 
 ===== bash run.sh --offline --target riscv64 (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/bin/no-such-qemu not found. Install QEMU 11 or later with the k230 machine (for example: apt install qemu-system-misc, if it is version 11 or later)
+run.sh: /tmp/tmp.3Vw9bbBudy/bin/no-such-qemu not found. Install QEMU 11 or later with the k230 machine (for example: apt install qemu-system-misc, if it is version 11 or later)
 
 ===== bash run.sh --offline --target riscv64 (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/bin/old-riscv (QEMU emulator version 8.2.2) does not list the k230 machine.
+run.sh: /tmp/tmp.3Vw9bbBudy/bin/old-riscv (QEMU emulator version 8.2.2) does not list the k230 machine.
 run.sh: a QEMU with the k230 machine is needed (QEMU 11 or later for k230)
 
 ===== bash run.sh --target riscv64 (exit 1)
@@ -849,7 +849,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 3,044 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 5,355 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -896,7 +896,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 
 ===== bash run.sh --offline --target riscv64 (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/home/releases/v0.2: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got ac5d6f19a45268f7ab2d0549244ac58f24a78d5996abc3a1b68e6ed8a7b7ae5e)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/releases/v0.2: SHA-256 mismatch for system-riscv64.img (expected 21e23a8f536f7d0f0c1cdcc316658d1238660e189670db4c4ce53c24730d0cd4, got ac5d6f19a45268f7ab2d0549244ac58f24a78d5996abc3a1b68e6ed8a7b7ae5e)
 run.sh: installed v0.2 failed its SHA-256 check. Try: bash run.sh --rollback
 
 ===== interactive menu
@@ -918,7 +918,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 6,575 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 7,686 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -966,7 +966,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 First-time install of v0.11-h6corrupt.
-run.sh: /tmp/tmp.wcd2DnXsEr/home/staging/v0.11-h6corrupt.eMqvOP: SHA-256 mismatch for sdcard-h616.img (expected 752354edec4fcdd08fefcccd769fd0c7e1b2815db69594cb56910f1b45f96012, got ad9309dc7acf5a02ba9725c09ab36a6932791bc329b1ee15c18289d6b8767e30)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/staging/v0.11-h6corrupt.m0KVmV: SHA-256 mismatch for sdcard-h616.img (expected 752354edec4fcdd08fefcccd769fd0c7e1b2815db69594cb56910f1b45f96012, got ad9309dc7acf5a02ba9725c09ab36a6932791bc329b1ee15c18289d6b8767e30)
 run.sh: release v0.11-h6corrupt failed verification and was not installed
 run.sh: installation failed; nothing was installed
 
@@ -1156,7 +1156,7 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 7,575 B R-X, data 3,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 8,436 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 4,149 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'calculator' in U-mode
 [0m[2J[H[H[36m╭──────────────────────────────────────╮[0m[K
 [36m│[0m [1;37mINTENT TO SILICON   RISC-V K230 v0.2[0m [36m│[0m[K
@@ -1203,12 +1203,12 @@ Quit the calculator with: exit   (or press Ctrl-A then X to stop QEMU). Help: ?
 
 ===== bash run.sh --offline --target h616 (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/bin/stock-qemu (QEMU emulator version 11.1.4) does not list the orangepi-zero2 machine.
+run.sh: /tmp/tmp.3Vw9bbBudy/bin/stock-qemu (QEMU emulator version 11.1.4) does not list the orangepi-zero2 machine.
 run.sh: this QEMU has no orangepi-zero2 machine; it comes from this project's patch (docs/h616.md)
 
 ===== bash run.sh --offline --target h616 (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
-run.sh: /tmp/tmp.wcd2DnXsEr/home/releases/v0.2: SHA-256 mismatch for sdcard-h616.img (expected 752354edec4fcdd08fefcccd769fd0c7e1b2815db69594cb56910f1b45f96012, got ad9309dc7acf5a02ba9725c09ab36a6932791bc329b1ee15c18289d6b8767e30)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/releases/v0.2: SHA-256 mismatch for sdcard-h616.img (expected 752354edec4fcdd08fefcccd769fd0c7e1b2815db69594cb56910f1b45f96012, got ad9309dc7acf5a02ba9725c09ab36a6932791bc329b1ee15c18289d6b8767e30)
 run.sh: installed v0.2 failed its SHA-256 check. Try: bash run.sh --rollback
 
 ===== bash run.sh --target h616 (exit 1)
@@ -1292,7 +1292,7 @@ Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 Update available: v0.9-qemu -> v0.10-qemubad.
 Downloading the Orange Pi Zero 2 QEMU for Termux (about 6 MB)...
-run.sh: /tmp/tmp.wcd2DnXsEr/home/staging/v0.10-qemubad.Alggls: SHA-256 mismatch for qemu-system-aarch64-i2s (expected c1689e31d4ef3cf6c29e93e3e9a9376d95ffa5bcc7da59cacfb586530a6f8ccb, got b7307d1c7e14b90717de3f492f540dae7cecda6c99b587ff86215a1573d8d55f)
+run.sh: /tmp/tmp.3Vw9bbBudy/home/staging/v0.10-qemubad.s3LQe5: SHA-256 mismatch for qemu-system-aarch64-i2s (expected c1689e31d4ef3cf6c29e93e3e9a9376d95ffa5bcc7da59cacfb586530a6f8ccb, got b7307d1c7e14b90717de3f492f540dae7cecda6c99b587ff86215a1573d8d55f)
 run.sh: release v0.10-qemubad failed verification and was not installed
 Continuing with installed v0.9-qemu.
 Intent to Silicon v0.9-qemu, Orange Pi Zero 2 (Allwinner H616)  (65536 byte SD card image, QEMU machine orangepi-zero2)
@@ -1357,7 +1357,7 @@ Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 First-time install of v0.5.
 Installed v0.5 (SHA-256 verified).
-Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.wcd2DnXsEr/oldhome3/run.sh.previous).
+Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.3Vw9bbBudy/oldhome3/run.sh.previous).
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 Installed v0.5 is incomplete or damaged; installing it again.
@@ -1394,7 +1394,7 @@ Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
 First-time install of v0.5.
 Installed v0.5 (SHA-256 verified).
-Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.wcd2DnXsEr/oldhome2/run.sh.previous).
+Updated run.sh to the launcher from v0.5 (old one saved as /tmp/tmp.3Vw9bbBudy/oldhome2/run.sh.previous).
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub (launcher v0.5) for the latest release of test/intent-to-silicon...
 Installed v0.5 is incomplete or damaged; installing it again.
@@ -1429,5 +1429,5 @@ System halted.
 ===== bash run.sh  (exit 1)
 Environment: Linux x86_64 (not Termux; continuing)
 Checking GitHub for the latest release of test/intent-to-silicon...
-curl: (7) Failed to connect to 127.0.0.1 port 23607 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 31498 after 0 ms: Couldn't connect to server
 run.sh: cannot reach GitHub and nothing is installed yet. Connect to the internet and run again.

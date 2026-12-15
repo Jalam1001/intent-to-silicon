@@ -110,5 +110,5 @@
 [PASS] resources   BOOT0 is 18,432 bytes (H616 boot ROM limit 48 KiB)
 [PASS] resources   size parts add up: boot 895 + kernel 8100 + calculator 8303 + padding 1134
 [PASS] resources   everything runs in on-chip SRAM: 92,160 bytes in use, DRAM untouched
-[PASS] resources   QEMU host peak memory measured: 37.5 MiB
+[PASS] resources   QEMU host peak memory measured: 37.6 MiB
 113 of 113 checks passed

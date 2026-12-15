@@ -1,6 +1,6 @@
 # Test report: Intent to Silicon v0.3, RISC-V K230
 
-Run on 2026-12-15 04:54 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-gaeb810f) (machine k230). Every result comes from running the images in QEMU; nothing is simulated or copied. A physical K230 board has not been tested.
+Run on 2026-12-15 05:02 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-gaeb810f) (machine k230). Every result comes from running the images in QEMU; nothing is simulated or copied. A physical K230 board has not been tested.
 
 **Result: PASS**, 121 of 121 checks passed.
 
@@ -17,13 +17,13 @@ Run on 2026-12-15 04:54 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with 
 - app data: 3,064 bytes
 - app pages: 28,672 bytes
 - guest ram used: 90,112 bytes
-- qemu host peak rss: 36,753,408 bytes
+- qemu host peak rss: 37,093,376 bytes
 
 ## Performance (emulated, not physical hardware)
 
-- Boot stage entry to calculator start, measured by the kernel with the time CSR: median 3,499 us over 10 runs.
-- QEMU start to calculator screen (wall clock, includes starting QEMU): median 0.228 s, min 0.224 s, max 0.231 s.
-- Calculation round trip (Enter sent to the redrawn screen complete, about 2 KB of screen output): median 2.6 ms, max 5.5 ms over 200 calculations.
+- Boot stage entry to calculator start, measured by the kernel with the time CSR: median 3,621 us over 10 runs.
+- QEMU start to calculator screen (wall clock, includes starting QEMU): median 0.226 s, min 0.225 s, max 0.233 s.
+- Calculation round trip (Enter sent to the redrawn screen complete, about 2 KB of screen output): median 3.0 ms, max 6.0 ms over 200 calculations.
 
 ## Boot (11/11 passed)
 
@@ -165,5 +165,5 @@ Run on 2026-12-15 04:54 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with 
 
 - PASS system-riscv64.img is 15,904 bytes (under 64 KiB)
 - PASS guest RAM in use: 90,112 bytes (image, kernel .bss, app pages)
-- PASS QEMU host peak memory measured: 35.1 MiB
+- PASS QEMU host peak memory measured: 35.4 MiB
 

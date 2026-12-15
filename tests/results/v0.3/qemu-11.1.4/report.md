@@ -1,6 +1,6 @@
 # Test report: Intent to Silicon v0.3
 
-Run on 2026-12-15 04:51 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-g12305bf-dirty) (machine raspi3b). All results below come from running the images in QEMU; nothing is simulated or copied.
+Run on 2026-12-15 04:59 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-g12305bf-dirty) (machine raspi3b). All results below come from running the images in QEMU; nothing is simulated or copied.
 
 **Result: PASS**, 148 of 148 checks passed.
 
@@ -19,8 +19,8 @@ Runtime memory used: 126976 bytes (124 KiB): kernel image pages 16384, kernel va
 
 ## Performance (emulated, not physical hardware)
 
-- Boot to calculator prompt: median 0.035 s, min 0.030 s, max 0.037 s over 10 runs. This includes starting QEMU itself.
-- Calculator: 200 calculations in 0.18 s, 0.91 ms per calculation round trip (type the line, compute, print the result, show the prompt).
+- Boot to calculator prompt: median 0.023 s, min 0.022 s, max 0.024 s over 10 runs. This includes starting QEMU itself.
+- Calculator: 200 calculations in 0.17 s, 0.83 ms per calculation round trip (type the line, compute, print the result, show the prompt).
 - These are QEMU (TCG) timings on the machine named above. A real Raspberry Pi 3 has not been measured.
 
 ## Boot (17/17 passed)

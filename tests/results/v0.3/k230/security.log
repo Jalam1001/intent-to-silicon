@@ -3,7 +3,7 @@
 [kernel] Sv39 paging on, satp 0x8000000000000013
 [kernel] PMP: boot stage unreadable from S-mode: OK
 [kernel] app in U-mode: code 4,084 B R-X, data 2,064 B RW-, stack 16 KiB RW-, guard page
-[kernel] boot took 2,623 us from boot stage entry to U-mode start (time CSR)
+[kernel] boot took 2,894 us from boot stage entry to U-mode start (time CSR)
 [kernel] starting 'sectest' in U-mode
 [sectest] security test application started in U-mode
 [sectest] attempt 1: read kernel code

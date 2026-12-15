@@ -1,7 +1,7 @@
 # Test results, v0.3
 
-Run by `tests/run_all.sh` on 2026-12-15 04:51 UTC, 329 s,
-source commit b5265e6 with uncommitted changes,
+Run by `tests/run_all.sh` on 2026-12-15 04:59 UTC, 326 s,
+source commit 1717d31,
 host Linux x86_64, Intel(R) Xeon(R) Processor @ 2.30GHz.
 
 | Suite | Result | Logs |
@@ -12,7 +12,7 @@ host Linux x86_64, Intel(R) Xeon(R) Processor @ 2.30GHz.
 | security tests catch weakened kernels | PASS (5 of 5 weakened kernels were caught) | mutation.txt |
 | delivery (run.sh) | PASS (74 of 74 delivery checks passed) | delivery.txt, delivery.log |
 | isolation evidence (QEMU 11.1.4) | PASS (53 of 53 isolation evidence checks passed) | isolation/, docs/security-report.md |
-| resource verification (QEMU 11.1.4) | PASS (10 of 10 resource checks passed) | resources/, docs/resource-report.md |
+| resource verification (QEMU 11.1.4) | PASS (11 of 11 resource checks passed) | resources/, docs/resource-report.md |
 | RISC-V K230 suites (QEMU 11.1.4) | PASS (121 of 121 checks passed) | k230/report.md |
 | RISC-V K230: weakened kernels caught | PASS (5 of 5 weakened kernels were caught) | k230-mutation.txt |
 | all RISC-V target code is assembly | PASS (11 of 11 K230 assembly checks passed) | k230-verify_assembly.log |

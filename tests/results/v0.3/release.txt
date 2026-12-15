@@ -58,7 +58,7 @@ h616_calculator_bytes=8303
 h616_padding_bytes=1134
 h616_runtime_sram_bytes=92160
 firmware_blobs=none
-source_commit=b5265e61bbdaf1f5ea25a54c2e2c884393fa2cf5 (uncommitted changes)
+source_commit=1717d3149a8d208a54db5ed0961234aad52dd7c3 (uncommitted changes)
 --- SD card package, built twice
 build 1: 003320a52564fc63cdc9ab86ed78670cdac92fd8b35767832961c7b76cf72bab
 build 2: 003320a52564fc63cdc9ab86ed78670cdac92fd8b35767832961c7b76cf72bab

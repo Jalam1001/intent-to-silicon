@@ -1,6 +1,6 @@
 # Test report: Intent to Silicon v0.3, Orange Pi Zero 2 (Allwinner H616)
 
-Run on 2026-12-15 04:56 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-g12305bf-dirty) (machine orangepi-zero2, added by this project). Every result comes from running the images in QEMU; nothing is simulated or copied. A physical Orange Pi Zero 2 has not been tested.
+Run on 2026-12-15 05:04 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with QEMU emulator version 11.1.4 (v11.1.4-1-g12305bf-dirty) (machine orangepi-zero2, added by this project). Every result comes from running the images in QEMU; nothing is simulated or copied. A physical Orange Pi Zero 2 has not been tested.
 
 **Result: PASS**, 113 of 113 checks passed.
 
@@ -17,12 +17,12 @@ Run on 2026-12-15 04:56 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with 
 - calculator data: 0 bytes
 - calculator bss pages: 4,096 bytes
 - guest ram used: 92,160 bytes
-- qemu host peak rss: 39,276,544 bytes
+- qemu host peak rss: 39,415,808 bytes
 
 ## Performance (emulated, not physical hardware)
 
-- QEMU start to calculator screen (wall clock, includes starting QEMU): median 0.236 s, min 0.233 s, max 0.239 s.
-- Calculation round trip (Enter sent to the redrawn screen complete, about 2 KB of screen output): median 2.8 ms, max 6.3 ms over 200 calculations.
+- QEMU start to calculator screen (wall clock, includes starting QEMU): median 0.237 s, min 0.232 s, max 0.242 s.
+- Calculation round trip (Enter sent to the redrawn screen complete, about 2 KB of screen output): median 2.9 ms, max 6.4 ms over 200 calculations.
 
 ## Boot (10/10 passed)
 
@@ -156,5 +156,5 @@ Run on 2026-12-15 04:56 UTC, Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39, with 
 - PASS BOOT0 is 18,432 bytes (H616 boot ROM limit 48 KiB)
 - PASS size parts add up: boot 895 + kernel 8100 + calculator 8303 + padding 1134
 - PASS everything runs in on-chip SRAM: 92,160 bytes in use, DRAM untouched
-- PASS QEMU host peak memory measured: 37.5 MiB
+- PASS QEMU host peak memory measured: 37.6 MiB
 

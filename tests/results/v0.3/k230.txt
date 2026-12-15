@@ -118,5 +118,5 @@
 [PASS] termination 'quit' ends the app; kernel checks itself and QEMU exits (status 0, 2.0 s)
 [PASS] resources   system-riscv64.img is 15,904 bytes (under 64 KiB)
 [PASS] resources   guest RAM in use: 90,112 bytes (image, kernel .bss, app pages)
-[PASS] resources   QEMU host peak memory measured: 35.1 MiB
+[PASS] resources   QEMU host peak memory measured: 35.4 MiB
 121 of 121 checks passed
