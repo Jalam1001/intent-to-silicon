@@ -69,6 +69,7 @@ any other use in the same window is counted too: treat these as upper bounds.
 | 2026-12-15 01:59 (v0.2 ready to publish) | 41% | 94% |
 | 2026-12-15 03:58 (v0.3 PRD received) | 41% | - |
 | 2026-12-15 04:46 (v0.3 tests passing) | 41% | 39% |
+| 2026-12-15 13:30 (v0.3 released and verified) | 41% | 0% |
 
 From the final-release PRD to v0.1 ready, the weekly reading rose from 23% to 31%; the
 whole project so far, from the 14% baseline, used about 17 points of a week's limit
