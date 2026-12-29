@@ -1,0 +1,45 @@
+name: site-check
+# Build the website from a branch, serve it locally and check it before it goes live:
+# scripts/verify_site.sh (content and links) and scripts/render_site.mjs (Chromium at
+# Android phone, tablet and desktop sizes; emulated viewports, not real devices).
+# Screenshots are kept as the workflow's "site-render" artifact.
+# Run by hand with a URL to check the live site instead.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [site/**, scripts/verify_site.sh, scripts/render_site.mjs, .github/workflows/site-check.yml]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL of a deployed site to check (empty = build this branch and check it locally)
+        required: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and serve the site
+        if: inputs.url == ''
+        run: |
+          site/build.sh _site
+          (cd _site && python3 -I -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+      - name: Content and links
+        run: |
+          if [ -n "${{ inputs.url }}" ]; then scripts/verify_site.sh "${{ inputs.url }}"
+          else scripts/verify_site.sh http://127.0.0.1:8765/ "$(git rev-parse --short HEAD)"; fi
+      - name: Install Chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Render on phone, tablet and desktop sizes
+        run: |
+          cp scripts/render_site.mjs /tmp/pw/
+          node /tmp/pw/render_site.mjs "${{ inputs.url || 'http://127.0.0.1:8765/' }}" render
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-render
+          path: render/

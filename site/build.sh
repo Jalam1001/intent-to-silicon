@@ -4,20 +4,29 @@
 #   site/build.sh [OUT_DIR]      default: _site
 #
 # The website is the public research presentation; README.md stays the technical
-# documentation on GitHub and is not used here.
+# documentation on GitHub and is not used here, so a change to README.md never touches
+# the website.
 #
 # Sources (site/materials/, kept exactly as supplied by the author):
-#   intent-to-silicon-poster.png               the research poster
-#   intent-to-silicon-executive-summary.html   the executive summary
-#   intent-to-silicon.html                     the complete research narrative
+#   intent-to-silicon-landing.html              the front page (since 2026-12-29)
+#   intent-to-silicon-poster.png                the project poster (since 2026-12-29);
+#                                               README.md shows the same file
+#   intent-to-silicon-revised-opening.md        the opening narrative of README.md (record)
+#   intent-to-silicon-executive-summary.html    the executive summary of 2026-12-15
+#   intent-to-silicon-poster-2026-12-15.png     the research poster of 2026-12-15
+#   intent-to-silicon.html                      the complete research narrative
 #
 # Output:
-#   index.html                    title, subtitle, poster, executive summary, a link to
-#                                 the narrative and a link to the GitHub repository
+#   index.html          the supplied landing page. The build adds only: a build stamp
+#                       and preview tags in <head>, two navigation links (research
+#                       narrative, executive summary) and the poster after the author
+#                       line. Everything else is byte for byte the supplied file;
+#                       scripts/verify_site.sh checks this by taking the additions out.
+#   research.html       executive summary and poster of 2026-12-15, link to the narrative
 #   intent-to-silicon.html        the complete research narrative, with a link back
 #   intent-to-silicon-poster.png  the poster at full size (byte for byte the original)
-#   assets/poster-web.*           smaller copies of the poster for display on the page
-#   style.css
+#   intent-to-silicon-poster-2026-12-15.png, assets/poster-web.*  the earlier poster
+#   style.css           stylesheet of research.html and intent-to-silicon.html
 #
 # The text of the executive summary (inside its <article>) and of the narrative
 # (inside its <body>) is copied byte for byte; only the page around it and the
@@ -51,12 +60,20 @@ def page(template, **parts):
         html = html.replace("{{" + key + "}}", value)
     return html
 
-(out / "index.html").write_text(page("index.template.html", SUMMARY=summary, COMMIT=commit, VERSION=version), "utf-8")
+(out / "research.html").write_text(page("research.template.html", SUMMARY=summary, COMMIT=commit, VERSION=version), "utf-8")
+
+# Front page: the supplied landing page plus the additions listed in site/additions.py.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(site))
+import additions
+landing = (mat / "intent-to-silicon-landing.html").read_text("utf-8")
+(out / "index.html").write_text(additions.apply(landing, commit, version), "utf-8")
 (out / "intent-to-silicon.html").write_text(page("narrative.template.html", NARRATIVE=narrative, COMMIT=commit, VERSION=version), "utf-8")
 PY
 
 cp "$ROOT/site/materials/intent-to-silicon-poster.png" "$OUT/intent-to-silicon-poster.png"
+cp "$ROOT/site/materials/intent-to-silicon-poster-2026-12-15.png" "$OUT/intent-to-silicon-poster-2026-12-15.png"
 cp "$ROOT/site/assets/poster-web.webp" "$ROOT/site/assets/poster-web.jpg" "$OUT/assets/"
 cp "$ROOT/site/style.css" "$OUT/style.css"
 touch "$OUT/.nojekyll"
-echo "built $OUT (index.html $(wc -c < "$OUT/index.html" | tr -d ' ') bytes, intent-to-silicon.html $(wc -c < "$OUT/intent-to-silicon.html" | tr -d ' ') bytes) at $commit"
+echo "built $OUT (index.html $(wc -c < "$OUT/index.html" | tr -d ' ') bytes, research.html $(wc -c < "$OUT/research.html" | tr -d ' ') bytes, intent-to-silicon.html $(wc -c < "$OUT/intent-to-silicon.html" | tr -d ' ') bytes) at $commit"

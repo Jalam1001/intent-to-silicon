@@ -1,12 +1,14 @@
 name: pages
-# Build the public research website from site/ (poster, executive summary and the
-# complete research narrative in site/materials) and publish it on GitHub Pages,
-# then fetch the public pages and check them (scripts/verify_site.sh).
-# README.md is the technical documentation on GitHub and is not used for the website.
+# Build the public research website from site/ (the supplied landing page, poster,
+# executive summary and research narrative in site/materials) and publish it on GitHub
+# Pages, then fetch the public pages and check them (scripts/verify_site.sh and, at
+# phone, tablet and desktop sizes, scripts/render_site.mjs).
+# README.md is the technical documentation on GitHub and is not used for the website,
+# so README changes never deploy or overwrite the front page.
 on:
   push:
     branches: [main]
-    paths: [VERSION, site/**, scripts/verify_site.sh, .github/workflows/pages.yml]
+    paths: [VERSION, site/**, scripts/verify_site.sh, scripts/render_site.mjs, .github/workflows/pages.yml]
   workflow_run:
     workflows: [release]
     types: [completed]
@@ -50,3 +52,16 @@ jobs:
           ref: main
       - name: Check the public website
         run: scripts/verify_site.sh "https://jalam1001.github.io/intent-to-silicon/" "$(git rev-parse --short HEAD)"
+      - name: Install Chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Render the public website on phone, tablet and desktop sizes
+        run: |
+          cp scripts/render_site.mjs /tmp/pw/
+          node /tmp/pw/render_site.mjs "https://jalam1001.github.io/intent-to-silicon/" render
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-render
+          path: render/
