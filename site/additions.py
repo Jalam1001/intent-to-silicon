@@ -1,7 +1,7 @@
 """The additions the build makes to the supplied landing page (site/materials/
-intent-to-silicon-landing.html). Each addition is inserted right after an anchor
-string that must occur exactly once in the supplied file; nothing is removed or
-changed. scripts/verify_site.sh takes these additions out of the live page and
+intent-to-silicon-landing.html). Each addition is inserted right after (or, where
+marked, right before) an anchor string that must occur exactly once in the supplied
+file; nothing is removed or changed. scripts/verify_site.sh takes these additions out of the live page and
 checks that what is left is byte for byte the supplied file."""
 
 POSTER_ALT = ("Intent to Silicon poster. The workflow: describe the application, an AI agent "
@@ -30,7 +30,13 @@ def additions(commit, version):
               'alt="' + POSTER_ALT + '"></a>'
               '<figcaption style="font-size:.95rem;margin-top:.5rem">Project poster. '
               'Tap to open it at full size.</figcaption></figure>')
+    asm_repo = '<a href="https://github.com/Jalam1001/llm-asm-android">ASM Chat source</a>'
+    asm_repo_text = (' (<a href="https://github.com/Jalam1001/llm-asm-android">source code on '
+                     'GitHub</a>)')
     return [
+        # ASM Chat's GitHub repository, added 2026-12-29 at Javed's request.
+        ('<a href="https://jalam1001.github.io/llm-asm-android/">ASM Chat</a></nav>', asm_repo, "before:</nav>"),
+        (', an independently developed project by Javed Alam and GrokBot', asm_repo_text, "before"),
         ('<meta name="viewport" content="width=device-width, initial-scale=1">', head),
         ('<a href="https://github.com/Jalam1001/intent-to-silicon/releases">Releases</a>', nav),
         ('<p><strong>An open engineering research project by Javed Alam, implemented with '
@@ -38,18 +44,33 @@ def additions(commit, version):
     ]
 
 
+def _parts(entry):
+    """(anchor, text without the addition, text with it)."""
+    anchor, extra, *where = entry
+    where = where[0] if where else "after"
+    if where == "after":
+        return anchor, anchor, anchor + extra
+    if where == "before":
+        return anchor, anchor, extra + anchor
+    tail = where.split(":", 1)[1]          # "before:X": insert just before X inside anchor
+    head = anchor[: -len(tail)]
+    return anchor, anchor, head + extra + tail
+
+
 def apply(html, commit, version):
-    for anchor, extra in additions(commit, version):
+    for entry in additions(commit, version):
+        anchor, plain, added = _parts(entry)
         if html.count(anchor) != 1:
             raise SystemExit("build.sh: expected exactly one %r in the landing page" % anchor[:60])
-        html = html.replace(anchor, anchor + extra, 1)
+        html = html.replace(plain, added, 1)
     return html
 
 
 def remove(html, commit, version):
     """Take the additions out again (used by scripts/verify_site.sh)."""
-    for anchor, extra in additions(commit, version):
-        if html.count(anchor + extra) != 1:
+    for entry in additions(commit, version):
+        anchor, plain, added = _parts(entry)
+        if html.count(added) != 1:
             return None
-        html = html.replace(anchor + extra, anchor, 1)
+        html = html.replace(added, plain, 1)
     return html

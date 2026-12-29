@@ -70,7 +70,7 @@ A dedicated computing environment can be designed around a narrowly defined task
 
 ## Two Complementary Paths Toward Distributed Intelligence
 
-Intent to Silicon is complemented by [ASM Chat](https://jalam1001.github.io/llm-asm-android/), an independently developed project by Javed Alam and GrokBot using jpr5's open-source llm.asm inference engine.
+Intent to Silicon is complemented by [ASM Chat](https://jalam1001.github.io/llm-asm-android/) ([source code on GitHub](https://github.com/Jalam1001/llm-asm-android)), an independently developed project by Javed Alam and GrokBot using jpr5's open-source llm.asm inference engine.
 
 ASM Chat approaches computational minimalism from the application side. It executes a small language model locally on an Android phone using an assembly inference engine, avoiding several conventional machine-learning runtime dependencies. Its native implementation still depends on Android and the underlying operating system; its browser implementation uses llama.cpp compiled to WebAssembly.
 

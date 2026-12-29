@@ -18,8 +18,8 @@
 #
 # Output:
 #   index.html          the supplied landing page. The build adds only: a build stamp
-#                       and preview tags in <head>, two navigation links (research
-#                       narrative, executive summary) and the poster after the author
+#                       and preview tags in <head>, navigation links (research
+#                       narrative, executive summary, ASM Chat source) and the poster after the author
 #                       line. Everything else is byte for byte the supplied file;
 #                       scripts/verify_site.sh checks this by taking the additions out.
 #   research.html       executive summary and poster of 2026-12-15, link to the narrative
