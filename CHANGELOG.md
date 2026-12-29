@@ -37,6 +37,10 @@ handled like a crash. The calculators are unchanged. Details: `docs/releases/v0.
   exception log; every v0.3 check kept.
 - The release workflow fills the release title and notes from `docs/releases/<tag>.md`
   when the release is published with an empty description.
+- The Termux QEMU file is reused from the v0.3 release (`qemu/termux/prebuilt-release`;
+  checked against v0.3's SHA256SUMS, and only while `qemu/patches` is unchanged),
+  because rebuilding it at the pinned Termux commit now fails on a changed upstream
+  download (libslirp). It is still run in a Termux container with the new images.
 
 ## v0.3 (2026-12-15)
 
