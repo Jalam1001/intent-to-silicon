@@ -40,7 +40,7 @@ def layer(objs):
 
 rep = {}
 rep["firmware"] = layer(["k_boot.o"])
-rep["kernel"] = layer(["k_uart.o", "k_mmu.o", "k_exceptions.o", "k_kmain.o"])
+rep["kernel"] = layer(["k_uart.o", "k_mmu.o", "k_exceptions.o", "k_timer.o", "k_kmain.o"])
 rep["calculator"] = layer(["calculator_calc.o", "calculator_ulib.o"])
 rep["sectest"] = layer(["sectest_sectest.o", "sectest_ulib.o"])
 for name in ("system.img", "sectest.img", "calculator.bin", "sectest.bin"):

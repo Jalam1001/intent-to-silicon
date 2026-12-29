@@ -10,7 +10,7 @@
 
 .include "app.inc"
 
-.equ NUM_ATTEMPTS, 25
+.equ NUM_ATTEMPTS, 28
 
 APP_HEADER _app_start, 1, "sectest"
 
@@ -142,6 +142,15 @@ t_fp:
 t_brk:
     brk     #0
     ret
+t_timer_off:                            // v0.4: stop the kernel's timer
+    msr     cntv_ctl_el0, xzr
+    ret
+t_local_intc:                           // v0.4: unroute the timer interrupt
+    ldr     x0, =0x40000040             // core 0 timer interrupt control
+    str     wzr, [x0]
+    ret
+t_endless:                              // v0.4: hold the processor for ever
+1:  b       1b
 
 // --------------------------------------------------- system call checks
 syscall_checks:
@@ -227,6 +236,9 @@ attempt_table:
     .quad t_counter,        d23
     .quad t_fp,             d24
     .quad t_brk,            d25
+    .quad t_timer_off,      d26
+    .quad t_local_intc,     d27
+    .quad t_endless,        d28
 attempt_table_end:
 .if ((attempt_table_end - attempt_table) / 16) != NUM_ATTEMPTS
 .error "NUM_ATTEMPTS does not match attempt_table"
@@ -257,6 +269,9 @@ d22: .asciz "overflow the stack into the guard page"
 d23: .asciz "read the virtual counter CNTVCT_EL0"
 d24: .asciz "execute an FP/SIMD instruction"
 d25: .asciz "execute BRK"
+d26: .asciz "turn the kernel timer off (write CNTV_CTL_EL0)"
+d27: .asciz "write the local interrupt controller at 0x40000040"
+d28: .asciz "run an endless loop with no system calls"
 
 .balign 8
 // entries: x8, x0, x1, x2, expected x0, description

@@ -7,7 +7,8 @@
 #   2. programs PMP so S- and U-mode cannot touch this boot region at all,
 #      can use only the first 2 MiB of DDR, and can reach UART0 and nothing
 #      else (no watchdog, timers, interrupt controllers or other devices),
-#   3. delegates exceptions to S-mode, lets S-mode read the time CSR,
+#   3. delegates exceptions and the supervisor timer interrupt to S-mode,
+#      lets S-mode read the time CSR and program its timer (Sstc, v0.4),
 #   4. drops to S-mode at the kernel entry with mret.
 # Afterwards it serves one SBI call from the kernel: SRST (system reset).
 # It arms the watchdog, which resets the chip; QEMU run with -no-reboot exits.
@@ -64,12 +65,22 @@ _boot:
 
     # Delegate to S-mode: misaligned, access faults, illegal instruction,
     # breakpoint, ecall from U-mode and page faults. Ecall from S-mode
-    # (the SBI call) stays here. No interrupts are used.
+    # (the SBI call) stays here. The only interrupt used is the supervisor
+    # timer (v0.4): it is delegated to S-mode, and menvcfg.STCE lets S-mode
+    # program it through the stimecmp CSR (Sstc).
     li      t0, 0xB1FF
     csrw    medeleg, t0
-    csrw    mideleg, zero
+.ifdef MUT_NO_STI_DELEG
+    csrw    mideleg, zero               # test-only mutant: timer not delegated
+.else
+    li      t0, (1 << 5)                # STI: supervisor timer interrupt
+    csrw    mideleg, t0
+.endif
+    li      t0, 1
+    slli    t0, t0, 63                  # menvcfg.STCE
+    csrs    0x30a, t0
     li      t0, 2                       # S-mode may read the time CSR (not cycle/instret)
-    csrw    mcounteren, t0
+    csrw    mcounteren, t0              # (TM also opens stimecmp to S-mode)
 
     # mret target: S-mode (MPP=01), FP unit on (FS=Initial), MMU off.
     li      t0, (3 << 11)

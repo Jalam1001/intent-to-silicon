@@ -18,6 +18,8 @@ MUTANTS=(
   "peripherals open to EL0|kernel/mmu.s|s/^\.equ DEVICE,  D_BLOCK | D_DEVICE | D_AF | D_AP_KRW/.equ DEVICE,  D_BLOCK | D_DEVICE | D_AF | D_AP_URW/"
   "write() skips the buffer check|kernel/exceptions.s|0,/bl      user_range_ok/s//mov     x0, #1/"
   "FP/SIMD not trapped|kernel/kmain.s|s/msr     cpacr_el1, xzr/msr     cpacr_el1, x9/"
+  "timer interrupt not routed (v0.4)|kernel/timer.s|s/^    str     w2, \\[x1, #LOCAL_TIMER_CNTL0\\]/    nop/"
+  "virtual timer open to EL0, CNTKCTL_EL1.EL0VTEN (v0.4)|kernel/kmain.s|s/msr     cntkctl_el1, xzr  /mov     x9, #(1 << 8)\\n    msr     cntkctl_el1, x9/"
 )
 
 pass=0; fail=0

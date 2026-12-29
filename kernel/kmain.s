@@ -25,6 +25,7 @@ kernel_main:
     bl      kputs
 
     bl      app_validate
+    bl      timer_init                  // MMU still off: local interrupt controller
     bl      mmu_build_tables
     bl      mmu_enable
 
@@ -40,6 +41,7 @@ kernel_main:
     ldr     x0, =msg_mmu2
     bl      kputs
 
+    bl      timer_report
     bl      integrity_baseline
 
     ldr     x0, =run_count
@@ -79,6 +81,9 @@ run_loop:
 enter_user:
     ldr     x1, =__kstack_top           // fresh kernel stack per entry
     mov     sp, x1
+    mov     x19, x0
+    bl      timer_start                 // full time budget, first tick in 10 ms
+    mov     x0, x19
     ldr     x1, =USER_STACK_TOP
     msr     sp_el0, x1
     ldr     x1, =app_entry

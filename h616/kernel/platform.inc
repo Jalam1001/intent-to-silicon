@@ -83,3 +83,27 @@
 .equ FRAME_SP_EL0,     248
 .equ FRAME_ELR,        256
 .equ FRAME_SPSR,       264
+
+// ---- Timer (v0.4) ----
+// The EL1 virtual timer's interrupt is private peripheral interrupt 11
+// (GIC interrupt ID 27) of the GIC-400 (sun50i-h616.dtsi "arm,armv8-timer",
+// ARM GIC-400 TRM, GICv2 architecture specification).
+.equ GICD_BASE,        0x03021000      // distributor
+.equ GICD_CTLR,        0x000
+.equ GICD_IGROUPR0,    0x080           // banked per core: SGIs and PPIs
+.equ GICD_ISENABLER0,  0x100
+.equ GICD_IPRIORITYR,  0x400
+.equ GICC_BASE,        0x03022000      // CPU interface
+.equ GICC_CTLR,        0x000
+.equ GICC_PMR,         0x004
+.equ GICC_IAR,         0x00C
+.equ GICC_EOIR,        0x010
+.equ GIC_SPURIOUS,     1023
+.equ TIMER_INTID,      27              // PPI 11: EL1 virtual timer
+.equ TICK_HZ,          100             // 10 ms tick
+.equ RUN_LIMIT_S,      5               // seconds at EL0 without a system call
+.equ RUN_LIMIT_TICKS,  (TICK_HZ * RUN_LIMIT_S)
+.equ TICK_STEPS,       (CNTFRQ_HZ / TICK_HZ)   // counter steps per tick
+.if RUN_LIMIT_S > 9
+.error "RUN_LIMIT_S is printed as one digit"
+.endif

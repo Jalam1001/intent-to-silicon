@@ -16,13 +16,13 @@ The objective is not to eliminate every abstraction or to replace all existing s
 
 ## Experimental Results
 
-The current documented release, v0.3 (December 15, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures.
+The current documented release, v0.4 (December 29, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures.
 
 | Target | Architecture | Guest binary | Reported checks passed |
 |---|---|---:|---:|
-| Raspberry Pi 3 Model B | ARM64 | 13,824 bytes | 148 |
-| Kendryte K230 | RISC-V | 15,904 bytes | 121 |
-| Orange Pi Zero 2 (H616) | ARM64 | 18,432 bytes | 113 |
+| Raspberry Pi 3 Model B | ARM64 | 14,048 bytes | 159 |
+| Kendryte K230 | RISC-V | 16,352 bytes | 129 |
+| Orange Pi Zero 2 (H616) | ARM64 | 18,432 bytes | 122 |
 
 Each environment includes boot code, a small protected kernel and an application executing at reduced privilege. The Raspberry Pi implementation provides integer arithmetic; the other two provide floating-point calculators with interactive terminal interfaces.
 
@@ -120,14 +120,14 @@ offline, and keeps itself up to date. `bash run.sh --rollback` goes back one rel
 `bash run.sh --list` shows what is installed. Details:
 [docs/delivery.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/delivery.md).
 
-Direct downloads for v0.3:
-[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/run.sh),
-[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/sdcard-h616.img),
-[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/qemu-system-aarch64-i2s),
-[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/system-riscv64.img),
-[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/system.img),
-[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/SHA256SUMS),
-[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.3/manifest.txt).
+Direct downloads for v0.4:
+[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/run.sh),
+[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/sdcard-h616.img),
+[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/qemu-system-aarch64-i2s),
+[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/system-riscv64.img),
+[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/system.img),
+[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/SHA256SUMS),
+[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/manifest.txt).
 All releases: <https://github.com/Jalam1001/intent-to-silicon/releases>.
 
 ## Version 0.1: ARM64 proof of concept (Raspberry Pi 3 Model B)
@@ -157,7 +157,7 @@ Pi firmware is needed in QEMU.
   a board. See [hardware/README.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/hardware/README.md).
 
 In v0.2 and v0.3 the ARM64 code is unchanged apart from its version string, and it
-passes the same tests.
+passes the same tests. v0.4 adds the kernel timer (see Version 0.4 below).
 
 ## Version 0.2: RISC-V interactive calculator (Kendryte K230)
 
@@ -265,8 +265,8 @@ Measured with QEMU 11.1.4, the version Termux ships, on 2026-12-15. Full reports
 ### Known limitations
 
 - Emulation only. No K230 or Pi 3 board has been tested.
-- No timer interrupt: an application stuck in an endless loop is not stopped. The
-  calculator has no unbounded loops, but the kernel does not enforce this.
+- No timer interrupt in v0.2 and v0.3: an application stuck in an endless loop was not
+  stopped. v0.4 adds the timer (see Version 0.4 below).
 - Exiting takes about 2 seconds, because the system halts through the watchdog's shortest
   timeout (QEMU's k230 machine has no other power-off device).
 - One core is used; the K230's second core, vector unit and AI accelerator are not.
@@ -357,9 +357,62 @@ Measured with the patched QEMU 11.1.4 on 2026-12-15.
   but that path has never run.
 - The `qemu-system-aarch64-i2s` file is built for Termux on 64-bit ARM Android only.
   On a computer, build QEMU 11.1.4 with the patch (docs/h616.md).
-- No timer interrupt, as in v0.1 and v0.2: an endless loop in the application is not
-  stopped.
+- No timer interrupt in v0.3, as in v0.1 and v0.2: an endless loop in the application
+  was not stopped. v0.4 adds the timer.
 - One core is used.
+
+## Version 0.4: a kernel timer on all three targets
+
+Until v0.3 the kernel got control back only when the application made a system call or
+crashed, so an application stuck in an endless loop held the processor for ever. v0.4
+gives each kernel a hardware timer that interrupts the application 100 times a second.
+If the application runs for 5 seconds without a system call, the kernel stops it,
+reports it, checks that it is itself unchanged and carries on as after a crash. Waiting
+for a key press happens inside the kernel and every system call starts a fresh 5-second
+budget, so an idle calculator is never stopped. The calculators are unchanged.
+
+| Target | Timer | Interrupt path |
+|---|---|---|
+| Raspberry Pi 3 (ARM64) | EL1 virtual timer of the ARM generic timer | BCM2836-style local interrupt controller at 0x40000000, core 0 IRQ |
+| Kendryte K230 (RISC-V) | supervisor timer of the Sstc extension (`stimecmp`) | delegated by the M-mode boot stage to the S-mode kernel (only this interrupt) |
+| Orange Pi Zero 2 (ARM64) | EL1 virtual timer | GIC-400, interrupt 27; the EL3 boot stage makes it non-secure |
+
+The kernel always runs with interrupts masked, so a tick only ever interrupts the
+application, which cannot mask interrupts, touch the timer or reach the interrupt
+controller. Code: `kernel/timer.s`, `k230/kernel/timer.s`, `h616/kernel/timer.s`.
+
+### Size
+
+| Image | v0.3 | v0.4 | Change |
+|---|---:|---:|---|
+| `system.img` (Pi 3) | 13,824 | 14,048 | kernel 8,208 to 8,959 bytes; the timer code fills part of a gap before the exception vectors |
+| `system-riscv64.img` (K230) | 15,904 | 16,352 | boot stage 612 to 624, kernel 4,232 to 4,680 |
+| `boot0-h616.bin` (Orange Pi) | 18,432 | 18,432 | boot stage 799 to 839, kernel 8,100 to 8,762, padding 1,134 to 432 |
+| `sdcard-h616.img` (Orange Pi) | 65,536 | 65,536 | the SD card image around BOOT0 |
+
+Memory while running is unchanged: 126,976 bytes (Pi 3), 90,112 bytes (K230) and
+92,160 bytes of on-chip SRAM (Orange Pi).
+
+### Verified results (QEMU, not hardware)
+
+- Pi 3 159 of 159 checks (QEMU 11.1.4 and 8.2.2), K230 129 of 129, Orange Pi 122 of 122:
+  every v0.3 check kept, plus the timer checks.
+- On each target the security application ends with an endless loop; the kernel stopped
+  it after 5.0 seconds. QEMU's own exception log on the Pi 3 shows the 500 timer
+  interrupts of those 5 seconds, all taken from EL0 to the kernel's vectors.
+- New attempts to switch the timer off or reach the interrupt controller are blocked on
+  every target; an idle calculator left 7 seconds at its prompt keeps working.
+- Weakened kernels caught: Pi 3 7 of 7, K230 7 of 7, Orange Pi 8 of 8.
+- Launcher: 74 of 74 delivery checks.
+
+### Known limitations
+
+- Emulation only; the timer set-up has never run on a physical board.
+- The 5-second limit is a fixed kernel constant (`RUN_LIMIT_S`).
+- The timer only stops a runaway application; it does not share the processor between
+  applications.
+
+Details: [docs/releases/v0.4.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/releases/v0.4.md).
 
 ## Release history
 
@@ -370,6 +423,7 @@ Measured with the patched QEMU 11.1.4 on 2026-12-15.
 | 2026-12-15 | v0.1 | ARM64 13,824 bytes | verification, Pi 3 SD card package, launcher updates itself |
 | 2026-12-15 | v0.2 | ARM64 13,824 bytes, RISC-V 15,904 bytes | RISC-V K230 target, floating-point calculator with text interface, launcher for both targets, website |
 | 2026-12-15 | v0.3 | ARM64 13,824 bytes, RISC-V 15,904 bytes, H616 BOOT0 18,432 bytes | Orange Pi Zero 2 QEMU machine (new), H616 system and calculator, QEMU for Termux in the release, launcher for three targets |
+| 2026-12-29 | v0.4 | ARM64 14,048 bytes, RISC-V 16,352 bytes, H616 BOOT0 18,432 bytes | kernel timer on all three targets: an application that runs 5 s without a system call is stopped |
 
 Per-release details: [CHANGELOG.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/CHANGELOG.md)
 and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/docs/releases).

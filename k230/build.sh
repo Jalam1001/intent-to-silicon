@@ -51,7 +51,7 @@ build_app sectest    "$K/applications/sectest/sectest.s"
 
 # Boot stage (M-mode) and kernel (S-mode); kmain.s carries the app blob.
 KOBJS=()
-for src in "$K/firmware/boot.s" "$K/kernel/entry.s" "$K/kernel/uart.s" "$K/kernel/mmu.s"; do
+for src in "$K/firmware/boot.s" "$K/kernel/entry.s" "$K/kernel/uart.s" "$K/kernel/mmu.s" "$K/kernel/timer.s"; do
   o="$B/obj/k_$(basename "${src%.s}").o"
   "$AS" "${ASFLAGS[@]}" "${DEFS[@]}" -o "$o" "$src"
   KOBJS+=("$o")

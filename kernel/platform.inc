@@ -74,3 +74,16 @@
 .equ FRAME_SP_EL0,     248
 .equ FRAME_ELR,        256
 .equ FRAME_SPSR,       264
+
+// ---- Timer (v0.4) ----
+// The ARM generic timer's EL1 virtual timer (CNTV) ticks while the
+// application runs at EL0. On the BCM2837 its interrupt goes through the
+// BCM2836-style local interrupt controller at 0x40000000 (QEMU
+// hw/intc/bcm2836_control.c, BCM2836 "ARM Quad A7 core" document).
+.equ LOCAL_BASE,       0x40000000
+.equ LOCAL_TIMER_CNTL0, 0x40           // core 0 timer interrupt control
+.equ LOCAL_CNTV_IRQ,   (1 << 3)        // nCNTVIRQ -> IRQ on core 0
+.equ CNTFRQ_DEFAULT,   19200000        // BCM2837 crystal, if CNTFRQ_EL0 is 0
+.equ TICK_HZ,          100             // 10 ms tick
+.equ RUN_LIMIT_S,      5               // seconds at EL0 without a system call
+.equ RUN_LIMIT_TICKS,  (TICK_HZ * RUN_LIMIT_S)

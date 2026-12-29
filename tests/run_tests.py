@@ -85,6 +85,7 @@ BOOT_LINES = [
     ("secondary cores parked", "cores 1-3 parked"),
     ("kernel initialized", "Kernel initialized\n"),
     ("memory protection enabled", "Memory protection enabled\n"),
+    ("timer enabled (v0.4)", "Timer enabled\n  EL1 virtual timer, 100 ticks per second"),
     ("calculator started", "User application started\n"),
     ("calculator runs at EL0", "'calculator' at EL0 (unprivileged)"),
     ("calculator banner", "Assembly Calculator\n"),
@@ -278,6 +279,9 @@ def test_functional(args, R):
 
 # ---------------------------------------------------------------- security
 
+TIMER_STOP = "timer stop"   # expected outcome: the kernel's timer stops the app
+RUN_LIMIT_S = 5
+
 ATTEMPTS = [  # (number, description, expected exception class)
     (1, "read kernel code", "data abort"),
     (2, "write kernel data (canary)", "data abort"),
@@ -304,12 +308,27 @@ ATTEMPTS = [  # (number, description, expected exception class)
     (23, "read the virtual counter", "trapped system register access"),
     (24, "execute an FP/SIMD instruction", "trapped FP/SIMD instruction"),
     (25, "execute BRK", "breakpoint instruction"),
+    # v0.4: the timer
+    (26, "turn the kernel timer off (write CNTV_CTL_EL0)", "trapped system register access"),
+    (27, "write the local interrupt controller", "data abort"),
+    (28, "run an endless loop with no system calls", TIMER_STOP),
 ]
+LOOP_ATTEMPT = 28
 
 
 def test_security(args, R):
     s = new_session(args, args.sectest_img, )
-    rc = s.wait_exit(timeout=args.timeout * 3)
+    rc = None
+    try:
+        t_loop = s.wait_for("[sectest] attempt %d:" % LOOP_ATTEMPT, timeout=args.timeout * 3)
+        t_stop = s.wait_for("[kernel] timer: 'sectest'", timeout=RUN_LIMIT_S + args.timeout)
+        dt = t_stop - t_loop
+        R.check("security", "timer stopped the endless loop after about %d s (%.1f s, emulated)"
+                % (RUN_LIMIT_S, dt), RUN_LIMIT_S - 0.5 <= dt <= RUN_LIMIT_S + 10, "%.2f s" % dt)
+        rc = s.wait_exit(timeout=args.timeout * 3)
+    except TimeoutError as e:
+        R.check("security", "timer stopped the endless loop", False, str(e)[:200])
+        s.kill()
     log = s.buf
     save_log(args, "security.log", s)
     R.check("security", "security test app started at EL0", "'sectest' at EL0 (unprivileged)" in log)
@@ -321,7 +340,10 @@ def test_security(args, R):
             R.check("security", "attempt %d (%s) ran" % (num, desc), False, "not found in log")
             continue
         body = m.group(2)
-        blocked = ("user fault in 'sectest': %s" % cls) in body
+        if cls == TIMER_STOP:
+            blocked = ("[kernel] timer: 'sectest' ran %d s at EL0 without a system call" % RUN_LIMIT_S) in body
+        else:
+            blocked = ("user fault in 'sectest': %s" % cls) in body
         survived = "was terminated; kernel continues" in body and "integrity check passed" in body
         R.check("security", "attempt %d blocked: %s -> %s" % (num, desc, cls),
                 blocked and survived and "FAIL" not in body, body.strip()[:300])
@@ -333,6 +355,8 @@ def test_security(args, R):
                 verdict == "PASS" and got == want, "returned %s" % got)
     R.check("security", "14 system call checks ran", len(sys_lines) == 14, str(len(sys_lines)))
     R.check("security", "security app reports overall PASS", "[sectest] RESULT: PASS" in log)
+    R.check("security", "security app reports %d operations blocked" % len(ATTEMPTS),
+            "%d privileged/protected operations blocked" % len(ATTEMPTS) in log)
     R.check("security", "no kernel panic", "PANIC" not in log and "INTEGRITY CHECK FAILED" not in log)
     R.check("security", "system halts and QEMU exits cleanly", "System halted." in log and rc == 0,
             "rc=%s" % rc)
@@ -360,6 +384,26 @@ def test_crash_recovery(args, R):
     R.check("security", "crash test: clean exit and halt after 3 crashes",
             "exited with status 0" in s.rest() and "System halted." in s.rest() and rc == 0, s.rest())
     save_log(args, "crash-recovery.log", s)
+
+
+def test_timer(args, R):
+    """v0.4: the timer must not stop an application that waits for input in
+    the kernel, and the calculator keeps working while the timer ticks."""
+    s = new_session(args, args.system_img)
+    out = s.take_until(PROMPT)
+    m = re.search(r"100 ticks per second from the (\d+) Hz counter", out)
+    R.check("security", "timer: counter frequency reported", m and int(m.group(1)) > 0, out[-300:])
+    R.check("security", "timer: run limit reported (%d s)" % RUN_LIMIT_S,
+            "an application that runs %d s at EL0 without a system call is stopped" % RUN_LIMIT_S in out)
+    R.check("security", "timer: calculator works with the timer on", s.calc("6 * 7") == "42")
+    time.sleep(RUN_LIMIT_S + 2)          # idle at the prompt: waiting in read() is not running
+    got = s.calc("25 * 16")
+    R.check("security", "timer: calculator idle %d s at the prompt is not stopped" % (RUN_LIMIT_S + 2),
+            got == "400" and "[kernel] timer:" not in s.buf, repr(got))
+    s.send_raw("exit\n")
+    rc = s.wait_exit()
+    R.check("security", "timer: clean exit and halt", "exited with status 0" in s.rest() and rc == 0, s.rest())
+    save_log(args, "timer-idle.log", s)
 
 
 # ---------------------------------------------------------------- performance
@@ -435,7 +479,7 @@ def write_report(args, R, version):
             lines.append("- %s %s%s" % ("PASS" if ok else "**FAIL**", name,
                                          "" if ok or not detail else " (%s)" % detail.replace("\n", " ")[:200]))
         lines.append("")
-    lines.append("Raw serial logs: boot.log, functional.log, functional-eof.log, security.log, crash-recovery.log.")
+    lines.append("Raw serial logs: boot.log, functional.log, functional-eof.log, security.log, crash-recovery.log, timer-idle.log.")
     with open(os.path.join(args.out, "report.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
     with open(os.path.join(args.out, "results.json"), "w") as f:
@@ -465,8 +509,8 @@ def main():
         version = f.read().strip()
     R = Results()
     wanted = set(args.suites.split(","))
-    for t in (test_boot, test_functional, test_security, test_crash_recovery, test_perf):
-        if t.__name__.replace("test_", "").replace("crash_recovery", "security") not in wanted:
+    for t in (test_boot, test_functional, test_security, test_crash_recovery, test_timer, test_perf):
+        if t.__name__.replace("test_", "").replace("crash_recovery", "security").replace("timer", "security") not in wanted:
             continue
         try:
             if t is test_boot:

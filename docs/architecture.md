@@ -185,13 +185,31 @@ The vector table (`kernel/exceptions.s`) is at 0x80800, 2 KiB aligned as `VBAR_E
 | Current EL with SP0 (4) | `el1_unexpected` | cannot happen (EL1 always uses SP_EL1); treated as a kernel bug |
 | Current EL with SPx: sync, IRQ, FIQ, SError | `el1_unexpected` | a fault inside the kernel: print `KERNEL PANIC` with ESR, FAR and ELR, halt |
 | Lower EL AArch64: sync | `el0_sync` | `svc` (EC 0x15) -> system call; any other class -> fault of the application |
-| Lower EL AArch64: IRQ, FIQ, SError | `el0_irq`, `el0_fiq`, `el0_serror` | fault of the application (asynchronous exception) |
+| Lower EL AArch64: IRQ | `el0_irq` | v0.4: the timer tick (CNTV_CTL_EL0.ISTATUS set): count it and resume the application, or stop it after 5 s without a system call; any other IRQ -> fault of the application |
+| Lower EL AArch64: FIQ, SError | `el0_fiq`, `el0_serror` | fault of the application (asynchronous exception) |
 | Lower EL AArch32 (4) | `el0_aarch32` | fault of the application (AArch32 is not supported) |
 
 Every entry from EL0 saves the full register state in a frame on the kernel stack. For a
 fault, `user_fault` prints the application's name, the exception class in words with its
 number, the fault kind and level for aborts, `ESR_EL1`, `FAR_EL1` (aborts only) and
 `ELR_EL1`, then passes control to `app_terminated`, which never returns to the faulting code.
+
+## Timer (v0.4)
+
+`kernel/timer.s`. The EL1 virtual timer of the ARM generic timer ticks every 10 ms
+(`TICK_HZ` 100; the tick length is CNTFRQ_EL0 / 100). `timer_init` runs once with the
+MMU still off and routes core 0's virtual timer to IRQ in the BCM2836-style local
+interrupt controller (0x40000040 = 0x8), so that controller needs no mapping and stays
+out of reach of EL0. `timer_start` runs before every entry to EL0 and after every system
+call: it zeroes the tick count and programs the next tick 10 ms ahead, so time spent
+waiting in the kernel never counts. Each tick at EL0 reprograms the next one and adds
+one to the count; at `RUN_LIMIT_S` x 100 ticks (5 s) `timer_stop` prints
+`[kernel] timer: '<name>' ran 5 s at EL0 without a system call, stopped at ELR=...` and
+terminates the application through `app_terminated`, like a fault.
+
+The kernel itself is never interrupted: PSTATE.I is set on every exception entry and the
+kernel never clears it. EL0 cannot set it either (SCTLR_EL1.UMA = 0), cannot access the
+timer registers (CNTKCTL_EL1 = 0) and cannot reach 0x40000000 (unmapped).
 
 ## System calls
 

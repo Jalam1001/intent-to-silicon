@@ -41,6 +41,9 @@ kernel_main:
     ldr     x0, =msg_mmu2
     bl      kputs
 
+    bl      timer_init
+    ldr     x0, =msg_timer
+    bl      kputs
     bl      integrity_baseline
 
     ldr     x0, =run_count
@@ -80,6 +83,9 @@ run_loop:
 enter_user:
     ldr     x1, =__kstack_top           // fresh kernel stack per entry
     mov     sp, x1
+    mov     x19, x0
+    bl      timer_start                 // full time budget, first tick in 10 ms
+    mov     x0, x19
     ldr     x1, =USER_STACK_TOP
     msr     sp_el0, x1
     ldr     x1, =app_entry

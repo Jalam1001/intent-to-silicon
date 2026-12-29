@@ -52,7 +52,7 @@ build_app sectest    "$H/applications/sectest/sectest.s"
 
 # Boot stage (EL3 -> EL1) and kernel (EL1)
 KOBJS=()
-for src in "$H/firmware/boot.s" "$H/kernel/uart.s" "$H/kernel/mmu.s" "$H/kernel/exceptions.s" "$H/kernel/kmain.s"; do
+for src in "$H/firmware/boot.s" "$H/kernel/uart.s" "$H/kernel/mmu.s" "$H/kernel/exceptions.s" "$H/kernel/kmain.s" "$H/kernel/timer.s"; do
   o="$B/obj/k_$(basename "${src%.s}").o"
   "$AS" "${ASFLAGS[@]}" "${DEFS[@]}" -o "$o" "$src"
   KOBJS+=("$o")

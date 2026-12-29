@@ -78,6 +78,9 @@ kmain:
     call    k_putdec
     la      a0, msg_layout3
     call    k_puts
+    call    timer_init                  # v0.4
+    la      a0, msg_timer
+    call    k_puts
 
     rdtime  a0                          # boot stage entry -> here, 10 MHz time CSR
     la      t0, boot_t0
@@ -369,6 +372,7 @@ load_app:
 .endif
     la      t0, run_number
     sd      s3, 0(t0)
+    call    timer_start                 # v0.4: full time budget for this run
     ld      ra, 0(sp)
     ld      s0, 8(sp)
     ld      s1, 16(sp)
@@ -385,6 +389,7 @@ handle_user_trap:
     sd      s1, 16(sp)
     mv      s0, a0
     csrr    t0, scause
+    bltz    t0, timer_trap              # an interrupt (scause bit 63)
     li      t1, 8                       # environment call from U-mode
     bne     t0, t1, user_fault
     ld      t0, 256(s0)
@@ -403,6 +408,8 @@ handle_user_trap:
     li      a0, -ENOSYS
 syscall_ret:
     sd      a0, 80(s0)
+    call    timer_start                 # v0.4: the app asked the kernel: new time budget
+trap_resume:
     mv      a0, s0
     ld      ra, 0(sp)
     ld      s0, 8(sp)
@@ -525,6 +532,29 @@ user_range_check:
 8:  li      a0, 0
     ret
 
+# v0.4: an interrupt from U-mode. The timer tick resumes the application,
+# unless it has run RUN_LIMIT_S seconds without a system call; any other
+# interrupt is unexpected and handled like a fault.
+timer_trap:
+    li      t1, IRQ_S_TIMER
+    bne     t0, t1, user_fault
+    call    timer_tick
+    beqz    a0, trap_resume
+    la      a0, msg_tstop
+    call    k_puts
+    call    put_app_name
+    la      a0, msg_tstop2
+    call    k_puts
+    li      a0, RUN_LIMIT_S
+    call    k_putdec
+    la      a0, msg_tstop3
+    call    k_puts
+    ld      a0, 256(s0)
+    call    k_puthex
+    li      a0, '\n'
+    call    k_putc
+    j       fault_end
+
 # An exception from U-mode other than a system call.
 user_fault:
     mv      s1, t0                      # scause
@@ -551,6 +581,7 @@ user_fault:
     call    k_puthex
     li      a0, '\n'
     call    k_putc
+fault_end:
     call    integrity_check
     la      t0, app_flags
     ld      t0, 0(t0)
@@ -617,6 +648,11 @@ msg_badapp:   .asciz "[kernel] application header invalid\n"
 msg_toomany:  .asciz "[kernel] too many restarts\n"
 msg_stopped:  .asciz "[kernel] application stopped\n"
 msg_halt:     .asciz "[kernel] system halt\n"
+msg_timer:    .ascii "[kernel] timer: supervisor timer (Sstc), 100 ticks per second from the 10 MHz time counter; "
+              .asciz "an application that runs 5 s in U-mode without a system call is stopped\n"
+msg_tstop:    .asciz "\n[kernel] timer: "
+msg_tstop2:   .asciz " ran "
+msg_tstop3:   .asciz " s in U-mode without a system call, stopped at pc "
 
 c0:  .asciz "instruction address misaligned"
 c1:  .asciz "instruction access fault"

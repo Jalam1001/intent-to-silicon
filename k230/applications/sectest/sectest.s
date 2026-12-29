@@ -10,7 +10,7 @@
 
 .include "app.inc"
 
-.equ NUM_ATTEMPTS, 30
+.equ NUM_ATTEMPTS, 33
 .equ KERNEL_CODE,  0x1000
 .equ KERNEL_BSS,   0x10000          # kernel canary
 .equ USER_ALIAS,   0x100000         # kernel-only window onto app memory
@@ -164,6 +164,15 @@ t_rdinstret:
 t_ebreak:
     ebreak
     ret
+t_sie_off:                              # v0.4: turn the timer interrupt off
+    csrw    sie, zero
+    ret
+t_stimecmp:                             # v0.4: push the next tick away
+    li      t0, -1
+    csrw    0x14d, t0
+    ret
+t_endless:                              # v0.4: hold the processor for ever
+1:  j       1b
 
 # --------------------------------------------------- system call checks
 syscall_checks:
@@ -255,6 +264,9 @@ attempt_table:
     .dword t_rdcycle,        d28
     .dword t_rdinstret,      d29
     .dword t_ebreak,         d30
+    .dword t_sie_off,        d31
+    .dword t_stimecmp,       d32
+    .dword t_endless,        d33
 attempt_table_end:
 .if ((attempt_table_end - attempt_table) / 16) != NUM_ATTEMPTS
 .error "NUM_ATTEMPTS does not match attempt_table"
@@ -290,6 +302,9 @@ d27: .asciz "read the time counter"
 d28: .asciz "read the cycle counter"
 d29: .asciz "read the instruction counter"
 d30: .asciz "breakpoint (ebreak)"
+d31: .asciz "turn the timer interrupt off (write sie)"
+d32: .asciz "push the next timer tick away (write stimecmp)"
+d33: .asciz "run an endless loop with no system calls"
 
 .balign 8
 # entries: a7, a0, a1, a2, expected a0, description, a6

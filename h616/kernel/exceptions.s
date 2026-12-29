@@ -88,15 +88,25 @@ el0_sync:
     b.ne    1f
     mov     x0, sp
     bl      syscall_dispatch
+    bl      timer_start                 // v0.4: the app asked the kernel: new time budget
     RESTORE_FRAME
     eret
 1:  mov     x0, sp
     mov     x2, #0
     b       user_fault
 
+// IRQ at EL0: the timer tick (v0.4). Anything else is still a user fault.
 el0_irq:
     SAVE_FRAME
+    bl      timer_irq
+    cbnz    x0, 1f
+    RESTORE_FRAME
+    eret
+1:  cmp     x0, #1
+    b.ne    2f
     mov     x0, sp
+    b       timer_stop                  // ran too long without a system call
+2:  mov     x0, sp
     mrs     x1, esr_el1
     mov     x2, #1
     b       user_fault

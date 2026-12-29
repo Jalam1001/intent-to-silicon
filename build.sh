@@ -57,7 +57,7 @@ build_app crashtest  --defsym CRASH_TEST=1 applications/calculator/calc.s
 
 # Layers 2 and 3 (boot stage + kernel), shared by both images
 KOBJS=()
-for src in firmware/boot.s kernel/uart.s kernel/mmu.s kernel/exceptions.s kernel/kmain.s; do
+for src in firmware/boot.s kernel/uart.s kernel/mmu.s kernel/timer.s kernel/exceptions.s kernel/kmain.s; do
   o="$B/obj/k_$(basename "${src%.s}").o"
   "$AS" "${ASFLAGS[@]}" -o "$o" "$src"
   KOBJS+=("$o")

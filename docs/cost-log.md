@@ -47,6 +47,13 @@ Javed asked on 2026-12-14 to track what this project actually costs. Times are U
 | run.sh third target, delivery tests (74), CI and release wiring | 04:37 | 04:46 | v0.1 148/148 and v0.2 121/121 still pass |
 | README, website, docs | 04:46 | | |
 
+| v0.4 asked for (kernel timer, Javed's "Do it") | 2026-12-29 22:25 | | |
+| Timer design; QEMU 11.1.4 rebuilt in this session | 22:26 | about 22:35 | |
+| Pi 3 timer, security attempts, tests (159 checks) | about 22:35 | about 22:45 | |
+| Orange Pi timer (GIC-400) and tests (122 checks) | about 22:45 | about 22:55 | |
+| K230 timer (Sstc) and tests (129 checks) | about 22:55 | about 23:00 | |
+| Full test run, release notes, README, website numbers | about 23:00 | | |
+
 Active working time for v0.1, including rc1 and rc2: about 2 h 15 min (19:16-21:12 and
 00:15-00:31 UTC), plus the 3-hour pause for the usage limit.
 
@@ -70,6 +77,7 @@ any other use in the same window is counted too: treat these as upper bounds.
 | 2026-12-15 03:58 (v0.3 PRD received) | 41% | - |
 | 2026-12-15 04:46 (v0.3 tests passing) | 41% | 39% |
 | 2026-12-15 13:30 (v0.3 released and verified) | 41% | 0% |
+| 2026-12-29 23:10 (v0.4 testing; the weekly limit had reset) | 7% | 5% |
 
 From the final-release PRD to v0.1 ready, the weekly reading rose from 23% to 31%; the
 whole project so far, from the 14% baseline, used about 17 points of a week's limit

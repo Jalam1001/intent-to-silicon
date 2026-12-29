@@ -33,7 +33,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_session import QemuSession          # noqa: E402
-from run_tests import ATTEMPTS                # noqa: E402
+from run_tests import ATTEMPTS, TIMER_STOP, RUN_LIMIT_S   # noqa: E402
 
 USER_LO, USER_HI = 0x200000, 0x400000          # user code, data and stack
 KERNEL_LO, KERNEL_HI = 0x80000, 0x100000       # kernel code and read-only data
@@ -167,10 +167,12 @@ def main():
     calc_lines = ["25 * 16", "-7 / 2", "9223372036854775807 + 1", "5 / 0"]
     log, rc, ev, res = run(args, os.path.join(args.build, "out", "system.img"), "calculator", calc_lines)
     from_el0 = level_checks(C, "calculator", ev, vbar)
-    non_svc = [e for e in from_el0 if e.get("ec") != 0x15]
-    C.add("levels", "calculator: it reaches the kernel only through system calls",
-          "every exception from EL0 is an SVC (EC 0x15)",
-          "%d SVCs, %d other exceptions" % (len(from_el0) - len(non_svc), len(non_svc)),
+    irqs = [e for e in from_el0 if e.get("type") == "IRQ"]   # v0.4: timer ticks
+    non_svc = [e for e in from_el0 if e.get("ec") != 0x15 and e.get("type") != "IRQ"]
+    C.add("levels", "calculator: it reaches the kernel only through system calls (and timer ticks, v0.4)",
+          "every exception from EL0 is an SVC (EC 0x15) or a timer IRQ",
+          "%d SVCs, %d timer IRQs, %d other exceptions" % (len(from_el0) - len(non_svc) - len(irqs), len(irqs),
+                                                          len(non_svc)),
           from_el0 and not non_svc)
     C.add("levels", "calculator: kernel reports it running at EL0",
           "'calculator' at EL0 (unprivileged)", "found" if "'calculator' at EL0 (unprivileged)" in log else "missing",
@@ -180,10 +182,12 @@ def main():
     # 2. the security test application
     log, rc, ev, _ = run(args, os.path.join(args.build, "out", "sectest.img"), "sectest")
     from_el0 = level_checks(C, "sectest", ev, vbar)
-    faults = [e for e in from_el0 if e.get("ec") != 0x15]
+    faults = [e for e in from_el0 if e.get("ec") != 0x15 and e.get("type") != "IRQ"]
+    irqs = [e for e in from_el0 if e.get("type") == "IRQ"]
+    fault_attempts = [a for a in ATTEMPTS if a[2] != TIMER_STOP]
     C.add("attempts", "one fault per forbidden operation",
-          "%d faults" % len(ATTEMPTS), "%d faults" % len(faults), len(faults) == len(ATTEMPTS))
-    for (num, desc, cls), fault in zip(ATTEMPTS, faults):
+          "%d faults" % len(fault_attempts), "%d faults" % len(faults), len(faults) == len(fault_attempts))
+    for (num, desc, cls), fault in zip(fault_attempts, faults):
         want = CLASS_EC[cls]
         ec = fault.get("ec", -1)
         m = re.search(r"\[sectest\] attempt %d: [^\n]*\n\[kernel\] user fault in 'sectest': ([^\n(]*)" % num, log)
@@ -193,6 +197,15 @@ def main():
               "blocked: %s (EC %s)" % (cls, "/".join("0x%02X" % e for e in sorted(want))),
               "QEMU: EC 0x%02X %s from EL0%s; kernel: %s" % (ec, EC_NAMES.get(ec, "?"), extra, kernel_said),
               ec in want and fault.get("from") == 0 and kernel_said == cls)
+    for num, desc, cls in [a for a in ATTEMPTS if a[2] == TIMER_STOP]:   # v0.4
+        stopped = ("[sectest] attempt %d: " % num) in log and \
+            ("[kernel] timer: 'sectest' ran %d s at EL0 without a system call" % RUN_LIMIT_S) in log
+        C.add("attempts", "attempt %d: %s" % (num, desc),
+              "about %d timer IRQs from EL0 (100 per second for %d s), then the kernel stops the app"
+              % (100 * RUN_LIMIT_S, RUN_LIMIT_S),
+              "QEMU: %d IRQs from EL0, all taken to EL1; kernel: %s" % (
+                  len(irqs), "stopped by the timer" if stopped else "no stop reported"),
+              stopped and 0.9 * 100 * RUN_LIMIT_S <= len(irqs) <= 1.1 * 100 * RUN_LIMIT_S + 20)
     hashes = re.findall(r"page-table hash (0x[0-9a-f]+)", log)
     C.add("attempts", "kernel unchanged after every fault",
           "same code/rodata/page-table hash after each of the %d faults" % len(ATTEMPTS),

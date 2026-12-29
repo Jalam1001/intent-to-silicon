@@ -87,3 +87,18 @@
 # such a page runs many times slower under emulation.
 .equ BOOT_SIZE,         0x1000
 .equ KCANARY_ADDR,      0x00010000      # first word of kernel .bss (fixed)
+
+# ---- timer (v0.4) ----
+# The supervisor timer of the Sstc extension (stimecmp CSR, RISC-V privileged
+# spec 1.12 + Sstc 1.0; QEMU's thead-c908 CPU enables Sstc) interrupts the
+# application every 10 ms. The time CSR counts at 10 MHz in QEMU's k230
+# machine (RISCV_ACLINT_DEFAULT_TIMEBASE_FREQ).
+.equ CSR_STIMECMP,  0x14D
+.equ CSR_MENVCFG,   0x30A
+.equ SIE_STIE,      0x20
+.equ IRQ_S_TIMER,   0x8000000000000005  # scause: interrupt, code 5
+.equ TIME_HZ,       10000000
+.equ TICK_HZ,       100                 # 10 ms tick
+.equ TICK_STEPS,    TIME_HZ / TICK_HZ
+.equ RUN_LIMIT_S,   5                   # seconds in U-mode without a system call
+.equ RUN_LIMIT_TICKS, TICK_HZ * RUN_LIMIT_S

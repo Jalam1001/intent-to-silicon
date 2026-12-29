@@ -58,9 +58,10 @@ observed: `docs/security-report.md` (v0.1: 53 of 53).
 These tests show that the listed protections work in QEMU. They do not show that the
 system is secure in general.
 
-- **No timer interrupt.** The kernel has no timer, so an application stuck in an endless
-  loop holds the CPU forever. The calculator has no such loop, but the kernel cannot stop
-  one. A watchdog timer is a candidate for a later version.
+- **Timer (since v0.4).** Until v0.3 the kernel had no timer, so an application stuck
+  in an endless loop held the CPU for ever. From v0.4 the kernel stops an application
+  that runs 5 seconds at EL0 without a system call (security attempt 28 tests it). The
+  limit is real time as QEMU sees it.
 - **QEMU is not the hardware.** QEMU's TCG emulation does not enforce stack-pointer
   alignment checks, so that check was removed from the test app. Other behaviours could
   differ on a real Cortex-A53; nothing has been run on a physical board.

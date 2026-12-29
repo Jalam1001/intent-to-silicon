@@ -96,11 +96,24 @@ ATTEMPTS = [  # (number, expected exception text)
     (21, "data abort (EC=0x24, translation fault, level 3)"), (22, "data abort (EC=0x24, translation fault, level 3)"),
     (23, "trapped system register access"), (24, "trapped system register access"),
     (25, "breakpoint instruction"),
+    # v0.4: the timer
+    (26, "trapped system register access"), (27, "data abort (EC=0x24, permission fault, level 2)"),
+    (28, "TIMER"),
 ]
+TIMER_STOP = "[kernel] timer: 'sectest' ran 5 s at EL0 without a system call"
+RUN_LIMIT_S = 5
 
 
 def test_security(args, R):
     s = H616Session(args.sectest_img, qemu=args.qemu, timeout=args.timeout)
+    try:
+        t_loop = s.wait_for("[sectest] attempt 28:", 60)
+        t_stop = s.wait_for("[kernel] timer: 'sectest'", RUN_LIMIT_S + args.timeout)
+        dt = t_stop - t_loop
+        R.check("security", "timer stopped the endless loop after about %d s (%.1f s, emulated)"
+                % (RUN_LIMIT_S, dt), RUN_LIMIT_S - 0.5 <= dt <= RUN_LIMIT_S + 10, "%.2f s" % dt)
+    except TimeoutError as e:
+        R.check("security", "timer stopped the endless loop", False, str(e)[:200])
     rc = s.finish(60)
     log = plain(s.raw)
     save(args, "security.log", log)
@@ -112,7 +125,10 @@ def test_security(args, R):
             R.check("security", "attempt %d ran" % num, False, "not found in log")
             continue
         desc, body = m.group(1), m.group(2)
-        ok = ("user fault in 'sectest': " + cause) in body and "was terminated; kernel continues" in body \
+        hit = TIMER_STOP if cause == "TIMER" else "user fault in 'sectest': " + cause
+        if cause == "TIMER":
+            cause = "stopped by the timer"
+        ok = hit in body and "was terminated; kernel continues" in body \
             and "integrity check passed" in body and "FAIL" not in body
         R.check("security", "attempt %d blocked: %s -> %s" % (num, desc, cause), ok, body.strip()[:300])
     hashes = re.findall(r"page-table hash (0x[0-9a-f]+)", log)
@@ -127,6 +143,29 @@ def test_security(args, R):
     R.check("security", "no kernel panic", "PANIC" not in log and "INTEGRITY CHECK FAILED" not in log)
     R.check("security", "system halted through the H616 watchdog (QEMU exit 0)",
             "System halted." in log and rc == 0, rc)
+    R.check("security", "security app reports %d operations blocked" % len(ATTEMPTS),
+            "%d privileged/protected operations blocked" % len(ATTEMPTS) in log)
+    test_timer_idle(args, R)
+
+
+def test_timer_idle(args, R):
+    """v0.4: the timer must not stop an application that waits for input in
+    the kernel, and the calculator keeps working while the timer ticks."""
+    s = start(args, args.system_img)
+    log = plain(s.raw)
+    R.check("security", "timer: boot line reports 100 ticks per second and the %d s limit" % RUN_LIMIT_S,
+            "Timer enabled\n  EL1 virtual timer via the GIC-400, 100 ticks per second from the 24000000 Hz "
+            "counter: an application that runs %d s at EL0 without a system call is stopped" % RUN_LIMIT_S in log)
+    R.check("security", "timer: calculator works with the timer on", K.result_line(s.line("6*7")) == "= 42")
+    time.sleep(RUN_LIMIT_S + 2)          # idle at the prompt: waiting in read() is not running
+    got = K.result_line(s.line("1/8"))
+    R.check("security", "timer: calculator idle %d s at the prompt is not stopped" % (RUN_LIMIT_S + 2),
+            got == "= 0.125" and "[kernel] timer:" not in s.raw, repr(got))
+    s.send("exit\r")
+    rc = s.finish(15)
+    log = plain(s.raw)
+    save(args, "timer-idle.log", log)
+    R.check("security", "timer: clean exit and halt", "exited with status 0" in log and rc == 0, log[-200:])
 
 
 # ----------------------------------------------------------- termination
@@ -213,6 +252,11 @@ MUTANTS = [  # name, file under h616/, sed expression
      r"s/ | (1 << 12) | (1 << 19))/ | (1 << 12))/"),
     ("write() skips the buffer check", "kernel/exceptions.s", r"0,/bl      user_range_ok/s//mov     x0, #1/"),
     ("counters open to EL0", "kernel/kmain.s", r"s/msr     cntkctl_el1, xzr/mov x9, #3\n    msr     cntkctl_el1, x9/"),
+    # v0.4: the timer
+    ("timer interrupt not enabled in the GIC (v0.4)", "kernel/timer.s",
+     r"s/^    str     w2, \[x1, #GICD_ISENABLER0\]/    nop/"),
+    ("virtual timer open to EL0, CNTKCTL_EL1.EL0VTEN (v0.4)", "kernel/kmain.s",
+     r"s/msr     cntkctl_el1, xzr/mov x9, #(1 << 8)\n    msr     cntkctl_el1, x9/"),
 ]
 
 

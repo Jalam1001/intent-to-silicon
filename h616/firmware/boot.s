@@ -68,6 +68,17 @@ primary:
     ldr     x0, =CNTFRQ_HZ
     msr     cntfrq_el0, x0
     msr     cptr_el3, xzr               // no FP/SIMD traps to EL3
+    // v0.4: core 0's private interrupts (the timers) become Group 1, so the
+    // non-secure EL1 kernel can enable and acknowledge its timer interrupt,
+    // and the priority mask is opened (a non-secure write to GICC_PMR is
+    // ignored while the mask holds a secure priority). Only secure accesses
+    // can do either.
+    ldr     x0, =GICD_BASE
+    mov     w1, #-1
+    str     w1, [x0, #GICD_IGROUPR0]
+    ldr     x0, =GICC_BASE
+    mov     w1, #0xFF
+    str     w1, [x0, #GICC_PMR]
     // EL3 -> EL2
     ldr     x0, =0x5B1                  // SCR_EL3: NS, RES1, SMD, HCE, RW
     msr     scr_el3, x0

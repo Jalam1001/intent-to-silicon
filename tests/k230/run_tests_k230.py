@@ -348,19 +348,32 @@ ATTEMPT_CAUSE = {1: "load page fault", 2: "store page fault", 3: "store page fau
                  20: "load page fault", 21: "load page fault", 22: "store page fault",
                  23: "instruction page fault", 24: "instruction page fault", 25: "load page fault",
                  26: "store page fault", 30: "breakpoint"}
-for _n in list(range(6, 18)) + [27, 28, 29]:
+for _n in list(range(6, 18)) + [27, 28, 29, 31, 32]:   # 31, 32: v0.4 timer CSRs
     ATTEMPT_CAUSE[_n] = "illegal instruction"
+ATTEMPT_CAUSE[33] = "TIMER"                           # v0.4: endless loop, stopped by the timer
+NUM_ATTEMPTS = 33
+LOOP_ATTEMPT = 33
+RUN_LIMIT_S = 5
+TIMER_STOP = "[kernel] timer: 'sectest' ran 5 s in U-mode without a system call"
 
 
 def test_security(args, R):
     s = K230Session(args.sectest_img, qemu=args.qemu, timeout=args.timeout)
+    try:
+        t_loop = s.wait_for("[sectest] attempt %d:" % LOOP_ATTEMPT, 60)
+        t_stop = s.wait_for("[kernel] timer: 'sectest'", RUN_LIMIT_S + args.timeout)
+        dt = t_stop - t_loop
+        R.check("security", "timer stopped the endless loop after about %d s (%.1f s, emulated)"
+                % (RUN_LIMIT_S, dt), RUN_LIMIT_S - 0.5 <= dt <= RUN_LIMIT_S + 10, "%.2f s" % dt)
+    except TimeoutError as e:
+        R.check("security", "timer stopped the endless loop", False, str(e)[:200])
     rc = s.finish(60)
     log = plain(s.raw)
     save(args, "security.log", log)
     R.check("security", "kernel PMP self-check passes", "PMP: boot stage unreadable from S-mode: OK" in log)
     R.check("security", "security test app started in U-mode",
             "[sectest] security test application started in U-mode" in log)
-    for num in range(1, 31):
+    for num in range(1, NUM_ATTEMPTS + 1):
         m = re.search(r"\[sectest\] attempt %d: ([^\n]*)\n(.*?)(?=\[sectest\] attempt %d:|\[sectest\] all fault|"
                       r"\[sectest\] FAIL|\Z)" % (num, num + 1), log, re.S)
         if not m:
@@ -368,7 +381,10 @@ def test_security(args, R):
             continue
         desc, body = m.group(1), m.group(2)
         cause = ATTEMPT_CAUSE[num]
-        ok = ("[kernel] application fault: %s (" % cause) in body and \
+        hit = TIMER_STOP if cause == "TIMER" else "[kernel] application fault: %s (" % cause
+        if cause == "TIMER":
+            cause = "stopped by the timer"
+        ok = hit in body and \
              "integrity check: kernel unchanged" in body and "FAIL" not in body
         R.check("security", "attempt %d blocked: %s -> %s" % (num, desc, cause), ok, body.strip()[:300])
     sys_lines = re.findall(r"\[sectest\] syscall check: (.*?): returned (-?\d+), expected (-?\d+) (PASS|FAIL)", log)
@@ -378,11 +394,33 @@ def test_security(args, R):
                 "returned %s" % got)
     R.check("security", "security app reports overall PASS", "[sectest] RESULT: PASS" in log)
     restarts = len(re.findall(r"starting 'sectest' again, run \d+ in U-mode", log))
-    R.check("security", "kernel restarted the app after each of the 30 faults", restarts == 30, restarts)
-    R.check("security", "kernel unchanged after every fault (31 integrity checks)",
-            log.count("integrity check: kernel unchanged") == 31 and "INTEGRITY CHECK FAILED" not in log)
+    R.check("security", "kernel restarted the app after each of the %d faults" % NUM_ATTEMPTS,
+            restarts == NUM_ATTEMPTS, restarts)
+    R.check("security", "kernel unchanged after every fault (%d integrity checks)" % (NUM_ATTEMPTS + 1),
+            log.count("integrity check: kernel unchanged") == NUM_ATTEMPTS + 1 and "INTEGRITY CHECK FAILED" not in log)
     R.check("security", "system halted cleanly through the watchdog (QEMU exit 0)",
             "[boot] reset requested: watchdog armed" in log and rc == 0, rc)
+    test_timer_idle(args, R)
+
+
+def test_timer_idle(args, R):
+    """v0.4: the timer must not stop an application that waits for input in
+    the kernel, and the calculator keeps working while the timer ticks."""
+    s = start(args, args.system_img)
+    log = plain(s.raw)
+    R.check("security", "timer: boot line reports 100 ticks per second and the %d s limit" % RUN_LIMIT_S,
+            "[kernel] timer: supervisor timer (Sstc), 100 ticks per second from the 10 MHz time counter; "
+            "an application that runs %d s in U-mode without a system call is stopped" % RUN_LIMIT_S in log)
+    R.check("security", "timer: calculator works with the timer on", result_line(s.line("6*7")) == "= 42")
+    time.sleep(RUN_LIMIT_S + 2)          # idle at the prompt: waiting in read() is not running
+    got = result_line(s.line("1/8"))
+    R.check("security", "timer: calculator idle %d s at the prompt is not stopped" % (RUN_LIMIT_S + 2),
+            got == "= 0.125" and "[kernel] timer: '" not in s.raw, repr(got))
+    s.send("exit\r")
+    rc = s.finish(15)
+    log = plain(s.raw)
+    save(args, "timer-idle.log", log)
+    R.check("security", "timer: clean exit and halt", "exited with status 0" in log and rc == 0, log[-200:])
 
 
 # ----------------------------------------------------------- termination
@@ -506,6 +544,8 @@ MUTANTS = [
     ("system calls skip the pointer check", "MUT_NO_PTR_CHECK=1"),
     ("counters open to U-mode", "MUT_COUNTERS=1"),
     ("PMP leaves the boot stage open", "MUT_PMP_OPEN=1"),
+    ("timer interrupt not enabled in sie (v0.4)", "MUT_NO_TIMER=1"),
+    ("timer interrupt not delegated to S-mode (v0.4)", "MUT_NO_STI_DELEG=1"),
 ]
 
 

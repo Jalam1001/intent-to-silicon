@@ -74,3 +74,11 @@ jobs:
           (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
         run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip --clobber
+      - name: Release title and notes from docs/releases (when published with an empty description)
+        run: |
+          body="$(gh release view "$TAG" --json body -q .body)"
+          if [ -z "$body" ] && [ -f "docs/releases/$TAG.md" ]; then
+            gh release edit "$TAG" --title "Intent to Silicon $TAG" --notes-file "docs/releases/$TAG.md"
+          else
+            echo "release already has a description, or docs/releases/$TAG.md is missing: left as it is"
+          fi

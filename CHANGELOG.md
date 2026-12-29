@@ -5,6 +5,9 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.4, Orange Pi Zero 2 H616 | 18,432 bytes (boot0-h616.bin, on the 65,536-byte sdcard-h616.img) | 96 header + 839 | 8,762 | 8,303 (TUI calculator) | kernel timer (GIC-400); 432 bytes of padding |
+| v0.4, RISC-V K230 | 16,352 bytes (system-riscv64.img) | 624 | 4,680 | 7,576 (TUI calculator) | kernel timer (Sstc); 3,472 bytes of padding |
+| v0.4, ARM64 Pi 3 | 14,048 bytes (system.img) | 574 | 8,959 | 1,884 (calculator) | kernel timer (generic timer); 2,567 bytes of padding |
 | v0.3, Orange Pi Zero 2 H616 | 18,432 bytes (boot0-h616.bin, on the 65,536-byte sdcard-h616.img) | 96 header + 799 | 8,100 | 8,303 (TUI calculator) | new target and new QEMU machine; 1,134 bytes of padding |
 | v0.3, RISC-V K230 | 15,904 bytes (system-riscv64.img) | 612 | 4,232 | 7,576 (TUI calculator) | unchanged code, version string 0.3 |
 | v0.3, ARM64 Pi 3 | 13,824 bytes (system.img) | 574 | 8,208 | 1,884 (calculator) | unchanged code, version string 0.3 |
@@ -13,6 +16,27 @@ version to version stays visible. Details per release are in `docs/releases/`.
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.4 (2026-12-29)
+
+A hardware timer in the kernel on all three targets. It interrupts the application 100
+times a second; an application that runs 5 seconds without a system call is stopped and
+handled like a crash. The calculators are unchanged. Details: `docs/releases/v0.4.md`.
+
+- Pi 3: EL1 virtual timer routed through the local interrupt controller (`kernel/timer.s`).
+- K230: Sstc supervisor timer; the boot stage delegates only this interrupt to S-mode
+  and sets `menvcfg.STCE` (`k230/kernel/timer.s`).
+- Orange Pi Zero 2: EL1 virtual timer through the GIC-400; the boot stage puts core 0's
+  private interrupts in Group 1 and opens the priority mask (`h616/kernel/timer.s`).
+- Every system call restarts the 5-second budget, so waiting for input never counts.
+- Security applications: new attempts to switch the timer off or reach the interrupt
+  controller, and an endless loop that the timer must stop (Pi 3 and Orange Pi 28
+  attempts, K230 33).
+- Tests: Pi 3 159 (was 148), K230 129 (was 121), Orange Pi 122 (was 113); two new
+  weakened kernels per target; isolation evidence counts the timer interrupts in QEMU's
+  exception log; every v0.3 check kept.
+- The release workflow fills the release title and notes from `docs/releases/<tag>.md`
+  when the release is published with an empty description.
 
 ## v0.3 (2026-12-15)
 
