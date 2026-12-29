@@ -13,9 +13,10 @@ and nothing was run on Javed's phone.
   Termux version), QEMU 8.2.2 from Ubuntu for the Pi 3 cross-check, QEMU's hotblocks
   plugin for instruction counts.
 - GNU binutils 2.42 for AArch64 and RISC-V.
-- The same suites also run in GitHub Actions on the branch (build-and-test), and the
-  project's QEMU for Termux is built and run in a Termux container on an ARM64 runner
-  (termux-qemu); see the report message for their results.
+- The same suites also ran in GitHub Actions on the branch: build-and-test run
+  52633900467, success. The Termux QEMU (the v0.3 file, checked against v0.3's
+  checksums) ran the v0.4 images in a Termux container on an ARM64 runner: termux-qemu
+  run 52637950200, success.
 
 ## Expected and actual
 
@@ -38,8 +39,9 @@ and nothing was run on Javed's phone.
 | 15 | Resources | sizes add up, RAM in mapped pages | 11/11 | PASS |
 | 16 | All target code is assembly | no compiler output, no libraries | Pi 3 13/13, K230 11/11, Orange Pi 11/11 | PASS |
 | 17 | Release files reproducible | checksums, SD card zip built twice identical | PASS | PASS |
-| 18 | Phone (Termux on Javed's Android) | v0.4 boots and computes | not run | NOT TESTED |
-| 19 | Physical boards | timer works on real hardware | no board | NOT TESTED |
+| 18 | Termux on ARM64 (GitHub Actions, termux-docker container, the release's Termux QEMU) | run.sh boots the v0.4 Orange Pi image and computes; security app passes | 10 PASS: v0.4 banner, 2+2 = 4, sqrt(2), pi*2, clean halt; sectest 28 operations blocked including the endless loop (run 52637950200) | PASS (emulation, container, not a phone) |
+| 19 | Phone (Termux on Javed's Android) | v0.4 boots and computes | not run | NOT TESTED |
+| 20 | Physical boards | timer works on real hardware | no board | NOT TESTED |
 
 ## Sizes
 
