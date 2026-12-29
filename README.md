@@ -398,7 +398,7 @@ Memory while running is unchanged: 126,976 bytes (Pi 3), 90,112 bytes (K230) and
 - Pi 3 159 of 159 checks (QEMU 11.1.4 and 8.2.2), K230 129 of 129, Orange Pi 122 of 122:
   every v0.3 check kept, plus the timer checks.
 - On each target the security application ends with an endless loop; the kernel stopped
-  it after 5.0 seconds. QEMU's own exception log on the Pi 3 shows the 500 timer
+  it after 5.0 to 5.1 seconds. QEMU's own exception log on the Pi 3 shows the 500 timer
   interrupts of those 5 seconds, all taken from EL0 to the kernel's vectors.
 - New attempts to switch the timer off or reach the interrupt controller are blocked on
   every target; an idle calculator left 7 seconds at its prompt keeps working.

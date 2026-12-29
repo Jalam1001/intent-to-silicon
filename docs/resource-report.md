@@ -111,18 +111,18 @@ there) and the rest of the 1 GiB. Nothing is allocated at run time; there is no 
 Wall-clock times measured in QEMU on the host above, 20 boots. These measure QEMU's
 emulation on this computer, not a Raspberry Pi 3. On a phone they will differ.
 
-- QEMU start to first output (banner): median 0.028 s, min 0.027, max 0.034
-- QEMU start to calculator prompt: median 0.033 s, min 0.031, max 0.039
+- QEMU start to first output (banner): median 0.035 s, min 0.028, max 0.044
+- QEMU start to calculator prompt: median 0.040 s, min 0.033, max 0.049
 - So nearly all of the time is QEMU starting up; our boot code and kernel take about
-  4.8 ms in QEMU from first output to the prompt.
+  5.3 ms in QEMU from first output to the prompt.
 
 Calculator round trip (send a line, receive the result and the next prompt, through
 QEMU's emulated serial port), 50 repetitions each:
 
-- `25 * 16`: median 0.38 ms
-- `123456789 + 987654321`: median 0.83 ms
-- `-7 / 2`: median 0.35 ms
-- `9223372036854775807 * 2`: median 0.97 ms
+- `25 * 16`: median 0.46 ms
+- `123456789 + 987654321`: median 0.73 ms
+- `-7 / 2`: median 0.34 ms
+- `9223372036854775807 * 2`: median 0.92 ms
 
 Instructions executed, counted exactly by QEMU's hotblocks plugin. Unlike times, these
 do not depend on the host. The two-instruction loop that waits for a key press is
