@@ -5,6 +5,8 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.7, RISC-V K230 chat | 50,776 bytes (chat-k230.img) + a 675,710,816 or 639,446,688-byte model file from Hugging Face | 654 | 5,672 | 41,008 (chat app: C engine and screen, assembly start-up) | new: chat with Qwen2.5 0.5B Instruct or Qwen3 0.6B (official GGUF files) at U-mode; 3,442 bytes of padding |
+| v0.7, calculators and story engines | 14,048 / 16,352 / 18,432; 26,520 / 26,512 bytes | as v0.6 | as v0.6 | as v0.6 | unchanged code, version string 0.7 |
 | v0.6, ARM64 Pi 3 language model, assembly engine | 26,512 bytes (llm-asm-pi3.img) + the same 61,250,032-byte model file | 574 | 10,146 | 8,969 (model app: 8,781 `llm/llm_asm.s` + 188 `ulib.s`, all assembly) | new: engine written by hand in ARM64 assembly, same stories as the C engine; 6,759 bytes of padding; working memory 4,714,176 bytes |
 | v0.6, ARM64 Pi 3 language model, C engine | 26,520 bytes (llm-pi3.img) | as v0.5 | as v0.5 | as v0.5 | unchanged code, version string 0.6 |
 | v0.6, calculators | 14,048 / 16,352 / 18,432 bytes | as v0.4 | as v0.4 | as v0.4 | unchanged code, version string 0.6 |
@@ -21,6 +23,26 @@ version to version stays visible. Details per release are in `docs/releases/`.
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.7 (2026-12-30)
+
+A chat with small models from Hugging Face on the bare-metal K230: `chat-k230.img`
+(50,776 bytes) boots the K230 boot stage and protected kernel and runs a chat program at
+U-mode that reads the official GGUF files of Qwen2.5 0.5B Instruct and Qwen3 0.6B,
+unchanged. Details: `docs/releases/v0.7.md`, `docs/chat.md`.
+
+- Kernel, assembled with `I2S_LLM=1` for this image only: model file check (GGUF magic,
+  version, size), the model mapped read-only at 0xC0001000 and 256 MiB of working memory
+  read-write at 0x100000000 (never executable, also enforced by PMP), system calls 500
+  (model) and 501 (timer).
+- Chat app `k230/chat/`: GGUF reader and engine in freestanding C (Qwen2, Qwen3, Llama;
+  Q8_0, Q4_0, F16, BF16, F32), byte-level BPE tokenizer, ChatML; the 40-column chat
+  screen as drawn, with scrolling added.
+- Launcher: target 6 / `--target chat` with a model menu; models downloaded from Hugging
+  Face on first use and checked against `chat-models.txt`; GGUF files of one's own.
+- Tests: `tests/k230chat/run_tests_chat.py` (boot, screen, functions, errors, security,
+  sizes, weakened kernels, real models against llama.cpp), 21 new delivery checks.
+- The calculators and both story engines are unchanged.
 
 ## v0.6 (2026-12-30)
 

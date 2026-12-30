@@ -16,7 +16,7 @@ The objective is not to eliminate every abstraction or to replace all existing s
 
 ## Experimental Results
 
-The current documented release, v0.6 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, and runs a small language model on the Raspberry Pi 3 without an operating system, with an inference engine written in C and the same engine written by hand in assembly.
+The current documented release, v0.7 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, runs a small language model on the Raspberry Pi 3 without an operating system (with an inference engine written in C and the same engine written by hand in assembly), and runs a chat with real small models from Hugging Face (Qwen2.5 0.5B and Qwen3 0.6B) on the Kendryte K230 without an operating system.
 
 | Target | Architecture | Guest binary | Reported checks passed |
 |---|---|---:|---:|
@@ -25,12 +25,15 @@ The current documented release, v0.6 (December 30, 2026), implements protected c
 | Orange Pi Zero 2 (H616) | ARM64 | 18,432 bytes | 122 |
 | Raspberry Pi 3 Model B, language model, C engine (v0.5) | ARM64 | 26,520 bytes, plus a 61,250,032-byte model file | 68 |
 | Raspberry Pi 3 Model B, language model, assembly engine (v0.6) | ARM64 | 26,512 bytes, plus the same model file | 64 |
+| Kendryte K230, chat with Qwen2.5 0.5B or Qwen3 0.6B (v0.7) | RISC-V | 50,776 bytes, plus a 640 to 680 MB model file from Hugging Face | CHATCHECKS |
 
 Each environment includes boot code, a small protected kernel and an application executing at reduced privilege. The Raspberry Pi implementation provides integer arithmetic; the other two provide floating-point calculators with interactive terminal interfaces.
 
 v0.5 (December 30, 2026) adds a fourth image for the Raspberry Pi 3: the same boot code and protected kernel running a small language model (stories15M, 15 million parameters) with no operating system. The program is 26,520 bytes; the model file it reads is 61,250,032 bytes and the model uses 4,713,984 bytes of working memory. In QEMU it writes about 6.5 to 8.6 tokens per second, and its stories are byte for byte those of the llama2.c reference program. See [Version 0.5](#version-05-a-language-model-on-the-bare-metal-stack).
 
 v0.6 (December 30, 2026) adds the same engine written by hand in ARM64 assembly, on the same kernel and with the same model file. It writes exactly the same stories as the C engine, because every value it computes is bit for bit the same; its code is 23% smaller (9,033 against 11,654 bytes) and in QEMU it is 1.6% to 5.5% faster. See [Version 0.6](#version-06-the-engine-in-hand-written-assembly).
+
+v0.7 (December 30, 2026) adds a chat on the K230: the same boot code and protected kernel, with a chat program in place of the calculator, reading the official GGUF files that Qwen publishes on Hugging Face, unchanged. The program is 50,776 bytes; the model file it reads is 675,710,816 bytes (Qwen2.5 0.5B Instruct) or 639,446,688 bytes (Qwen3 0.6B). In QEMU's K230, one core with no vector unit, it writes about CHATSPEED tokens per second. See [Version 0.7](#version-07-a-chat-with-small-hugging-face-models-on-the-k230).
 
 These measurements describe guest binaries, not the complete development environment or emulator. The H616 BOOT0 binary is packaged in a 65,536-byte SD-card image. All three targets have been tested in QEMU; physical-board validation remains outstanding. The reported checks provide evidence for the tested behaviors, not a guarantee of comprehensive security or correctness.
 
@@ -110,9 +113,11 @@ Install QEMU and download the launcher once:
 
 `bash run.sh` asks which computer to start (1 for the Raspberry Pi 3, 2 for the K230,
 3 for the Orange Pi Zero 2, 4 for the language model on the Raspberry Pi 3 with the C
-engine, 5 for the same model with the assembly engine) and remembers the answer. To
-choose without the question:
+engine, 5 for the same model with the assembly engine, 6 for the chat on the K230) and
+remembers the answer. To choose without the question:
 
+    bash run.sh --target chat
+    bash run.sh --target chat --model qwen3-0.6b
     bash run.sh --target asm
     bash run.sh --target llm
     bash run.sh --target h616
@@ -128,21 +133,25 @@ The launcher checks for a newer release, downloads it only when there is one, ve
 every file against the release's SHA-256 checksums, keeps the previous release, works
 offline, and keeps itself up to date. The language model's 61 MB model file is
 downloaded only the first time target 4 or 5 is started, checked the same way and kept for
-later releases. `bash run.sh --rollback` goes back one release and
+later releases. The chat's model is downloaded from Hugging Face the first time it is
+chosen (about 640 to 680 MB), checked against the SHA-256 in `chat-models.txt` and kept the
+same way; a GGUF file of your own can be chosen too. `bash run.sh --rollback` goes back one release and
 `bash run.sh --list` shows what is installed. Details:
 [docs/delivery.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/delivery.md).
 
-Direct downloads for v0.6:
-[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/run.sh),
-[llm-asm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/llm-asm-pi3.img),
-[llm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/llm-pi3.img),
-[stories15M.i2sm](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/stories15M.i2sm),
-[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/sdcard-h616.img),
-[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/qemu-system-aarch64-i2s),
-[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/system-riscv64.img),
-[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/system.img),
-[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/SHA256SUMS),
-[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/manifest.txt).
+Direct downloads for v0.7:
+[chat-k230.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/chat-k230.img),
+[chat-models.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/chat-models.txt),
+[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/run.sh),
+[llm-asm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/llm-asm-pi3.img),
+[llm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/llm-pi3.img),
+[stories15M.i2sm](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/stories15M.i2sm),
+[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/sdcard-h616.img),
+[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/qemu-system-aarch64-i2s),
+[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/system-riscv64.img),
+[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/system.img),
+[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/SHA256SUMS),
+[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.7/manifest.txt).
 All releases: <https://github.com/Jalam1001/intent-to-silicon/releases>.
 
 ## Version 0.1: ARM64 proof of concept (Raspberry Pi 3 Model B)
@@ -539,6 +548,47 @@ the model much faster is using the Pi's other three cores.
   (assembly engine) both write their stories and stop when the story is complete. His words:
   "So it's done". No physical board.
 
+## Version 0.7: a chat with small Hugging Face models on the K230
+
+v0.7 puts a chat on the bare-metal K230 stack. The boot stage and protected kernel are
+the K230 calculator's; the application is a chat program (`k230/chat/`, C with no
+library, and a little assembly) that reads the official GGUF model files Qwen publishes
+on Hugging Face, unchanged, and runs them at U-mode with no operating system.
+
+| | Qwen2.5 0.5B Instruct | Qwen3 0.6B |
+|---|---:|---:|
+| Model file (Q8_0, from Hugging Face) | 675,710,816 bytes | 639,446,688 bytes |
+| Program QEMU loads (`chat-k230.img`) | 50,776 bytes | 50,776 bytes |
+| Working memory, 1,024-token conversation | REALWM25 | REALWM3 |
+| Reading the question, tokens per second (GitHub runner, QEMU 11.1.4) | REALREAD25 | REALREAD3 |
+| Writing the answer, tokens per second | REALWRITE25 | REALWRITE3 |
+
+The kernel checks the model file before the chat starts and maps it read-only into the
+chat's address space; 256 MiB of working memory is mapped read-write; neither can hold
+code that runs. The chat screen is a 40-column box like the K230 calculator: the model's
+name and size at the top, You in green, the model in yellow, a status line that shows it
+reading the question and then writing the answer with its speed, and the commands `/new`,
+`/info`, `/help`, `/temp`, `/long` and `/quit`. Ctrl-A then X always stops QEMU.
+
+`bash run.sh`, choice 6, starts it and asks which model: Qwen2.5 0.5B Instruct, Qwen3 0.6B,
+or a GGUF file of your own (Qwen2, Qwen3 or Llama layout, Q8_0, Q4_0 or F16 weights, at
+most 1 GB). Details: [docs/chat.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/chat.md),
+[docs/releases/v0.7.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/releases/v0.7.md).
+
+### Verified results (QEMU, not hardware)
+
+VERIFIED07
+
+### Known limitations
+
+- QEMU only; no K230 board. The engine uses the C908's T-Head instructions and unaligned
+  8-byte loads, which QEMU's C908 has; on a board they are untested.
+- QEMU's K230 has one core and no vector unit, so the model runs on one core at about one
+  token per second. The board's second core and its vector unit are not used.
+- Conversations of up to 1,024 tokens; then a new one starts, with a note on the screen.
+- K-quant files (Q4_K, Q6_K, ...) are refused with a message. Liquid AI models and a
+  browser page are not in v0.7.
+
 ## Release history
 
 | Date (UTC) | Release | Images | Notes |
@@ -551,6 +601,7 @@ the model much faster is using the Pi's other three cores.
 | 2026-12-29 | v0.4 | ARM64 14,048 bytes, RISC-V 16,352 bytes, H616 BOOT0 18,432 bytes | kernel timer on all three targets: an application that runs 5 s without a system call is stopped |
 | 2026-12-30 | v0.5 | as v0.4, plus the Pi 3 language model image 26,520 bytes and its 61,250,032-byte model file | stories15M language model at EL0 on the protected kernel, no operating system |
 | 2026-12-30 | v0.6 | as v0.5, plus the assembly language model image 26,512 bytes (same model file) | the engine written by hand in ARM64 assembly, same stories as the C engine |
+| 2026-12-30 | v0.7 | as v0.6, plus the K230 chat image 50,776 bytes (models from Hugging Face) | chat with Qwen2.5 0.5B or Qwen3 0.6B on the K230, no operating system |
 
 Per-release details: [CHANGELOG.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/CHANGELOG.md)
 and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/docs/releases).
@@ -559,7 +610,8 @@ and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/do
 
 Needs GNU binutils for aarch64 and riscv64 (`aarch64-linux-gnu-as`, `riscv64-linux-gnu-as`
 and their `ld` and `objcopy`), from v0.5 the AArch64 C compiler (`aarch64-linux-gnu-gcc`,
-for the model app; `SKIP_LLM=1` skips it), QEMU 11 or newer for the K230 tests, and QEMU 11.1.4 with
+for the model app; `SKIP_LLM=1` skips it), from v0.7 the RISC-V C compiler
+(`riscv64-linux-gnu-gcc`, for the chat; `SKIP_CHAT=1` skips it), QEMU 11 or newer for the K230 tests, and QEMU 11.1.4 with
 `qemu/patches` for the Orange Pi tests (`scripts/ci_qemu.sh PREFIX` builds it).
 
     ./build.sh                                      # all three targets, into build/out/
@@ -575,16 +627,20 @@ for the model app; `SKIP_LLM=1` skips it), QEMU 11 or newer for the K230 tests, 
     python3 -I tests/llm/run_tests_llm.py --engine asm --model ~/model/stories15M.i2sm --llama2c PATH-TO-llama2.c
     python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --suites compare,logits   # both engines
     python3 -I tests/llm/run_tests_llm.py --mutation
+    python3 -I tests/k230chat/make_test_models.py ggml-vocab-qwen2.gguf ~/tm   # stand-in chat models
+    python3 -I tests/k230chat/run_tests_chat.py --models ~/tm               # the K230 chat (docs/chat.md)
+    python3 -I tests/k230chat/run_tests_chat.py --models ~/tm --mutation
 
 Layout: `firmware/`, `kernel/` and `applications/` are the ARM64 target; `llm/` holds the
 model app in C (`llm.c`, v0.5) and in assembly (`llm_asm.s`, v0.6); `k230/` is the
-RISC-V target; `h616/` is the Orange Pi Zero 2 target; `qemu/` holds the QEMU machine
+RISC-V target (`k230/chat/` the v0.7 chat); `h616/` is the Orange Pi Zero 2 target; `qemu/` holds the QEMU machine
 patch and the Termux build; `run.sh` is the launcher; `tests/` holds the tests and their results;
 `docs/` the documents; `site/` builds the website from the supplied landing page and
 poster in `site/materials/` (README.md is not used for the website).
 
 ## Documents
 
+- [docs/chat.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/chat.md): the K230 chat (v0.7): models, screen, memory map, engine, tests
 - [docs/llm.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/llm.md): the language model (v0.5 C engine, v0.6 assembly engine), model file format, kernel support, memory map
 - [docs/h616.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/h616.md): the Orange Pi Zero 2 QEMU machine (emulated and missing parts, deviations), the H616 system, sizes, verification
 - [docs/k230.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/k230.md): RISC-V K230 architecture, memory map, protection, system calls, measurements

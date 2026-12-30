@@ -482,13 +482,13 @@ run_chat --offline --target chat --model "$W/tm/not-gguf.bin"
 check "CHAT: a file that is not GGUF is refused before QEMU starts" 'has "is not a GGUF file" && ! has "Starting the K230 chat" && [ "$RC" -ne 0 ]'
 run_chat --offline --target chat --model "$W/tm/too-big.gguf"
 check "CHAT: a file bigger than the 1 GB model memory is refused" 'has "the K230 chat has 1 GB of memory for the model" && ! has "Starting the K230 chat" && [ "$RC" -ne 0 ]'
-run_chat --offline --target chat --use v0.15-asm
+latest v0.15-asm; I2S_HOME="$W/home-nochat" run_chat --target chat; latest v0.16-chat
 check "CHAT: a release without the chat says so" 'has "has no K230 chat (it arrived in v0.7)" && [ "$RC" -ne 0 ]'
 run --offline --target riscv64 --use v0.16-chat
 check "CHAT: the K230 calculator still starts from the chat release" booted_rv 0.2
 run --offline --target pi3
 check "CHAT: the Pi 3 calculator still starts from the chat release" booted 0.2
-LLM_WAIT=6 run_llm --offline --target asm
+LLM_WAIT=6 run_llm --target asm
 check "CHAT: the assembly story engine still starts from the chat release" told_asm 0.2
 # the six-way menu and the model menu, in a real terminal
 rm -f "$I2S_HOME/target" "$I2S_HOME/chat-model"

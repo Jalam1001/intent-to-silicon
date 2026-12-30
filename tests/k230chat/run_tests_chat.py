@@ -564,6 +564,8 @@ def main():
         except Exception as e:  # a crash in a suite is a failure, not a pass
             R.check(suite, "suite ran to the end", False, repr(e))
     write_report(args, R)
+    print("===== report.md")
+    print(open(os.path.join(args.out, "report.md")).read())
     print("%d of %d checks passed" % (len(R.items) - len(R.failed()), len(R.items)))
     sys.exit(1 if R.failed() else 0)
 
