@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
-      - name: Install AArch64 and RISC-V binutils, the AArch64 C compiler (v0.5 model app), and QEMU 8.2 (raspi3b)
-        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu qemu-system-arm
+      - name: Install AArch64 and RISC-V binutils, the AArch64 and RISC-V C compilers (v0.5 model app, v0.7 chat), and QEMU 8.2 (raspi3b)
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu qemu-system-arm cmake
       - name: QEMU 11.1.4 cache (k230 needs QEMU 11; same version as Termux; with this project's orangepi-zero2 patch)
         uses: actions/cache@v4
         with:
@@ -59,7 +59,7 @@ jobs:
           scripts/fetch_model.sh ~/model
           git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
           git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
-          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/$f; done
+          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/$f; done
       - name: Language model tests (v0.5, real weights, compared with llama2.c run.c)
         run: python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --prev-image ~/prev/system.img --out test-results/llm
       - name: Assembly engine tests (v0.6, real weights, compared with llama2.c run.c)
@@ -94,3 +94,61 @@ jobs:
             build/out/llm.bin
             build/out/llm-asm-pi3.img
             build/out/llm-asm.bin
+  k230-chat:
+    # v0.7: the K230 chat. Stand-in models (real Qwen2 tokenizer, tiny random weights) for the
+    # screen, errors and security; then the real Qwen files from Hugging Face against llama.cpp.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RISC-V binutils and C compiler, cmake (llama.cpp reference)
+        run: sudo apt-get update && sudo apt-get install -y binutils-riscv64-linux-gnu gcc-riscv64-linux-gnu cmake
+      - name: QEMU 11.1.4 cache
+        uses: actions/cache@v4
+        with:
+          path: ~/qemu11
+          key: qemu-11.1.4-${{ runner.os }}-ubuntu-24.04-v2-${{ hashFiles('qemu/patches/**', 'scripts/ci_qemu.sh') }}
+      - name: Build QEMU 11.1.4 if not cached
+        run: scripts/ci_qemu.sh "$HOME/qemu11"
+      - name: Build the K230 images (calculator, chat, chat security tests)
+        run: k230/build.sh
+      - name: llama.cpp cache (pinned commit)
+        uses: actions/cache@v4
+        with:
+          path: ~/llama
+          key: llama-627e27c-${{ runner.os }}-ubuntu-24.04-v1
+      - name: llama.cpp reference and its tokenizer test lists
+        run: scripts/ci_llama.sh ~/llama
+      - name: Stand-in test models and the v0.6 K230 image
+        run: |
+          python3 -I tests/k230chat/make_test_models.py ~/llama/llama.cpp/models/ggml-vocab-qwen2.gguf ~/tm
+          mkdir -p ~/prev && curl -fsSL -o ~/prev/system-riscv64.img https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/system-riscv64.img
+      - name: K230 chat tests (boot, screen, functions, errors, security, sizes; QEMU 11.1.4)
+        run: python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --build build/k230/out --models ~/tm --vocab-test ~/llama/llama.cpp/models --prev-image ~/prev/system-riscv64.img --out test-results/k230chat
+      - name: K230 chat security tests catch weakened kernels
+        run: python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --models ~/tm --mutation
+      - name: Calculator kernel unchanged in behaviour (K230 suites on the v0.7 build)
+        run: python3 -I tests/k230/run_tests_k230.py --qemu ~/qemu11/bin/qemu-system-riscv64 --build build/k230/out --out test-results/k230
+      - name: Chat model cache (official Qwen GGUF files, pinned SHA-256)
+        uses: actions/cache@v4
+        with:
+          path: ~/hf
+          key: chat-models-${{ hashFiles('k230/chat/models.txt') }}
+      - name: Real models from Hugging Face (checked against k230/chat/models.txt)
+        run: |
+          scripts/fetch_chat_models.sh ~/hf
+          for r in Qwen/Qwen2.5-0.5B-Instruct-GGUF Qwen/Qwen3-0.6B-GGUF; do echo "$r revision $(curl -fsSL https://huggingface.co/api/models/$r | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"; done
+      - name: Real Qwen models in the chat (QEMU 11.1.4) and against llama.cpp
+        run: python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --build build/k230/out --models ~/tm --real ~/hf --ref ~/llama/ref --suites real,compare --timeout 300 --out test-results/k230chat-real
+      - name: Summary
+        if: always()
+        run: for f in test-results/k230chat/report.md test-results/k230chat-real/report.md; do [ -f "$f" ] && head -40 "$f" >> "$GITHUB_STEP_SUMMARY"; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k230chat-results
+          path: |
+            test-results
+            build/k230/out/chat-k230.img
+            build/k230/out/chat.bin
+            build/k230/out/chat-stack-usage.txt

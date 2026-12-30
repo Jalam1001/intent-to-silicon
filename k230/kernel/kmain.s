@@ -28,6 +28,9 @@ kmain:
     la      t0, kernel_hash_boot
     sd      a0, 0(t0)
 
+.ifdef I2S_LLM
+    call    model_validate              # v0.7: MMU still off, physical addresses
+.endif
     call    mmu_init
     la      a0, msg_mmu
     call    k_puts
@@ -63,6 +66,9 @@ kmain:
     call    k_puts
 2:
     call    app_validate
+.ifdef I2S_LLM
+    call    model_setup                 # v0.7: map model + arena for an APPF_MODEL app
+.endif
     li      a0, 0
     call    load_app
     mv      s0, a0
@@ -345,7 +351,21 @@ load_app:
     call    map_user_page
     addi    s2, s2, 1
     j       5b
-6:  fence.i
+6:
+.ifdef I2S_LLM
+    la      t0, model_mapped            # v0.7: a fresh, zeroed arena for every run
+    ld      t0, 0(t0)
+    beqz    t0, 7f
+    li      t0, SSTATUS_SUM
+    csrs    sstatus, t0
+    li      a0, ARENA_VA
+    li      a1, ARENA_VA + ARENA_SIZE
+    call    zero_range
+    li      t0, SSTATUS_SUM
+    csrc    sstatus, t0
+7:
+.endif
+    fence.i
     sfence.vma
     # trap frame: everything zero except pc, sp and a0 = run number
     la      a0, trap_frame
@@ -405,6 +425,12 @@ handle_user_trap:
     beq     t0, t1, sys_read
     li      t1, SYS_EXIT
     beq     t0, t1, sys_exit
+.ifdef I2S_LLM
+    li      t1, SYS_I2S_MODEL
+    beq     t0, t1, sys_model
+    li      t1, SYS_I2S_TICKS
+    beq     t0, t1, sys_ticks
+.endif
     li      a0, -ENOSYS
 syscall_ret:
     sd      a0, 80(s0)
@@ -470,6 +496,116 @@ sys_read:
     j       syscall_ret
 9:  li      a0, -EBADF
     j       syscall_ret
+
+.ifdef I2S_LLM
+# v0.7, only for an app that declared APPF_MODEL (else -ENOSYS):
+# model() -> a0 = model file address (0 if none), a1 = its size,
+#            a2 = arena address, a3 = arena size
+sys_model:
+    la      t0, app_flags
+    ld      t0, 0(t0)
+    andi    t0, t0, APPF_MODEL
+    beqz    t0, 9f
+    li      a0, 0
+    li      a1, 0
+    li      a2, 0
+    li      a3, 0
+    la      t0, model_mapped
+    ld      t0, 0(t0)
+    beqz    t0, 1f
+    la      t0, model_size              # the size also when the file was refused,
+    ld      a1, 0(t0)                   # so the app can say why
+    la      t0, model_ok
+    ld      t0, 0(t0)
+    beqz    t0, 2f
+    li      a0, MODEL_FILE_VA
+2:  li      a2, ARENA_VA
+    li      a3, ARENA_SIZE
+1:  sd      a1, 88(s0)
+    sd      a2, 96(s0)
+    sd      a3, 104(s0)
+    j       syscall_ret
+9:  li      a0, -ENOSYS
+    j       syscall_ret
+# ticks() -> a0 = time CSR (10 MHz), a1 = its frequency
+sys_ticks:
+    la      t0, app_flags
+    ld      t0, 0(t0)
+    andi    t0, t0, APPF_MODEL
+    beqz    t0, 9b
+    rdtime  a0
+    li      a1, TIME_HZ
+    sd      a1, 88(s0)
+    j       syscall_ret
+
+# model_validate(): MMU off. The model region holds the file size (64-bit) and,
+# one page later, the file. Accept a GGUF file of version 2 or 3 whose size
+# fits the region; the app checks the rest of the file itself.
+model_validate:
+    addi    sp, sp, -16
+    sd      ra, 0(sp)
+    la      t0, model_ok
+    sd      zero, 0(t0)
+    li      t0, MODEL_INFO_PA
+    ld      t1, 0(t0)
+    la      t2, model_size
+    sd      t1, 0(t2)
+    li      t3, 24
+    bltu    t1, t3, 8f                  # no size or too small: no model loaded
+    li      t3, MODEL_MAX
+    bgtu    t1, t3, 7f
+    li      t0, MODEL_FILE_PA
+    lwu     t1, 0(t0)
+    li      t2, GGUF_MAGIC
+    bne     t1, t2, 6f
+    lwu     t1, 4(t0)
+    addi    t1, t1, -2
+    li      t2, 1
+    bgtu    t1, t2, 6f
+    la      t0, model_ok
+    li      t1, 1
+    sd      t1, 0(t0)
+    la      a0, msg_model
+    call    k_puts
+    li      t0, MODEL_FILE_PA
+    lwu     a0, 4(t0)
+    call    k_putdec
+    la      a0, msg_model2
+    call    k_puts
+    la      t0, model_size
+    ld      a0, 0(t0)
+    call    k_putdec
+    la      a0, msg_model3
+    call    k_puts
+    j       9f
+6:  la      a0, msg_nogguf
+    j       5f
+7:  la      a0, msg_toobig
+    j       5f
+8:  la      a0, msg_nomodel
+5:  call    k_puts
+9:  ld      ra, 0(sp)
+    addi    sp, sp, 16
+    ret
+
+# model_setup(): map the model and the arena for an app that declared APPF_MODEL
+model_setup:
+    la      t0, app_flags
+    ld      t0, 0(t0)
+    andi    t0, t0, APPF_MODEL
+    beqz    t0, 1f
+    addi    sp, sp, -16
+    sd      ra, 0(sp)
+    call    model_map
+    la      t0, model_mapped
+    li      t1, 1
+    sd      t1, 0(t0)
+    la      a0, msg_arena
+    call    k_puts
+    ld      ra, 0(sp)
+    addi    sp, sp, 16
+1:  ret
+.endif
 
 # exit(status): report, check integrity, halt the system
 sys_exit:
@@ -648,6 +784,15 @@ msg_badapp:   .asciz "[kernel] application header invalid\n"
 msg_toomany:  .asciz "[kernel] too many restarts\n"
 msg_stopped:  .asciz "[kernel] application stopped\n"
 msg_halt:     .asciz "[kernel] system halt\n"
+.ifdef I2S_LLM
+msg_model:    .asciz "[kernel] model file: GGUF version "
+msg_model2:   .asciz ", "
+msg_model3:   .asciz " bytes at 0x40001000, read-only for the app\n"
+msg_nogguf:   .asciz "[kernel] model file: not a GGUF file (version 2 or 3); the app gets no model\n"
+msg_toobig:   .asciz "[kernel] model file: larger than the 1 GiB model region; the app gets no model\n"
+msg_nomodel:  .asciz "[kernel] model file: none loaded; the app gets no model\n"
+msg_arena:    .asciz "[kernel] model mapped R-- at 0xC0001000, working memory 268,435,456 B RW- at 0x100000000 (zeroed every run), neither executable\n"
+.endif
 msg_timer:    .ascii "[kernel] timer: supervisor timer (Sstc), 100 ticks per second from the 10 MHz time counter; "
               .asciz "an application that runs 5 s in U-mode without a system call is stopped\n"
 msg_tstop:    .asciz "\n[kernel] timer: "
@@ -699,4 +844,9 @@ app_rx_pages:     .space 8
 app_rw_pages:     .space 8
 app_rw_va:        .space 8
 app_flags:        .space 8
+.ifdef I2S_LLM
+model_ok:         .space 8
+model_size:       .space 8
+model_mapped:     .space 8
+.endif
 run_number:       .space 8

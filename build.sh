@@ -120,6 +120,10 @@ if [ "${SKIP_K230:-0}" != 1 ]; then
   k230/build.sh "$B/k230" >/dev/null
   cp "$B/k230/out/system-riscv64.img" "$B/k230/out/sectest-riscv64.img" "$OUT/"
   IMGS+=(system-riscv64.img sectest-riscv64.img)
+  if [ "${SKIP_CHAT:-0}" != 1 ]; then   # v0.7: the K230 chat (k230/build.sh)
+    cp "$B/k230/out/chat-k230.img" "$B/k230/out/chatsec-k230.img" "$B/k230/out/sectest-chat-k230.img" "$B/k230/out/chat.bin" "$OUT/"
+    IMGS+=(chat-k230.img chatsec-k230.img sectest-chat-k230.img)
+  fi
 fi
 if [ "${SKIP_H616:-0}" != 1 ]; then
   CROSS="$CROSS" h616/build.sh "$B/h616" >/dev/null

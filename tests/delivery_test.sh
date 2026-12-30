@@ -44,7 +44,7 @@ printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$H6_BIN" > "$W/bin/qemu-h616"
 chmod +x "$W/bin/qemu-h616"
 unset I2S_QEMU_H616 I2S_FETCH_QEMU
 # checksums over the release files present in a directory
-sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s llm-pi3.img llm-asm-pi3.img stories15M.i2sm; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
+sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s llm-pi3.img llm-asm-pi3.img stories15M.i2sm chat-k230.img chat-models.txt; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
 
 # flip one byte (XOR 0xFF) so the file really changes
 flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
@@ -57,8 +57,8 @@ build_release() {   # version
   echo "$v" > "$src/VERSION"
   (cd "$src" && ./build.sh >/dev/null && scripts/make_release.sh build "$W/srv/v$v" >/dev/null) || { echo "build of $v failed"; exit 1; }
   # laid out like the real v0.1-v0.4 releases: no language model image (v0.12-llm below adds it)
-  rm -f "$W/srv/v$v/llm-pi3.img" "$W/srv/v$v/llm-asm-pi3.img"
-  sed -i '/^llm_/d; s/^targets=arm64 riscv64 h616 llm\( llm-asm\)\?$/targets=arm64 riscv64 h616/' "$W/srv/v$v/manifest.txt"; sums "$W/srv/v$v"
+  rm -f "$W/srv/v$v/llm-pi3.img" "$W/srv/v$v/llm-asm-pi3.img" "$W/srv/v$v/chat-k230.img" "$W/srv/v$v/chat-models.txt"
+  sed -i '/^llm_/d; /^chat_/d; s/^targets=arm64 riscv64 h616.*$/targets=arm64 riscv64 h616/' "$W/srv/v$v/manifest.txt"; sums "$W/srv/v$v"
 }
 mkdir -p "$W/srv"
 build_release 0.1
@@ -122,6 +122,25 @@ mkrel v0.14-llm v0.12-llm
 # v0.15-asm: a v0.6-layout release, adding the assembly engine image (same model file)
 mkrel v0.15-asm v0.14-llm
 cp "$W/src-0.2/build/out/llm-asm-pi3.img" "$W/srv/v0.15-asm/"; sums "$W/srv/v0.15-asm"
+# v0.16-chat: a v0.7-layout release, adding the K230 chat image and its model list. The
+# models are stand-ins (the real Qwen2 tokenizer, tiny random weights) served in Hugging
+# Face's URL layout by the same test server; the real Qwen files are tested in tests/k230chat.
+VOCAB="${I2S_CHAT_VOCAB:-$W/ggml-vocab-qwen2.gguf}"
+VOCAB_SHA=44c2f46b715f585c6ab513970e8a006bfa5badd6108560054921cf598d154d8c
+[ -f "$VOCAB" ] || curl -fsSL -o "$VOCAB" https://raw.githubusercontent.com/ggml-org/llama.cpp/627e27c65c9c6aa9f737683cecba7d93dff4b99b/models/ggml-vocab-qwen2.gguf
+[ "$(sha256sum "$VOCAB" | awk '{print $1}')" = "$VOCAB_SHA" ] || { echo "ggml-vocab-qwen2.gguf: wrong SHA-256"; exit 1; }
+python3 -I "$ROOT/tests/k230chat/make_test_models.py" "$VOCAB" "$W/tm" >/dev/null || { echo "chat test models failed"; exit 1; }
+mkdir -p "$W/srv/hf/test/tiny-GGUF" "$W/srv/hf/test/tiny3-GGUF" "$W/srv/hf/test/bad-GGUF"
+cp "$W/tm/tiny.gguf" "$W/srv/hf/test/tiny-GGUF/"; cp "$W/tm/tiny-qwen3.gguf" "$W/srv/hf/test/tiny3-GGUF/"
+cp "$W/tm/tiny.gguf" "$W/srv/hf/test/bad-GGUF/bad.gguf"; flip "$W/srv/hf/test/bad-GGUF/bad.gguf" 7000
+mline() { printf '%s|%s|%s|%s|%s\n' "$1" "$2" "$(wc -c < "$3" | tr -d ' ')" "$(sha256sum "$3" | awk '{print $1}')" "$4"; }
+mkrel v0.16-chat v0.15-asm
+cp "$W/src-0.2/build/out/chat-k230.img" "$W/srv/v0.16-chat/"
+{ echo "# test list"
+  mline tiny "Tiny test" "$W/tm/tiny.gguf" test/tiny-GGUF/resolve/main/tiny.gguf
+  mline tiny3 "Tiny Qwen3 test" "$W/tm/tiny-qwen3.gguf" test/tiny3-GGUF/resolve/main/tiny-qwen3.gguf
+  mline bad "Changed file" "$W/tm/tiny.gguf" test/bad-GGUF/resolve/main/bad.gguf; } > "$W/srv/v0.16-chat/chat-models.txt"
+sed -i 's/^targets=.*/& chat/' "$W/srv/v0.16-chat/manifest.txt"; sums "$W/srv/v0.16-chat"
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -131,7 +150,7 @@ start_server() {
 stop_server() { kill "$SERVER_PID" 2>/dev/null; wait "$SERVER_PID" 2>/dev/null; SERVER_PID=""; }
 latest() { echo "$1" > "$W/srv/LATEST"; }
 
-export I2S_HOME="$W/home" I2S_BASE_URL="http://127.0.0.1:$PORT" I2S_REPO="test/intent-to-silicon"
+export I2S_HOME="$W/home" I2S_BASE_URL="http://127.0.0.1:$PORT" I2S_REPO="test/intent-to-silicon" I2S_HF_BASE="http://127.0.0.1:$PORT"
 export PATH="$W/bin:$PATH"
 
 # The launcher is a copy, as on a phone, because run.sh may replace itself.
@@ -431,6 +450,78 @@ PY
 printf '\n===== interactive menu, v0.6 layout\n%s\n' "$OUT" >> "$LOG"
 check "ASM: interactive menu offers five targets, the assembly engine by default on first use" 'has "Choose 1, 2, 3, 4 or 5 [5]:" && has "5) ARM64   Raspberry Pi 3B        (story writer, engine in hand-written assembly, v0.6)"'
 check "ASM: Enter starts the assembly engine, /quit halts" 'has "'"'"'llm-stories-asm'"'"' at EL0" && has "Goodbye." && has "System halted."'
+
+# The K230 chat (v0.7): chat-k230.img and chat-models.txt come with the release; a model
+# file is downloaded from "Hugging Face" (the test server) when it is first chosen.
+run_chat() {   # args... ; plain mode, one question, /quit
+  OUT="$( (sleep "${CHAT_WAIT:-4}"; printf '/plain on\n'; sleep 0.5; printf '/long 5\n'; sleep 0.5; printf 'Hello there\n'; sleep 3; printf '/quit\n'; sleep 1) \
+          | timeout 60 bash "$LAUNCHER" "$@" 2>&1)"; RC=$?
+  printf '\n===== bash run.sh %s (exit %s)\n%s\n' "$*" "$RC" "$OUT" >> "$LOG"
+}
+chatted() { has "[kernel] starting 'chat' in U-mode" && has "[plain mode]" && has "reply 5 tokens in" && has "[chat] stopping the K230" && has "'chat' exited with status 0"; }
+rm -rf "$I2S_HOME"; latest v0.16-chat; CHAT_WAIT=6 run_chat --target chat --model tiny
+check "CHAT: install brings verified chat-k230.img and chat-models.txt" 'has "Installed v0.16-chat" && grep -q " chat-k230.img$" "$I2S_HOME/releases/v0.16-chat/SHA256SUMS" && grep -q " chat-models.txt$" "$I2S_HOME/releases/v0.16-chat/SHA256SUMS"'
+check "CHAT: the chosen model is downloaded once and its SHA-256 checked" 'has "Downloading Tiny test" && has "Checksum OK (SHA-256" && [ -f "$I2S_HOME/models/tiny.gguf" ] && [ -f "$I2S_HOME/models/tiny.gguf.ok" ]'
+check "CHAT: the launcher names the program, the model size and the k230 machine" 'has "Starting the K230 chat:" && has "byte program + 16 MB model," && has "QEMU machine k230. /quit stops it (or Ctrl-A then X)."'
+check "CHAT: the chat starts with the model, answers and /quit stops the K230" chatted
+check "CHAT: the kernel checked and mapped the model file read-only" 'has "model file: GGUF version 3" && has "model mapped R-- at 0xC0001000"'
+run_chat --offline --target chat
+check "CHAT: offline, the stored model is used without a download, and the choice is remembered" '! has "Downloading" && chatted && [ "$(cat "$I2S_HOME/target")" = chat ] && [ "$(cat "$I2S_HOME/chat-model")" = tiny ]'
+run_chat --offline --target chat --model tiny3
+check "CHAT: offline, a model not downloaded yet is reported" 'has "Tiny Qwen3 test is not downloaded yet" && [ "$RC" -ne 0 ]'
+run_chat --target qwen --model tiny3
+check "CHAT: a second model is downloaded and used (alias qwen)" 'has "Downloading Tiny Qwen3 test" && chatted'
+run_chat --target chat --model bad
+check "CHAT: a model file whose SHA-256 does not match is refused and not kept" 'has "Changed file failed verification" && ! has "Starting the K230 chat" && [ ! -e "$I2S_HOME/models/bad.gguf" ] && [ ! -e "$I2S_HOME/models/bad.gguf.part" ]'
+flip "$I2S_HOME/models/tiny.gguf" 9000; touch -d "2020-01-01" "$I2S_HOME/models/tiny.gguf"
+run_chat --target chat --model tiny
+check "CHAT: a stored model changed on disk is noticed and fetched again" 'has "Downloading Tiny test" && chatted'
+run_chat --offline --target chat --model "$W/tm/tiny-qwen3.gguf"
+check "CHAT: a GGUF file of your own is checked, saved in the list and used" 'has "GGUF file, 16 MB: OK" && has "fits in the K230 model memory (1 GB): OK" && has "Saved as model 5 in the list" && chatted && grep -qxF "$W/tm/tiny-qwen3.gguf" "$I2S_HOME/models/own.list"'
+run_chat --offline --target chat --model "$W/tm/not-gguf.bin"
+check "CHAT: a file that is not GGUF is refused before QEMU starts" 'has "is not a GGUF file" && ! has "Starting the K230 chat" && [ "$RC" -ne 0 ]'
+run_chat --offline --target chat --model "$W/tm/too-big.gguf"
+check "CHAT: a file bigger than the 1 GB model memory is refused" 'has "the K230 chat has 1 GB of memory for the model" && ! has "Starting the K230 chat" && [ "$RC" -ne 0 ]'
+run_chat --offline --target chat --use v0.15-asm
+check "CHAT: a release without the chat says so" 'has "has no K230 chat (it arrived in v0.7)" && [ "$RC" -ne 0 ]'
+run --offline --target riscv64 --use v0.16-chat
+check "CHAT: the K230 calculator still starts from the chat release" booted_rv 0.2
+run --offline --target pi3
+check "CHAT: the Pi 3 calculator still starts from the chat release" booted 0.2
+LLM_WAIT=6 run_llm --offline --target asm
+check "CHAT: the assembly story engine still starts from the chat release" told_asm 0.2
+# the six-way menu and the model menu, in a real terminal
+rm -f "$I2S_HOME/target" "$I2S_HOME/chat-model"
+OUT="$(python3 -I - "$LAUNCHER" <<'PY'
+import os, pty, sys, time, select
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", sys.argv[1], "--offline"])
+buf = b""
+def until(s, t=60):
+    global buf
+    end = time.time() + t
+    while s.encode() not in buf and time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try: buf += os.read(fd, 65536)
+            except OSError: break
+until("Choose 1, 2, 3, 4, 5 or 6"); os.write(fd, b"\r")
+until("Chat on the K230: which model?"); until("]: "); os.write(fd, b"1\r")
+until("[chat] ready"); time.sleep(0.5); os.write(fd, b"/quit\r"); until("system halt", 20)
+sys.stdout.write(buf.decode("utf-8", "replace"))
+PY
+)"
+printf '\n===== interactive menu, v0.7 layout\n%s\n' "$OUT" >> "$LOG"
+check "CHAT: the menu offers six targets, the chat by default on first use" 'has "Choose 1, 2, 3, 4, 5 or 6 [6]:" && has "6) RISC-V  Kendryte K230     (chat with a"'
+check "CHAT: the model menu lists the models with their state and your own files" 'has "1) Tiny test" && has "downloaded, checksum OK" && has "2) Tiny Qwen3 test" && has "4) A GGUF file of my own" && has "5) tiny-qwen3.gguf"'
+check "CHAT: picking 1 starts the chat screen; /quit halts" 'has "INTENT TO SILICON  CHAT   K230 v0.7" && has "Tiny test  Q8_0  16 MB" && has "system halt"'
+# The released v0.6 launcher (on the phone now) updating to a v0.7-layout release
+OLDHOME="$W/oldhome6"; latest v0.16-chat
+mkdir -p "$W/phone6"; cp "$ROOT/tests/fixtures/run-v0.6.sh" "$W/phone6/run.sh"
+OUT="$( (sleep 2.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 60 bash "$W/phone6/run.sh" --target arm64 2>&1)"; RC=$?
+printf '\n===== bash run-v0.6.sh --target arm64 (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.6 launcher: updates itself, then the new launcher adds the chat image and model list" 'has "Updated run.sh to the launcher from v0.16-chat" && has "incomplete or damaged; installing it again" && [ -f "$OLDHOME/releases/v0.16-chat/chat-k230.img" ] && [ -f "$OLDHOME/releases/v0.16-chat/chat-models.txt" ] && booted 0.2'
 
 # The released v0.5 launcher (on the phone now) updating to a v0.6-layout release:
 # it fetches the files it knows, replaces itself, and the new run.sh adds llm-asm-pi3.img.

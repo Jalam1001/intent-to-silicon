@@ -42,6 +42,8 @@ class Screen:
                 i += m.end()
                 if cmd == "H":
                     self.r = self.c = 0
+                elif cmd == "G":
+                    self.c = max(int(args or "1") - 1, 0)
                 elif cmd == "J":
                     if args == "2":
                         for r in range(self.rows):

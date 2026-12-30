@@ -1,0 +1,6 @@
+# models.txt - the models run.sh offers for the K230 chat (choice 6), v0.7.
+# One per line: id|name shown in the menu|file size in bytes|SHA-256|path on Hugging Face
+# The files are the official GGUF files of their makers, unchanged; run.sh
+# downloads each once, checks its SHA-256 and keeps it in ~/.intent-to-silicon/models.
+qwen2.5-0.5b|Qwen2.5 0.5B Instruct|675710816|ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e|Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf
+qwen3-0.6b|Qwen3 0.6B|639446688|9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031|Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf

@@ -4,7 +4,8 @@ name: release
 # sdcard-h616.img (Orange Pi Zero 2), qemu-system-aarch64-i2s (this project's
 # QEMU with the orangepi-zero2 machine, built for Android Termux and tested in a
 # Termux container by termux-qemu.yml), manifest.txt, SHA256SUMS, run.sh, the
-# Pi 3 SD card package and the test reports to that release.
+# Pi 3 SD card package and the test reports to that release. From v0.7 also
+# chat-k230.img and chat-models.txt (the Qwen files stay on Hugging Face).
 on:
   release:
     types: [published]
@@ -23,7 +24,7 @@ jobs:
   release:
     needs: termux-qemu
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 175
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -34,7 +35,7 @@ jobs:
       - name: Tag must match VERSION
         run: test "v$(tr -d ' \n' < VERSION)" = "$TAG" || { echo "VERSION file says $(cat VERSION), tag is $TAG"; exit 1; }
       - name: Install AArch64 and RISC-V binutils, and QEMU 8.2 (raspi3b)
-        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu qemu-system-arm
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu qemu-system-arm cmake
       - name: QEMU 11.1.4 cache
         uses: actions/cache@v4
         with:
@@ -49,9 +50,17 @@ jobs:
           scripts/fetch_model.sh ~/model
           git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
           git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
-          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/$f; done
+          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/$f; done
+      - name: K230 chat (v0.7) - llama.cpp reference, stand-in models, the official Qwen files
+        run: |
+          scripts/ci_llama.sh ~/llama
+          python3 -I tests/k230chat/make_test_models.py ~/llama/llama.cpp/models/ggml-vocab-qwen2.gguf ~/tm
+          scripts/fetch_chat_models.sh ~/hf
       - name: Tests
         run: |
+          python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --models ~/tm --vocab-test ~/llama/llama.cpp/models --prev-image ~/prev/system-riscv64.img --out test-results/k230chat
+          python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --models ~/tm --mutation
+          python3 -I tests/k230chat/run_tests_chat.py --qemu ~/qemu11/bin/qemu-system-riscv64 --models ~/tm --real ~/hf --ref ~/llama/ref --suites real,compare --timeout 300 --out test-results/k230chat-real
           python3 -I tests/run_tests.py --out test-results
           tests/mutation_test.sh
           DELIVERY_OUT=test-results I2S_QEMU_RISCV=~/qemu11/bin/qemu-system-riscv64 I2S_QEMU_H616=~/qemu11/bin/qemu-system-aarch64 tests/delivery_test.sh
@@ -84,11 +93,12 @@ jobs:
           cp test-results/report.md release/test-report.md
           cp test-results/k230/report.md release/test-report-riscv64.md
           cp test-results/h616/report.md release/test-report-h616.md
+          cat test-results/k230chat/report.md test-results/k230chat-real/report.md > release/test-report-chat.md
           scripts/make_sdcard.sh
           cp build/out/pi3-sdcard-v*.zip release/
           (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
-        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip release/llm-pi3.img release/llm-asm-pi3.img release/stories15M.i2sm release/test-report-llm.md release/test-report-llm-asm.md release/test-report-llm-compare.md --clobber
+        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip release/llm-pi3.img release/llm-asm-pi3.img release/stories15M.i2sm release/test-report-llm.md release/test-report-llm-asm.md release/test-report-llm-compare.md release/chat-k230.img release/chat-models.txt release/test-report-chat.md --clobber
       - name: Release title and notes from docs/releases (when published with an empty description)
         run: |
           body="$(gh release view "$TAG" --json body -q .body)"

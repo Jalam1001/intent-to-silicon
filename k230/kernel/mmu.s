@@ -151,6 +151,43 @@ unmap_user_pages:
     sfence.vma
     ret
 
+.ifdef I2S_LLM
+.global model_map
+# model_map(): v0.7, for an app with APPF_MODEL when the model file checked out:
+# root[3] = 1 GiB leaf for the model region (R-- U), root[4] -> l1_arena with
+# 2 MiB leaves for the arena (RW- U). No X anywhere.
+model_map:
+    li      t0, MODEL_INFO_PA
+    li      t1, PTE_V | PTE_R | PTE_U | PTE_A
+.ifdef MUT_MODEL_WRITABLE
+    li      t1, PTE_V | PTE_R | PTE_W | PTE_U | PTE_A | PTE_D
+.endif
+    LEAF    t0, t1, t2
+    la      t3, pt_root
+    sd      t2, 3*8(t3)
+    la      t4, pt_l1_arena
+    srli    t5, t4, 12
+    slli    t5, t5, 10
+    ori     t5, t5, PTE_V
+    sd      t5, 4*8(t3)
+    li      t0, ARENA_PA
+    li      t6, ARENA_PA + ARENA_SIZE
+.ifdef MUT_ARENA_EXEC
+    li      t1, PTE_V | PTE_R | PTE_W | PTE_X | PTE_U | PTE_A | PTE_D
+.else
+    li      t1, PTE_V | PTE_R | PTE_W | PTE_U | PTE_A | PTE_D
+.endif
+1:  bgeu    t0, t6, 2f
+    LEAF    t0, t1, t2
+    sd      t2, 0(t4)
+    addi    t4, t4, 8
+    li      t5, 0x200000
+    add     t0, t0, t5
+    j       1b
+2:  sfence.vma
+    ret
+.endif
+
 .section .bss
 .balign 4096
 .global pt_root
@@ -161,3 +198,6 @@ pt_l1_user: .space 4096
 pt_l0_user: .space 4096
 pt_l1_io:   .space 4096
 pt_l0_io:   .space 4096
+.ifdef I2S_LLM
+pt_l1_arena: .space 4096
+.endif

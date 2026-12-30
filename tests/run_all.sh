@@ -98,6 +98,23 @@ k230/verify_assembly.sh > "$R/k230-verify_assembly.log" 2>&1 && r=PASS || r=FAIL
 note "all RISC-V target code is assembly" "$r ($(tail -1 "$R/k230-verify_assembly.log"))" "k230-verify_assembly.log"
 cp build/out/sizes-riscv64.md "$R/sizes-riscv64.md" 2>/dev/null
 
+# v0.7 K230 chat: stand-in models (real Qwen2 tokenizer, tiny random weights); real Qwen files
+# with I2S_CHAT_REAL=dir of the GGUF files and I2S_LLAMA=dir from scripts/ci_llama.sh
+VOC="${I2S_CHAT_VOCAB:-${TMPDIR:-/tmp}/ggml-vocab-qwen2.gguf}"
+[ -f "$VOC" ] || curl -fsSL -o "$VOC" https://raw.githubusercontent.com/ggml-org/llama.cpp/627e27c65c9c6aa9f737683cecba7d93dff4b99b/models/ggml-vocab-qwen2.gguf
+python3 -I tests/k230chat/make_test_models.py "$VOC" "$R/chat-test-models" > /dev/null
+CA=(); [ -n "${I2S_LLAMA:-}" ] && CA+=(--vocab-test "$I2S_LLAMA/llama.cpp/models"); [ -n "${I2S_PREV_RISCV_IMAGE:-}" ] && CA+=(--prev-image "$I2S_PREV_RISCV_IMAGE")
+python3 -I tests/k230chat/run_tests_chat.py --qemu "$RQ" --models "$R/chat-test-models" "${CA[@]}" --out "$R/k230chat" > "$R/k230chat.txt" 2>&1 && r=PASS || r=FAIL
+note "K230 chat suites (QEMU ${RV:-missing})" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/k230chat.txt" | tail -1))" "k230chat/report.md"
+python3 -I tests/k230chat/run_tests_chat.py --qemu "$RQ" --models "$R/chat-test-models" --mutation > "$R/k230chat-mutation.txt" 2>&1 && r=PASS || r=FAIL
+note "K230 chat: weakened kernels caught" "$r ($(tail -1 "$R/k230chat-mutation.txt"))" "k230chat-mutation.txt"
+if [ -n "${I2S_CHAT_REAL:-}" ] && [ -n "${I2S_LLAMA:-}" ]; then
+  python3 -I tests/k230chat/run_tests_chat.py --qemu "$RQ" --models "$R/chat-test-models" --real "$I2S_CHAT_REAL" --ref "$I2S_LLAMA/ref" \
+    --suites real,compare --timeout 300 --out "$R/k230chat-real" > "$R/k230chat-real.txt" 2>&1 && r=PASS || r=FAIL
+  note "K230 chat, real Qwen models against llama.cpp (QEMU ${RV:-missing})" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/k230chat-real.txt" | tail -1))" "k230chat-real/report.md"
+fi
+rm -rf "$R/chat-test-models"
+
 # 8b. Orange Pi Zero 2 / H616: every suite, weakened kernels, assembly only
 HQ="${I2S_QEMU_H616:-$PQ}"
 HV="$("$HQ" --version 2>/dev/null | head -1 | awk '{print $4}')"

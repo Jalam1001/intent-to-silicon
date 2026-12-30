@@ -9,6 +9,9 @@ from a directory laid out as  <root>/<tag>/<file>, with the latest tag named in
 connection) cannot be forced on github.com. The same run.sh is also tested
 against the real GitHub release.
 
+From v0.7 it also stands in for Hugging Face downloads (the chat models):
+  /<org>/<repo>/resolve/<revision>/<file>   from <root>/hf/<org>/<repo>/<file>
+
 Set <root>/CUT to "<tag>/<file> <bytes>" to make the server send only the first
 <bytes> bytes of that file and then drop the connection.
 
@@ -40,6 +43,19 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", "2")
             self.end_headers()
             self.wfile.write(b"ok")
+            return
+        if len(parts) == 5 and parts[2] == "resolve":
+            org, repo, name = parts[0], parts[1], parts[4]
+            path = os.path.join(ROOT, "hf", org, repo, name)
+            if ".." in (org, repo, name) or not os.path.isfile(path):
+                self.send_error(404)
+                return
+            with open(path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
             return
         if len(parts) == 6 and parts[2:4] == ["releases", "download"]:
             tag, name = parts[4], parts[5]

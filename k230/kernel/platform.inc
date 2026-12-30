@@ -102,3 +102,24 @@
 .equ TICK_STEPS,    TIME_HZ / TICK_HZ
 .equ RUN_LIMIT_S,   5                   # seconds in U-mode without a system call
 .equ RUN_LIMIT_TICKS, TICK_HZ * RUN_LIMIT_S
+
+# ---- v0.7: language model chat (only in images built with I2S_LLM) ----
+# QEMU's loader puts the model file (GGUF, as downloaded from Hugging Face) at
+# MODEL_FILE_PA and its size as a 64-bit word at MODEL_INFO_PA. PMP opens the
+# 1 GiB model region read-only and the 256 MiB working memory (arena)
+# read-write to S/U-mode; the kernel maps them for an app that declares
+# APPF_MODEL: the model as one 1 GiB page R-- U at MODEL_VA, the arena as
+# 2 MiB pages RW- U at ARENA_VA, neither executable.
+.equ MODEL_INFO_PA,  0x40000000
+.equ MODEL_FILE_PA,  0x40001000
+.equ MODEL_REGION,   0x40000000
+.equ MODEL_MAX,      0x3FFFF000         # largest model file (1 GiB minus the info page)
+.equ MODEL_VA,       0xC0000000
+.equ MODEL_FILE_VA,  0xC0001000
+.equ ARENA_PA,       0x30000000
+.equ ARENA_SIZE,     0x10000000         # 256 MiB
+.equ ARENA_VA,       0x100000000
+.equ SYS_I2S_MODEL,  500
+.equ SYS_I2S_TICKS,  501
+.equ APPF_MODEL,     4
+.equ GGUF_MAGIC,     0x46554747         # "GGUF"

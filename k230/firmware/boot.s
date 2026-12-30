@@ -58,6 +58,15 @@ _boot:
     li      t0, (UART0_BASE + 0x7FF) >> 2
     csrw    pmpaddr2, t0
     li      t0, 0x1B1F18                # cfg2=NAPOT|R|W, cfg1=NAPOT|R|W|X, cfg0=NAPOT
+.ifdef I2S_LLM
+    # v0.7 chat image: entry 3: arena [0x30000000, +256 MiB) RW, entry 4:
+    # model region [0x40000000, +1 GiB) read-only, for S/U
+    li      t1, (ARENA_PA + ARENA_SIZE / 2 - 1) >> 2
+    csrw    pmpaddr3, t1
+    li      t1, (MODEL_INFO_PA + MODEL_REGION / 2 - 1) >> 2
+    csrw    pmpaddr4, t1
+    li      t0, 0x191B1B1F18            # cfg4=NAPOT|R, cfg3=NAPOT|R|W, then as above
+.endif
 .ifdef MUT_PMP_OPEN
     li      t0, 0x1B1F1F                # test-only mutant: boot region open (RWX)
 .endif

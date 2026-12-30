@@ -10,6 +10,8 @@
 #   llm-pi3.img   ARM64 image with the language model app for the Raspberry Pi 3, from v0.5
 #   llm-asm-pi3.img  the same app written in ARM64 assembly, from v0.6
 #   stories15M.i2sm  the model file run.sh loads at 0x08000000 (only when MODEL_FILE=path is set)
+#   chat-k230.img the K230 kernel with the chat app for small GGUF models, from v0.7
+#   chat-models.txt  the models run.sh offers for the chat (downloaded from Hugging Face on first use)
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
 #   run.sh        the Termux launcher, so run.sh can update itself
 #   SHA256SUMS    SHA-256 of every file above except sizes*.md
@@ -37,6 +39,9 @@ fi
 if [ -n "${MODEL_FILE:-}" ]; then
   cp "$MODEL_FILE" "$OUT/stories15M.i2sm"; LFILES+=(stories15M.i2sm)
 fi
+if [ -f "$B/out/chat-k230.img" ]; then
+  cp "$B/out/chat-k230.img" "$OUT/"; cp k230/chat/models.txt "$OUT/chat-models.txt"; LFILES+=(chat-k230.img chat-models.txt)
+fi
 QFILES=()
 if [ -n "${QEMU_TERMUX:-}" ]; then
   cp "$QEMU_TERMUX" "$OUT/qemu-system-aarch64-i2s"; chmod 755 "$OUT/qemu-system-aarch64-i2s"
@@ -63,7 +68,7 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
-  echo "targets=arm64 riscv64 h616$( [ -f "$OUT/llm-pi3.img" ] && echo ' llm')$( [ -f "$OUT/llm-asm-pi3.img" ] && echo ' llm-asm')"
+  echo "targets=arm64 riscv64 h616$( [ -f "$OUT/llm-pi3.img" ] && echo ' llm')$( [ -f "$OUT/llm-asm-pi3.img" ] && echo ' llm-asm')$( [ -f "$OUT/chat-k230.img" ] && echo ' chat')"
   rv() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-riscv64.json" "$1"; }
   echo "riscv64_image=system-riscv64.img"
   echo "riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)"
@@ -118,6 +123,18 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
     echo "llm_model=stories15M.i2sm (karpathy/tinyllamas stories15M.bin and llama2.c tokenizer.bin, MIT)"
     echo "llm_model_bytes=$(wc -c < "$OUT/stories15M.i2sm" | tr -d ' ')"
     echo "llm_model_sha256=$(sha256sum "$OUT/stories15M.i2sm" | awk '{print $1}')"
+  fi
+  if [ -f "$OUT/chat-k230.img" ]; then
+    echo "chat_image=chat-k230.img"
+    echo "chat_board=Kendryte K230 (QEMU k230: one XuanTie C908 core, no vector unit, 2 GiB)"
+    echo "chat_qemu_command=qemu-system-riscv64 -M k230 -bios chat-k230.img -device loader,file=MODEL.gguf,addr=0x40001000,force-raw=on -device loader,addr=0x40000000,data=SIZE,data-len=8 -nographic -no-reboot"
+    echo "chat_image_bytes=$(wc -c < "$OUT/chat-k230.img" | tr -d ' ')"
+    echo "chat_image_sha256=$(sha256sum "$OUT/chat-k230.img" | awk '{print $1}')"
+    echo "chat_app_bytes=$(wc -c < "$B/out/chat.bin" | tr -d ' ')"
+    echo "chat_app_language=C (freestanding, no libc); reads GGUF files (Qwen2, Qwen3, Llama layouts; Q8_0, Q4_0, F16, BF16, F32 weights)"
+    echo "chat_model_load_address=0x40001000 (size word at 0x40000000, name at 0x40000010), mapped read-only at 0xC0001000"
+    echo "chat_arena=0x30000000, 268435456 bytes, mapped at 0x100000000"
+    echo "chat_models=chat-models.txt"
   fi
   echo "firmware_blobs=none"
   echo "source_commit=$COMMIT$DIRTY"
