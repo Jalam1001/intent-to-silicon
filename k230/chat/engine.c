@@ -326,6 +326,7 @@ static float dot_q8_0(const u8 *w, int nb) {
             si += (long)((i64)a >> 56) * ((i64)b >> 56);
         }
 #else
+        const i8 *wq = (const i8 *)(w + 2);
         for (int j = 0; j < 32; j += 4) si += wq[j] * xq[j] + wq[j + 1] * xq[j + 1] + wq[j + 2] * xq[j + 2] + wq[j + 3] * xq[j + 3];
 #endif
         s += (float)si * (H2F(w) * dx[b]);

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""gguf_tool.py - small GGUF reader/writer for the v0.7 chat tests (standard library + numpy).
+"""gguf_tool.py - small GGUF reader/writer for the v0.7 chat tests (standard library only).
 
   gguf_tool.py info FILE                       list metadata (short) and tensor types
   gguf_tool.py fake VOCAB.gguf OUT.gguf SHAPE  write a stand-in model: tokenizer copied
                                                from VOCAB.gguf, random Q8_0 weights of the
                                                exact shape of SHAPE (qwen2.5-0.5b, qwen3-0.6b, tiny)
 """
-import struct, sys
-import numpy as np
+import array, math, random, statistics, struct, sys
 
 T_F32, T_F16, T_Q8_0 = 0, 1, 8
 SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
@@ -25,7 +24,7 @@ class R:
         if t == 9:
             et = s.u('<I'); n = s.u('<Q')
             if et == 8: return (et, [s.str() for _ in range(n)])
-            a = np.frombuffer(s.b, dtype=np.dtype(FMT[et][1:]).newbyteorder('<'), count=n, offset=s.o); s.o += n * SIZES[et]
+            a = list(struct.unpack_from('<%d%s' % (n, FMT[et][1:]), s.b, s.o)); s.o += n * SIZES[et]
             return (et, a)
         return s.u(FMT[t])
 
@@ -55,7 +54,7 @@ def w_val(f, t, v):
         et, a = v; f.write(struct.pack('<IQ', et, len(a)))
         if et == 8:
             for x in a: w_str(f, x)
-        else: f.write(np.asarray(a, dtype=np.dtype(FMT[et][1:]).newbyteorder('<')).tobytes())
+        else: f.write(struct.pack('<%d%s' % (len(a), FMT[et][1:]), *a))
         return
     f.write(struct.pack(FMT[t], v))
 
@@ -68,13 +67,22 @@ SHAPES = {  # n_layer, dim, ffn, n_head, n_kv, head_dim, qkv_bias, qk_norm, arch
 }
 
 
+# a random byte -> an int8 that is roughly normal with standard deviation 40 (inverse CDF table)
+_NORM = bytes((max(-127, min(127, round(40 * statistics.NormalDist().inv_cdf((i + 0.5) / 256)))) & 0xFF) for i in range(256))
+
+
 def q8_rows(rng, rows, cols, std):
-    q = np.clip(np.rint(rng.standard_normal((rows, cols), dtype=np.float32) * 40), -127, 127).astype(np.int8)
-    d = (std / 40 * rng.uniform(0.5, 1.5, size=(rows, cols // 32))).astype(np.float16)
-    blk = np.empty((rows, cols // 32, 34), dtype=np.uint8)
-    blk[:, :, 0:2] = d.view(np.uint8).reshape(rows, cols // 32, 2)
-    blk[:, :, 2:] = q.view(np.uint8).reshape(rows, cols // 32, 32)
-    return blk.tobytes()
+    nb = rows * cols // 32
+    q = rng.randbytes(nb * 32).translate(_NORM)
+    d = struct.pack('<%de' % nb, *(std / 40 * rng.uniform(0.5, 1.5) for _ in range(nb)))
+    out = bytearray(nb * 34)
+    for i in range(nb):
+        out[i * 34:i * 34 + 2] = d[i * 2:i * 2 + 2]; out[i * 34 + 2:i * 34 + 34] = q[i * 32:i * 32 + 32]
+    return bytes(out)
+
+
+def f32s(xs):
+    return struct.pack('<%df' % len(xs), *xs)
 
 
 def fake(vocab_path, out, shape, q4k=False, rename_im=False, tokmodel=None, name=None):
@@ -87,7 +95,7 @@ def fake(vocab_path, out, shape, q4k=False, rename_im=False, tokmodel=None, name
         kv = [(k, t, tokmodel.encode() if k == 'tokenizer.ggml.model' else v) for k, t, v in kv]
     nl, dim, ffn, nh, nkv, hd, bias, qkn, arch, rb = SHAPES[shape]
     vocab = len([v for k, t, v in kv if k == 'tokenizer.ggml.tokens'][0][1])
-    rng = np.random.default_rng(1)
+    rng = random.Random(1)
     meta = [('general.architecture', 8, arch), ('general.name', 8, name or ('stand-in ' + shape + ' (random weights)')),
             ('general.alignment', 4, 32),
             (arch + '.block_count', 4, nl), (arch + '.embedding_length', 4, dim), (arch + '.feed_forward_length', 4, ffn),
@@ -104,7 +112,7 @@ def fake(vocab_path, out, shape, q4k=False, rename_im=False, tokmodel=None, name
             tens.append((name, [cols, rows], 12, bytes(rows * (cols // 256 or 1) * 144))); return
         tens.append((name, [cols, rows], T_Q8_0, b))
 
-    def vec(name, n, val): tens.append((name, [n], T_F32, (val * rng.uniform(0.7, 1.3, n)).astype(np.float32).tobytes()))
+    def vec(name, n, val): tens.append((name, [n], T_F32, f32s([val * rng.uniform(0.7, 1.3) for _ in range(n)])))
     mat('token_embd.weight', dim, vocab, 0.05)
     vec('output_norm.weight', dim, 1.0)
     for l in range(nl):
@@ -112,9 +120,9 @@ def fake(vocab_path, out, shape, q4k=False, rename_im=False, tokmodel=None, name
         vec(p + 'attn_norm.weight', dim, 1.0); vec(p + 'ffn_norm.weight', dim, 1.0)
         mat(p + 'attn_q.weight', dim, nh * hd); mat(p + 'attn_k.weight', dim, nkv * hd); mat(p + 'attn_v.weight', dim, nkv * hd)
         if bias:
-            tens.append((p + 'attn_q.bias', [nh * hd], T_F32, (rng.standard_normal(nh * hd) * 0.1).astype(np.float32).tobytes()))
-            tens.append((p + 'attn_k.bias', [nkv * hd], T_F32, (rng.standard_normal(nkv * hd) * 0.1).astype(np.float32).tobytes()))
-            tens.append((p + 'attn_v.bias', [nkv * hd], T_F32, (rng.standard_normal(nkv * hd) * 0.1).astype(np.float32).tobytes()))
+            tens.append((p + 'attn_q.bias', [nh * hd], T_F32, f32s([rng.gauss(0, 0.1) for _ in range(nh * hd)])))
+            tens.append((p + 'attn_k.bias', [nkv * hd], T_F32, f32s([rng.gauss(0, 0.1) for _ in range(nkv * hd)])))
+            tens.append((p + 'attn_v.bias', [nkv * hd], T_F32, f32s([rng.gauss(0, 0.1) for _ in range(nkv * hd)])))
         if qkn:
             vec(p + 'attn_q_norm.weight', hd, 1.0); vec(p + 'attn_k_norm.weight', hd, 1.0)
         mat(p + 'attn_output.weight', nh * hd, dim)
@@ -144,7 +152,7 @@ def info(path):
     types = {}
     for name, ne, t, off in ts: types.setdefault(t, []).append(name)
     for t, names in sorted(types.items()): print('  type %d: %d tensors, e.g. %s' % (t, len(names), names[:3]))
-    params = sum(int(np.prod(ne)) for _, ne, _, _ in ts)
+    params = sum(math.prod(ne) for _, ne, _, _ in ts)
     print('  parameters', params)
 
 
