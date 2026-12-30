@@ -472,8 +472,9 @@ an app that declares it. The app prints every token through a system call, so th
   byte for byte those of llama2.c's `run.c` on the same model.
 - Speed, one emulated core: 6.9 tokens per second with the real weights on GitHub's
   runner (QEMU 8.2.2), 6.5 (QEMU 11.1.4) and 8.6 (QEMU 8.2.2) on the development machine.
-  A 256-token story, the model's limit, takes 30 to 40 seconds. Your phone's speed is not
-  measured yet.
+  A 256-token story, the model's limit, takes 30 to 40 seconds.
+- On Javed's Android phone, in QEMU in Termux (2026-12-30): 4.1 to 4.3 tokens per
+  second; a 240-token story took 58 seconds. His words: "Yes it work great".
 - 7 new attacks on the model and its working area are blocked, the whole v0.1 to v0.4
   attack suite still passes on this kernel, 7 damaged or missing model files are refused,
   and 6 of 6 deliberately weakened model kernels are caught.
@@ -485,7 +486,7 @@ an app that declares it. The app prints every token through a system call, so th
 
 ### Known limitations
 
-- Emulation only; one core of four. stories15M knows only simple English stories and
+- Emulation only (on a PC and on the phone, both in QEMU); one core of four. stories15M knows only simple English stories and
   holds 256 tokens. Pi 3 only for now.
 
 Details: [docs/releases/v0.5.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/releases/v0.5.md).
