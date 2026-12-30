@@ -56,6 +56,8 @@ build_release() {   # version
   (cd "$ROOT" && tar --exclude=./build --exclude=./.git -cf - .) | tar -xf - -C "$src"
   echo "$v" > "$src/VERSION"
   (cd "$src" && ./build.sh >/dev/null && scripts/make_release.sh build "$W/srv/v$v" >/dev/null) || { echo "build of $v failed"; exit 1; }
+  # laid out like the real v0.1-v0.4 releases: no language model image (v0.12-llm below adds it)
+  rm -f "$W/srv/v$v/llm-pi3.img"; sed -i '/^llm_/d; s/^targets=arm64 riscv64 h616 llm$/targets=arm64 riscv64 h616/' "$W/srv/v$v/manifest.txt"; sums "$W/srv/v$v"
 }
 mkdir -p "$W/srv"
 build_release 0.1

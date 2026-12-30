@@ -53,21 +53,28 @@ for m in system calculator; do
   fi
 done
 
+# The v0.5 language model image (llm-pi3.img) is built from separate objects:
+# lk_* (the same boot stage and kernel sources, assembled with I2S_LLM=1),
+# llm_* and llmsec_* (its application, llm/llm.c is C) and lblob_*. It is not
+# an all-assembly image, so its objects are left out of checks 3 and 3b below,
+# which are about system.img and the calculator.
+calc_objs() { for o in "$B"/obj/*.o; do case "$(basename "$o")" in lk_*|lblob_*|llm_*|llmsec_*) ;; *) echo "$o" ;; esac; done; }
+
 # 3. no compiler marks in any object
 marked=""
-for o in "$B"/obj/*.o; do
+for o in $(calc_objs); do
   if "${CROSS}readelf" -S "$o" | grep -Eq '\.comment|\.debug_info'; then marked="$marked $o"; continue; fi
   if strings -a "$o" | grep -Eiq 'GCC: \(|clang version|rustc'; then marked="$marked $o"; fi
 done
 if [ -z "$marked" ]; then
-  ok "no object has a compiler's .comment, debug producer or version string ($(ls "$B"/obj/*.o | wc -l) objects)"
+  ok "no object has a compiler's .comment, debug producer or version string ($(calc_objs | wc -l) objects)"
 else
   bad "compiler marks found in:$marked"
 fi
 
 # each object comes from a .s file named in build.sh
 missing=""
-for o in "$B"/obj/*.o; do
+for o in $(calc_objs); do
   n="$(basename "$o" .o)"
   case "$n" in
     k_*)    s="$(git ls-files firmware kernel | grep -E "/${n#k_}\.s$")" ;;
