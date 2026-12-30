@@ -598,6 +598,13 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     R.check(name, "suite ran without errors", False, "%s: %s" % (type(e).__name__, e))
         write_report(args, R)
+        # the report and the stories also go to the console, so a CI log keeps them
+        print("----- report.md")
+        print(open(os.path.join(args.out, "report.md")).read())
+        for fn in sorted(os.listdir(args.out)):
+            if fn.startswith("reference-"):
+                print("----- " + fn)
+                print(open(os.path.join(args.out, fn), "rb").read().decode("utf-8", "replace"))
         nfail = len(R.failed())
         print("%d of %d checks passed (report: %s)" % (len(R.items) - nfail, len(R.items),
                                                      os.path.join(args.out, "report.md")))

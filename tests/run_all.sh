@@ -112,12 +112,13 @@ LA=(); [ -n "${I2S_MODEL:-}" ] && LA+=(--model "$I2S_MODEL"); [ -n "${I2S_LLAMA2
 [ -n "${I2S_V04_IMAGE:-}" ] && LA+=(--v04-image "$I2S_V04_IMAGE")
 python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" "${LA[@]}" --out "$R/llm" > "$R/llm.txt" 2>&1 && r=PASS || r=FAIL
 note "language model suites (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm.txt" | tail -1 | sed 's/ (report.*//'))" "llm/report.md"
-if [ -n "${I2S_QEMU_H616:-}" ] && [ "$I2S_QEMU_H616" != "$PQ" ]; then
-  LV="$("$I2S_QEMU_H616" --version | head -1 | awk '{print $4}')"
-  python3 -I tests/llm/run_tests_llm.py --qemu "$I2S_QEMU_H616" "${LA[@]}" --suites boot,functional,security --out "$R/llm-qemu-$LV" \
-    > "$R/llm-qemu-$LV.txt" 2>&1 && r=PASS || r=FAIL
-  note "language model boot, functional, security (QEMU $LV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-qemu-$LV.txt" | tail -1 | sed 's/ (report.*//'))" "llm-qemu-$LV/report.md"
-fi
+for spec in "${@:2}"; do          # the other QEMUs: boot, functional and security, as for the calculator
+  q="$(spec_qemu "$spec")"; v="$(qemu_version "$spec")"
+  qa=(); while IFS= read -r a; do [ -n "$a" ] && qa+=(--qemu-arg="$a"); done < <(spec_args "$spec")
+  python3 -I tests/llm/run_tests_llm.py --qemu "$q" "${qa[@]}" "${LA[@]}" --suites boot,functional,security --out "$R/llm-qemu-$v" \
+    > "$R/llm-qemu-$v.txt" 2>&1 && r=PASS || r=FAIL
+  note "language model boot, functional, security (QEMU $v)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-qemu-$v.txt" | tail -1 | sed 's/ (report.*//'))" "llm-qemu-$v/report.md"
+done
 python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" --mutation > "$R/llm-mutation.txt" 2>&1 && r=PASS || r=FAIL
 note "model kernel: weakened kernels caught" "$r ($(tail -1 "$R/llm-mutation.txt"))" "llm-mutation.txt"
 WM="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["perf"]["big"]["working_memory_bytes"])' "$R/llm/results.json" 2>/dev/null || true)"
