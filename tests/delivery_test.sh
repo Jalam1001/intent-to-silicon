@@ -359,7 +359,7 @@ run_llm() {   # args... ; drives the story prompt: greedy, 24 tokens, one story,
   printf '\n===== bash run.sh %s (exit %s)\n%s\n' "$*" "$RC" "$OUT" >> "$LOG"
 }
 told() { has "Intent to Silicon v$1" && has "'llm-stories' at EL0" && has "[llm] 24 tokens" && has "exited with status 0" && has "System halted."; }
-rm -rf "$I2S_HOME"; latest v0.12-llm; run
+rm -rf "$I2S_HOME"; latest v0.2; run; latest v0.12-llm; run
 check "LLM: install brings a verified llm-pi3.img, the model file is not downloaded yet" 'has "Installed v0.12-llm" && grep -q " llm-pi3.img$" "$I2S_HOME/releases/v0.12-llm/SHA256SUMS" && [ -f "$I2S_HOME/releases/v0.12-llm/llm-pi3.img" ] && [ ! -e "$I2S_HOME/models" ] && booted 0.2'
 LLM_WAIT=6 run_llm --target llm
 check "LLM: first start downloads and verifies the model file, then a story is written" 'has "Downloading the language model file stories15M.i2sm" && has "Model file verified (SHA-256)" && told 0.2'
