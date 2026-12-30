@@ -8,6 +8,7 @@
 #                 project's orangepi-zero2 QEMU machine, from v0.3
 #   qemu-system-aarch64-i2s  that QEMU built for Termux (only when QEMU_TERMUX=path is set)
 #   llm-pi3.img   ARM64 image with the language model app for the Raspberry Pi 3, from v0.5
+#   llm-asm-pi3.img  the same app written in ARM64 assembly, from v0.6
 #   stories15M.i2sm  the model file run.sh loads at 0x08000000 (only when MODEL_FILE=path is set)
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
 #   run.sh        the Termux launcher, so run.sh can update itself
@@ -29,6 +30,9 @@ cp "$B/out/system.img" "$B/out/system-riscv64.img" "$B/out/sdcard-h616.img" "$B/
 LFILES=()
 if [ -f "$B/out/llm-pi3.img" ]; then
   cp "$B/out/llm-pi3.img" "$OUT/"; LFILES+=(llm-pi3.img)
+fi
+if [ -f "$B/out/llm-asm-pi3.img" ]; then
+  cp "$B/out/llm-asm-pi3.img" "$OUT/"; LFILES+=(llm-asm-pi3.img)
 fi
 if [ -n "${MODEL_FILE:-}" ]; then
   cp "$MODEL_FILE" "$OUT/stories15M.i2sm"; LFILES+=(stories15M.i2sm)
@@ -59,7 +63,7 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
-  echo "targets=arm64 riscv64 h616$( [ -f "$OUT/llm-pi3.img" ] && echo ' llm')"
+  echo "targets=arm64 riscv64 h616$( [ -f "$OUT/llm-pi3.img" ] && echo ' llm')$( [ -f "$OUT/llm-asm-pi3.img" ] && echo ' llm-asm')"
   rv() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-riscv64.json" "$1"; }
   echo "riscv64_image=system-riscv64.img"
   echo "riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)"
@@ -101,6 +105,14 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
     echo "llm_app_language=C (freestanding, no libc), port of karpathy/llama2.c run.c (MIT)"
     echo "llm_model_load_address=0x08000000"
     echo "llm_arena=0x20000000, 67108864 bytes"
+  fi
+  if [ -f "$OUT/llm-asm-pi3.img" ]; then
+    echo "llm_asm_image=llm-asm-pi3.img"
+    echo "llm_asm_qemu_command=qemu-system-aarch64 -M raspi3b -kernel llm-asm-pi3.img -device loader,file=stories15M.i2sm,addr=0x08000000,force-raw=on -nographic -no-reboot"
+    echo "llm_asm_image_bytes=$(wc -c < "$OUT/llm-asm-pi3.img" | tr -d ' ')"
+    echo "llm_asm_image_sha256=$(sha256sum "$OUT/llm-asm-pi3.img" | awk '{print $1}')"
+    echo "llm_asm_app_bytes=$(wc -c < "$B/out/llm-asm.bin" | tr -d ' ')"
+    echo "llm_asm_app_language=ARM64 assembly, written by hand (same program as llm_app, same stories)"
   fi
   if [ -f "$OUT/stories15M.i2sm" ]; then
     echo "llm_model=stories15M.i2sm (karpathy/tinyllamas stories15M.bin and llama2.c tokenizer.bin, MIT)"

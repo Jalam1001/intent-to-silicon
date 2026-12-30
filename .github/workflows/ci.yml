@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Install AArch64 and RISC-V binutils, the AArch64 C compiler (v0.5 model app), and QEMU 8.2 (raspi3b)
@@ -59,9 +59,15 @@ jobs:
           scripts/fetch_model.sh ~/model
           git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
           git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
-          mkdir -p ~/v04 && for f in system.img system-riscv64.img sdcard-h616.img; do curl -fsSL -o ~/v04/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/$f; done
+          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/$f; done
       - name: Language model tests (v0.5, real weights, compared with llama2.c run.c)
-        run: python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04/system.img --out test-results/llm
+        run: python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --prev-image ~/prev/system.img --out test-results/llm
+      - name: Assembly engine tests (v0.6, real weights, compared with llama2.c run.c)
+        run: python3 -I tests/llm/run_tests_llm.py --engine asm --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security,perf --out test-results/llm-asm
+      - name: Assembly engine against the C engine (same model, same prompts and settings, identical stories)
+        run: python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --suites compare,sizes,logits --prev-image ~/prev/system.img --out test-results/llm-compare
+      - name: Assembly engine tests on QEMU 11.1.4 (the Termux version)
+        run: python3 -I tests/llm/run_tests_llm.py --engine asm --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-asm-qemu11
       - name: Language model tests on QEMU 11.1.4 (the Termux version)
         run: python3 -I tests/llm/run_tests_llm.py --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-qemu11
       - name: Model kernel security tests catch weakened kernels
@@ -86,3 +92,5 @@ jobs:
             build/out/sizes-h616.md
             build/out/llm-pi3.img
             build/out/llm.bin
+            build/out/llm-asm-pi3.img
+            build/out/llm-asm.bin

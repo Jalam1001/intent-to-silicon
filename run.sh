@@ -3,7 +3,8 @@
 #
 #   bash run.sh               check for a newer release, update if needed, ask
 #                             which target to start (when run in a terminal), launch
-#   bash run.sh --target llm       start the Raspberry Pi 3 language model, v0.5 (alias: model, story)
+#   bash run.sh --target asm       start the language model with the assembly engine, v0.6 (alias: llm-asm, 5)
+#   bash run.sh --target llm       start the Raspberry Pi 3 language model, C engine, v0.5 (alias: model, story)
 #   bash run.sh --target h616      start the Orange Pi Zero 2 calculator (alias: orangepi, zero2)
 #   bash run.sh --target riscv64   start the RISC-V K230 calculator (alias: k230, riscv)
 #   bash run.sh --target arm64     start the ARM64 Raspberry Pi 3 calculator (alias: pi3, arm)
@@ -30,6 +31,10 @@
 # $I2S_HOME/models/ under its checksum, so later releases with the same model
 # do not download it again.
 #
+# From v0.6 a release also carries llm-asm-pi3.img: the same language model
+# app written by hand in ARM64 assembly, on the same kernel and with the same
+# model file.
+#
 # Each release also carries its own run.sh, listed in SHA256SUMS. After an online
 # update check, if the newest release's verified run.sh differs from this file,
 # this file is replaced with it (a backup is kept) and the new one is started.
@@ -53,7 +58,7 @@ ASSETS=(system.img SHA256SUMS manifest.txt)
 # Fetched when the release's SHA256SUMS lists them: run.sh from v0.1 on,
 # system-riscv64.img (the RISC-V K230 image) from v0.2 on, sdcard-h616.img
 # (the Orange Pi Zero 2 SD card image) from v0.3 on.
-OPTIONAL_ASSETS=(run.sh system-riscv64.img sdcard-h616.img llm-pi3.img)
+OPTIONAL_ASSETS=(run.sh system-riscv64.img sdcard-h616.img llm-pi3.img llm-asm-pi3.img)
 # The model file: listed in SHA256SUMS from v0.5, downloaded on first use only.
 MODEL_ASSET=stories15M.i2sm
 # The Termux build of the patched QEMU: fetched and checked only where it can run.
@@ -79,7 +84,7 @@ while [ $# -gt 0 ]; do
     --list) MODE=list ;;
     --update-only) MODE=update-only ;;
     --no-self-update) SELF_UPDATE=0 ;;
-    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64, riscv64, h616 or llm"; TARGET="$1" ;;
+    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64, riscv64, h616, llm or asm"; TARGET="$1" ;;
     --target=*) TARGET="${1#--target=}" ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see bash run.sh --help)" ;;
@@ -93,7 +98,8 @@ case "$(printf '%s' "$TARGET" | tr 'A-Z' 'a-z')" in
   riscv64|riscv|rv64|risc-v|k230|2) TARGET=riscv64 ;;
   h616|orangepi|orangepi-zero2|orange|opi|zero2|opiz2|3) TARGET=h616 ;;
   llm|model|story|stories|lm|4) TARGET=llm ;;
-  *) die "unknown target: $TARGET (use arm64, riscv64, h616 or llm)" ;;
+  asm|llm-asm|llmasm|assembly|5) TARGET=llm-asm ;;
+  *) die "unknown target: $TARGET (use arm64, riscv64, h616, llm or asm)" ;;
 esac
 
 # ---------------------------------------------------------------- environment
@@ -191,6 +197,7 @@ targets_of() {
   [ -f "$1/system-riscv64.img" ] && t="$t riscv64"
   [ -f "$1/sdcard-h616.img" ] && t="$t h616"
   [ -f "$1/llm-pi3.img" ] && t="$t llm"
+  [ -f "$1/llm-asm-pi3.img" ] && t="$t llm-asm"
   printf '%s\n' "$t"
 }
 
@@ -319,10 +326,30 @@ self_update() {
 choose_target() {
   local dir=$1 saved="" ans def
   [ -f "$HOME_DIR/target" ] && saved="$(tr -d ' \n' < "$HOME_DIR/target")"
-  case "$saved" in arm64|riscv64|h616|llm) ;; *) saved="" ;; esac
+  case "$saved" in arm64|riscv64|h616|llm|llm-asm) ;; *) saved="" ;; esac
   if [ -z "$TARGET" ]; then
-    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/llm-pi3.img" ]; then
-      def="${saved:-llm}"
+    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/llm-asm-pi3.img" ]; then
+      def="${saved:-llm-asm}"
+      say ""
+      say "Which computer should QEMU start?"
+      say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
+      say "  2) RISC-V  Kendryte K230          (full-screen floating-point calculator, v0.2)"
+      say "  3) ARM64   Orange Pi Zero 2 H616  (full-screen floating-point calculator, v0.3)"
+      say "  4) ARM64   Raspberry Pi 3B        (story writer, engine in C, v0.5)"
+      say "  5) ARM64   Raspberry Pi 3B        (story writer, engine in hand-written assembly, v0.6)"
+      printf 'Choose 1, 2, 3, 4 or 5 [%s]: ' "$(case "$def" in arm64) echo 1 ;; riscv64) echo 2 ;; h616) echo 3 ;; llm) echo 4 ;; *) echo 5 ;; esac)"
+      read -r ans || ans=""
+      case "$ans" in
+        "") TARGET="$def" ;;
+        1|arm64|arm|pi|pi3) TARGET=arm64 ;;
+        2|riscv64|riscv|k230) TARGET=riscv64 ;;
+        3|h616|orangepi|zero2) TARGET=h616 ;;
+        4|llm|model|story) TARGET=llm ;;
+        5|asm|llm-asm) TARGET=llm-asm ;;
+        *) die "please answer 1, 2, 3, 4 or 5" ;;
+      esac
+    elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/llm-pi3.img" ]; then
+      def="${saved:-llm}"; [ "$def" = llm-asm ] && def=llm
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
@@ -340,7 +367,7 @@ choose_target() {
         *) die "please answer 1, 2, 3 or 4" ;;
       esac
     elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/sdcard-h616.img" ]; then
-      def="${saved:-h616}"; [ "$def" = llm ] && def=h616
+      def="${saved:-h616}"; case "$def" in llm|llm-asm) def=h616 ;; esac
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
@@ -356,7 +383,7 @@ choose_target() {
         *) die "please answer 1, 2 or 3" ;;
       esac
     elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/system-riscv64.img" ]; then
-      def="${saved:-riscv64}"; case "$def" in h616|llm) def=riscv64 ;; esac
+      def="${saved:-riscv64}"; case "$def" in h616|llm|llm-asm) def=riscv64 ;; esac
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B  (integer calculator, v0.1 design)"
@@ -441,15 +468,19 @@ launch() {
     exec "$q" -M orangepi-zero2 -nographic -no-reboot \
       -drive "file=$HOME_DIR/run/sdcard-h616.img,if=sd,format=raw"
   fi
-  if [ "$TARGET" = llm ]; then
+  if [ "$TARGET" = llm ] || [ "$TARGET" = llm-asm ]; then
+    local img=llm-pi3.img engine="engine in C" model
+    if [ "$TARGET" = llm-asm ]; then
+      img=llm-asm-pi3.img; engine="engine in hand-written assembly"
+      [ -f "$dir/$img" ] || die "$cur has no assembly language model image (it arrived in v0.6). Choose another target, or update."
+    fi
     [ -f "$dir/llm-pi3.img" ] || die "$cur has no language model image (it arrived in v0.5). Choose another target, or update."
     check_qemu "$QEMU" raspi3b qemu-system-aarch64-headless "apt install qemu-system-arm"
-    local model
     model="$(fetch_model "$dir" "$cur")" || die "cannot start the language model without its model file"
-    say "Intent to Silicon $cur, ARM64 Raspberry Pi 3, language model  ($(wc -c < "$dir/llm-pi3.img" | tr -d ' ') byte image + $(wc -c < "$model" | tr -d ' ') byte model file, QEMU machine raspi3b)"
+    say "Intent to Silicon $cur, ARM64 Raspberry Pi 3, language model, $engine  ($(wc -c < "$dir/$img" | tr -d ' ') byte image + $(wc -c < "$model" | tr -d ' ') byte model file, QEMU machine raspi3b)"
     say "Type the start of a story and press Enter. /help lists the settings, /quit stops (or press Ctrl-A then X)."
     say ""
-    exec "$QEMU" -M raspi3b -kernel "$dir/llm-pi3.img" \
+    exec "$QEMU" -M raspi3b -kernel "$dir/$img" \
       -device "loader,file=$model,addr=0x08000000,force-raw=on" -nographic -no-reboot
   fi
   if [ "$TARGET" = riscv64 ]; then

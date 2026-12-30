@@ -23,7 +23,7 @@ jobs:
   release:
     needs: termux-qemu
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -49,7 +49,7 @@ jobs:
           scripts/fetch_model.sh ~/model
           git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
           git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
-          mkdir -p ~/v04 && for f in system.img system-riscv64.img sdcard-h616.img; do curl -fsSL -o ~/v04/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/$f; done
+          mkdir -p ~/prev && for f in system.img system-riscv64.img sdcard-h616.img llm-pi3.img; do curl -fsSL -o ~/prev/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/$f; done
       - name: Tests
         run: |
           python3 -I tests/run_tests.py --out test-results
@@ -64,9 +64,12 @@ jobs:
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --build build/h616/out --out test-results/h616
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --mutation
           h616/verify_assembly.sh
-          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04/system.img --out test-results/llm
+          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --prev-image ~/prev/system.img --out test-results/llm
           python3 -I tests/llm/run_tests_llm.py --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-qemu11
           python3 -I tests/llm/run_tests_llm.py --mutation
+          python3 -I tests/llm/run_tests_llm.py --engine asm --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security,perf --out test-results/llm-asm
+          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --suites compare,sizes,logits --prev-image ~/prev/system.img --out test-results/llm-compare
+          python3 -I tests/llm/run_tests_llm.py --engine asm --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-asm-qemu11
       - uses: actions/download-artifact@v4
         with:
           name: qemu-termux-aarch64
@@ -76,6 +79,8 @@ jobs:
           (cd qemu-termux && sha256sum -c qemu-system-aarch64-i2s.sha256)
           QEMU_TERMUX=qemu-termux/qemu-system-aarch64-i2s MODEL_FILE=$HOME/model/stories15M.i2sm scripts/make_release.sh build release
           cp test-results/llm/report.md release/test-report-llm.md
+          cp test-results/llm-asm/report.md release/test-report-llm-asm.md
+          cp test-results/llm-compare/report.md release/test-report-llm-compare.md
           cp test-results/report.md release/test-report.md
           cp test-results/k230/report.md release/test-report-riscv64.md
           cp test-results/h616/report.md release/test-report-h616.md
@@ -83,7 +88,7 @@ jobs:
           cp build/out/pi3-sdcard-v*.zip release/
           (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
-        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip release/llm-pi3.img release/stories15M.i2sm release/test-report-llm.md --clobber
+        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip release/llm-pi3.img release/llm-asm-pi3.img release/stories15M.i2sm release/test-report-llm.md release/test-report-llm-asm.md release/test-report-llm-compare.md --clobber
       - name: Release title and notes from docs/releases (when published with an empty description)
         run: |
           body="$(gh release view "$TAG" --json body -q .body)"

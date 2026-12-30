@@ -18,7 +18,9 @@
 # The v0.5 language model suites use I2S_MODEL (the stories15M.i2sm model file;
 # without it a model of the same shape with pseudo-random weights), I2S_LLAMA2C
 # (a karpathy/llama2.c checkout, for the byte-for-byte comparison) and
-# I2S_V04_IMAGE (the v0.4 release system.img).
+# I2S_PREV_IMAGE (the previous release's system.img, with its other images next
+# to it: v0.5 for this release). From v0.6 the assembly engine runs the same
+# suites, and the compare and logits suites check it against the C engine.
 #
 # Results go to tests/results/v<VERSION>/ (summary.md lists every suite and its
 # result); docs/security-report.md and docs/resource-report.md are regenerated.
@@ -109,15 +111,23 @@ python3 -I scripts/h616_sizes.py build > /dev/null && cp build/out/sizes-h616.md
 
 # 8c. v0.5 language model (Raspberry Pi 3): every suite, also on the Termux QEMU version, weakened kernels
 LA=(); [ -n "${I2S_MODEL:-}" ] && LA+=(--model "$I2S_MODEL"); [ -n "${I2S_LLAMA2C:-}" ] && LA+=(--llama2c "$I2S_LLAMA2C")
-[ -n "${I2S_V04_IMAGE:-}" ] && LA+=(--v04-image "$I2S_V04_IMAGE")
-python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" "${LA[@]}" --out "$R/llm" > "$R/llm.txt" 2>&1 && r=PASS || r=FAIL
-note "language model suites (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm.txt" | tail -1 | sed 's/ (report.*//'))" "llm/report.md"
+PA=(); [ -n "${I2S_PREV_IMAGE:-${I2S_V04_IMAGE:-}}" ] && PA+=(--prev-image "${I2S_PREV_IMAGE:-$I2S_V04_IMAGE}")
+python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" "${LA[@]}" "${PA[@]}" --out "$R/llm" > "$R/llm.txt" 2>&1 && r=PASS || r=FAIL
+note "language model suites, C engine (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm.txt" | tail -1 | sed 's/ (report.*//'))" "llm/report.md"
+# v0.6: the assembly engine, its comparison with the C engine, and the logits bit for bit
+python3 -I tests/llm/run_tests_llm.py --engine asm --qemu "$PQ" "${PQA[@]}" "${LA[@]}" --suites boot,functional,security,perf --out "$R/llm-asm" > "$R/llm-asm.txt" 2>&1 && r=PASS || r=FAIL
+note "language model suites, assembly engine (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-asm.txt" | tail -1 | sed 's/ (report.*//'))" "llm-asm/report.md"
+python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" ${I2S_MODEL:+--model "$I2S_MODEL"} "${PA[@]}" --suites compare,sizes,logits --out "$R/llm-compare" > "$R/llm-compare.txt" 2>&1 && r=PASS || r=FAIL
+note "assembly engine against the C engine (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-compare.txt" | tail -1 | sed 's/ (report.*//'))" "llm-compare/report.md"
 for spec in "${@:2}"; do          # the other QEMUs: boot, functional and security, as for the calculator
   q="$(spec_qemu "$spec")"; v="$(qemu_version "$spec")"
   qa=(); while IFS= read -r a; do [ -n "$a" ] && qa+=(--qemu-arg="$a"); done < <(spec_args "$spec")
   python3 -I tests/llm/run_tests_llm.py --qemu "$q" "${qa[@]}" "${LA[@]}" --suites boot,functional,security --out "$R/llm-qemu-$v" \
     > "$R/llm-qemu-$v.txt" 2>&1 && r=PASS || r=FAIL
   note "language model boot, functional, security (QEMU $v)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-qemu-$v.txt" | tail -1 | sed 's/ (report.*//'))" "llm-qemu-$v/report.md"
+  python3 -I tests/llm/run_tests_llm.py --engine asm --qemu "$q" "${qa[@]}" "${LA[@]}" --suites boot,functional,security --out "$R/llm-asm-qemu-$v" \
+    > "$R/llm-asm-qemu-$v.txt" 2>&1 && r=PASS || r=FAIL
+  note "assembly engine boot, functional, security (QEMU $v)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-asm-qemu-$v.txt" | tail -1 | sed 's/ (report.*//'))" "llm-asm-qemu-$v/report.md"
 done
 python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" --mutation > "$R/llm-mutation.txt" 2>&1 && r=PASS || r=FAIL
 note "model kernel: weakened kernels caught" "$r ($(tail -1 "$R/llm-mutation.txt"))" "llm-mutation.txt"

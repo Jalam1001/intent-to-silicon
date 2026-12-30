@@ -30,10 +30,25 @@ if [ -f "$W/rel/llm-pi3.img" ]; then
   out="$( (sleep 20; printf '/temp 0\r'; sleep 2; printf '/tokens 20\r'; sleep 2; printf 'Once upon a time\r'; sleep 20; printf '/quit\r'; sleep 5) \
     | I2S_HOME="$H" timeout 180 bash "$W/rel/run.sh" --offline --target llm 2>&1 | tr -d '\r' || true)"
   printf '%s\n' "$out" | grep -v '^\s*$' | tail -n 25
-  for want in "language model  (" "Model file checked" "'llm-stories' at EL0" "[llm] 20 tokens" \
+  for want in "language model, engine in C  (" "Model file checked" "'llm-stories' at EL0" "[llm] 20 tokens" \
               "exited with status 0" "integrity check passed" "System halted."; do
     if grep -qF -- "$want" <<<"$out"; then echo "[PASS] termux run.sh llm: $want"; else echo "[FAIL] termux run.sh llm: $want"; fail=1; fi
   done
+  story() { awk '/^\[llm\] 20 tokens/ { exit } p { print } /^story> Once upon a time$/ { p = 1 }' <<<"$1"; }
+  s_c="$(story "$out")"
+  # v0.6: the same app written in assembly, same model file
+  if [ -f "$W/rel/llm-asm-pi3.img" ]; then
+    out="$( (sleep 20; printf '/temp 0\r'; sleep 2; printf '/tokens 20\r'; sleep 2; printf 'Once upon a time\r'; sleep 20; printf '/quit\r'; sleep 5) \
+      | I2S_HOME="$H" timeout 180 bash "$W/rel/run.sh" --offline --target asm 2>&1 | tr -d '\r' || true)"
+    printf '%s\n' "$out" | grep -v '^\s*$' | tail -n 25
+    for want in "language model, engine in hand-written assembly  (" "Model file checked" "'llm-stories-asm' at EL0" \
+                "Engine: hand-written ARM64 assembly" "[llm] 20 tokens" "exited with status 0" "integrity check passed" "System halted."; do
+      if grep -qF -- "$want" <<<"$out"; then echo "[PASS] termux run.sh asm: $want"; else echo "[FAIL] termux run.sh asm: $want"; fail=1; fi
+    done
+    s_a="$(story "$out")"
+    if [ -n "$s_c" ] && [ "$s_c" = "$s_a" ]; then echo "[PASS] termux: both engines wrote the same story"; else
+      echo "[FAIL] termux: stories differ"; printf 'C:\n%s\nassembly:\n%s\n' "$s_c" "$s_a"; fail=1; fi
+  fi
 fi
 cp "$W/build/h616/out/sectest-h616.img" "$HOME/sectest.img"
 sec="$(timeout 60 "$Q" -M orangepi-zero2 -display none -serial stdio -monitor none -no-reboot \

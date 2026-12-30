@@ -44,7 +44,7 @@ printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$H6_BIN" > "$W/bin/qemu-h616"
 chmod +x "$W/bin/qemu-h616"
 unset I2S_QEMU_H616 I2S_FETCH_QEMU
 # checksums over the release files present in a directory
-sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s llm-pi3.img stories15M.i2sm; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
+sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s llm-pi3.img llm-asm-pi3.img stories15M.i2sm; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
 
 # flip one byte (XOR 0xFF) so the file really changes
 flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
@@ -57,7 +57,8 @@ build_release() {   # version
   echo "$v" > "$src/VERSION"
   (cd "$src" && ./build.sh >/dev/null && scripts/make_release.sh build "$W/srv/v$v" >/dev/null) || { echo "build of $v failed"; exit 1; }
   # laid out like the real v0.1-v0.4 releases: no language model image (v0.12-llm below adds it)
-  rm -f "$W/srv/v$v/llm-pi3.img"; sed -i '/^llm_/d; s/^targets=arm64 riscv64 h616 llm$/targets=arm64 riscv64 h616/' "$W/srv/v$v/manifest.txt"; sums "$W/srv/v$v"
+  rm -f "$W/srv/v$v/llm-pi3.img" "$W/srv/v$v/llm-asm-pi3.img"
+  sed -i '/^llm_/d; s/^targets=arm64 riscv64 h616 llm\( llm-asm\)\?$/targets=arm64 riscv64 h616/' "$W/srv/v$v/manifest.txt"; sums "$W/srv/v$v"
 }
 mkdir -p "$W/srv"
 build_release 0.1
@@ -118,6 +119,9 @@ sums "$W/srv/v0.12-llm"
 mkrel v0.13-llmbad v0.12-llm; flip "$W/srv/v0.13-llmbad/stories15M.i2sm" 5000
 # v0.14-llm: same model file as v0.12-llm (it must not be downloaded again)
 mkrel v0.14-llm v0.12-llm
+# v0.15-asm: a v0.6-layout release, adding the assembly engine image (same model file)
+mkrel v0.15-asm v0.14-llm
+cp "$W/src-0.2/build/out/llm-asm-pi3.img" "$W/srv/v0.15-asm/"; sums "$W/srv/v0.15-asm"
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -363,7 +367,7 @@ rm -rf "$I2S_HOME"; latest v0.2; run; latest v0.12-llm; run
 check "LLM: install brings a verified llm-pi3.img, the model file is not downloaded yet" 'has "Installed v0.12-llm" && grep -q " llm-pi3.img$" "$I2S_HOME/releases/v0.12-llm/SHA256SUMS" && [ -f "$I2S_HOME/releases/v0.12-llm/llm-pi3.img" ] && [ ! -e "$I2S_HOME/models" ] && booted 0.2'
 LLM_WAIT=6 run_llm --target llm
 check "LLM: first start downloads and verifies the model file, then a story is written" 'has "Downloading the language model file stories15M.i2sm" && has "Model file verified (SHA-256)" && told 0.2'
-check "LLM: launcher names the image, the model file and raspi3b" 'has "language model  (" && has "byte model file, QEMU machine raspi3b"'
+check "LLM: launcher names the image, the C engine, the model file and raspi3b" 'has "language model, engine in C  (" && has "byte model file, QEMU machine raspi3b"'
 check "LLM: the kernel checked the model file and mapped it read-only" has "'delivery-test', 1063000 bytes at 0x08000000, checksum"
 check "LLM: the model file is kept under its checksum in models/" '[ "$(ls "$I2S_HOME/models" | grep -c "^stories15M-[0-9a-f]\{16\}\.i2sm$")" = 1 ]'
 run_llm --offline --target model
@@ -384,6 +388,57 @@ run_llm --offline --target llm --use v0.2
 check "LLM: a release without the model image says so" 'has "has no language model image" && [ "$RC" -ne 0 ]'
 run --offline --target pi3 --use v0.14-llm
 check "LLM: the v0.1 calculator still starts from the same release" booted 0.2
+
+# The assembly engine (v0.6): a second image on the same kernel, with the same model file
+told_asm() { has "Intent to Silicon v$1" && has "'llm-stories-asm' at EL0" && has "Engine: hand-written ARM64 assembly" \
+             && has "[llm] 24 tokens" && has "exited with status 0" && has "System halted."; }
+story() { printf '%s\n' "$OUT" | tr -d '\r' | awk '/^\[llm\] 24 tokens/ { exit } p { print } /^story> Once upon a time$/ { p = 1 }'; }
+latest v0.15-asm; LLM_WAIT=6 run_llm --target asm
+check "ASM: update brings a verified llm-asm-pi3.img and the assembly engine writes a story" 'has "Installed v0.15-asm" && grep -q " llm-asm-pi3.img$" "$I2S_HOME/releases/v0.15-asm/SHA256SUMS" && told_asm 0.2'
+check "ASM: launcher names the assembly engine, its image and the model file" 'has "language model, engine in hand-written assembly  (" && has "byte model file, QEMU machine raspi3b"'
+check "ASM: the model file the C engine uses is reused, not downloaded again" '! has "Downloading the language model"'
+S_ASM="$(story)"
+run_llm --offline --target llm
+S_C="$(story)"
+printf '\n===== stories: C engine\n%s\n===== assembly engine\n%s\n' "$S_C" "$S_ASM" >> "$LOG"
+check "ASM: the C engine in the same release still writes its story" told 0.2
+check "ASM: both engines write the same story (temperature 0, 24 tokens)" '[ -n "$S_C" ] && [ "$S_C" = "$S_ASM" ]'
+run_llm --offline --target 5
+check "ASM: target alias 5 works offline and is remembered" 'told_asm 0.2 && [ "$(cat "$I2S_HOME/target")" = llm-asm ]'
+run_llm --offline --target asm --use v0.14-llm
+check "ASM: a release without the assembly image says so" 'has "has no assembly language model image" && [ "$RC" -ne 0 ]'
+# the five-way menu in a real terminal: Enter takes the default, the assembly engine on first use
+rm -rf "$I2S_HOME"; latest v0.15-asm
+OUT="$(python3 -I - "$LAUNCHER" <<'PY'
+import os, pty, sys, time, select
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("bash", ["bash", sys.argv[1]])
+buf = b""
+def until(s, t=60):
+    global buf
+    end = time.time() + t
+    while s.encode() not in buf and time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try: buf += os.read(fd, 65536)
+            except OSError: break
+until("Choose 1, 2, 3, 4 or 5"); os.write(fd, b"\r")
+until("story> "); os.write(fd, b"/quit\r"); until("System halted.", 20)
+sys.stdout.write(buf.decode("utf-8", "replace"))
+PY
+)"
+printf '\n===== interactive menu, v0.6 layout\n%s\n' "$OUT" >> "$LOG"
+check "ASM: interactive menu offers five targets, the assembly engine by default on first use" 'has "Choose 1, 2, 3, 4 or 5 [5]:" && has "5) ARM64   Raspberry Pi 3B        (story writer, engine in hand-written assembly, v0.6)"'
+check "ASM: Enter starts the assembly engine, /quit halts" 'has "'"'"'llm-stories-asm'"'"' at EL0" && has "Goodbye." && has "System halted."'
+
+# The released v0.5 launcher (on the phone now) updating to a v0.6-layout release:
+# it fetches the files it knows, replaces itself, and the new run.sh adds llm-asm-pi3.img.
+OLDHOME="$W/oldhome5"; latest v0.15-asm
+mkdir -p "$W/phone5"; cp "$ROOT/tests/fixtures/run-v0.5.sh" "$W/phone5/run.sh"
+OUT="$( (sleep 2.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 60 bash "$W/phone5/run.sh" --target arm64 2>&1)"; RC=$?
+printf '\n===== bash run-v0.5.sh --target arm64 (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.5 launcher: updates itself, then the new launcher adds the assembly engine image" 'has "Updated run.sh to the launcher from v0.15-asm" && has "incomplete or damaged; installing it again" && [ -f "$OLDHOME/releases/v0.15-asm/llm-asm-pi3.img" ] && booted 0.2'
 
 # The released v0.4 launcher (on the phone now) updating to a v0.5-layout release:
 # it fetches the files it knows, replaces itself, and the new run.sh adds llm-pi3.img.

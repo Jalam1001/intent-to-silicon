@@ -17,6 +17,10 @@
 #  5. Every .s file listed in build.sh exists and is in git (no generated or
 #     downloaded target source), apart from build/gen/version.inc (one .ascii line).
 #  6. system.img is exactly objcopy of system.elf, so nothing else is added after linking.
+#  7. From v0.6: the assembly language model image (llm-asm-pi3.img) passes the
+#     same checks: its kernel (the I2S_LLM build) and its app (llm/llm_asm.s and
+#     applications/lib/ulib.s) are assembly only. (llm-pi3.img, whose app is
+#     llm/llm.c, is C and is left out.)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 B="${1:-build}"
@@ -58,7 +62,7 @@ done
 # llm_* and llmsec_* (its application, llm/llm.c is C) and lblob_*. It is not
 # an all-assembly image, so its objects are left out of checks 3 and 3b below,
 # which are about system.img and the calculator.
-calc_objs() { for o in "$B"/obj/*.o; do case "$(basename "$o")" in lk_*|lblob_*|llm_*|llmsec_*) ;; *) echo "$o" ;; esac; done; }
+calc_objs() { for o in "$B"/obj/*.o; do case "$(basename "$o")" in lk_*|lblob_*|llm_*|llmsec_*|llmasm_*) ;; *) echo "$o" ;; esac; done; }
 
 # 3. no compiler marks in any object
 marked=""
@@ -107,6 +111,42 @@ fi
 t="$(mktemp)"; "${CROSS}objcopy" -O binary "$B/out/system.elf" "$t"
 if cmp -s "$t" "$B/out/system.img"; then ok "system.img is exactly objcopy -O binary of system.elf"; else bad "system.img differs from its ELF"; fi
 rm -f "$t"
+
+# 7. the assembly language model image (v0.6)
+if [ -f "$B/out/llm-asm-pi3.elf" ]; then
+  objs=""
+  for m in llm-asm llm-asm-pi3; do
+    loads="$(awk '/^LOAD / && $0 != "LOAD linker stubs" {print $2}' "$B/out/$m.map")"
+    stubs="$(grep -E 'linker stubs|veneer' "$B/out/$m.map" | grep -vx 'LOAD linker stubs' || true)"
+    unexpected="$(grep -Ev "^build/obj/[A-Za-z0-9_-]+\.o$" <<<"$loads" || true)"
+    if [ -z "$stubs" ] && [ -z "$unexpected" ] && [ -n "$loads" ] && ! grep -Eq '\.a\(|crt[0-9i]|libc|libgcc' "$B/out/$m.map"; then
+      ok "$m: linker loaded only project objects, no library, C runtime or veneers: $(tr '\n' ' ' <<<"$loads")"
+    else
+      bad "$m: unexpected linker inputs: $unexpected $stubs"
+    fi
+    objs="$objs $loads"
+    u="$("${CROSS}nm" -u "$B/out/$m.elf")"
+    if [ -z "$u" ]; then ok "$m.elf has no undefined symbols"; else bad "$m.elf has undefined symbols: $u"; fi
+  done
+  marked=""; missing=""
+  for o in $(tr ' ' '\n' <<<"$objs" | sort -u); do
+    if "${CROSS}readelf" -S "$o" | grep -Eq '\.comment|\.debug_info' || strings -a "$o" | grep -Eiq 'GCC: \(|clang version|rustc'; then marked="$marked $o"; fi
+    n="$(basename "$o" .o)"
+    case "$n" in
+      lk_*)        s="$(git ls-files firmware kernel | grep -E "/${n#lk_}\.s$")" ;;
+      lblob_*)     s="kernel/app_blob.s" ;;
+      llmasm_*)    s="$(git ls-files llm | grep -E "/${n#llmasm_}\.s$")" ;;
+      llm_ulib)    s="applications/lib/ulib.s" ;;
+      *)           s="" ;;
+    esac
+    [ -n "$s" ] && [ -f "$s" ] || missing="$missing $o"
+  done
+  if [ -z "$marked" ]; then ok "llm-asm-pi3: no object has a compiler's mark"; else bad "llm-asm-pi3: compiler marks in:$marked"; fi
+  if [ -z "$missing" ]; then ok "llm-asm-pi3: every object maps to a tracked .s source (llm/llm_asm.s for the model app)"; else bad "llm-asm-pi3: objects with no .s source:$missing"; fi
+  t="$(mktemp)"; "${CROSS}objcopy" -O binary "$B/out/llm-asm-pi3.elf" "$t"
+  if cmp -s "$t" "$B/out/llm-asm-pi3.img"; then ok "llm-asm-pi3.img is exactly objcopy -O binary of llm-asm-pi3.elf"; else bad "llm-asm-pi3.img differs from its ELF"; fi
+  rm -f "$t"
+fi
 
 echo "$pass of $((pass+fail)) assembly checks passed"
 [ "$fail" -eq 0 ]

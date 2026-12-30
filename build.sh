@@ -104,12 +104,18 @@ if [ "${SKIP_LLM:-0}" != 1 ]; then
     "$OBJCOPY" -O binary "$OUT/$1.elf" "$OUT/$1.img"
   }
   build_llm_image llm-pi3 llm
+  # v0.6: the same model app written by hand in ARM64 assembly (llm/llm_asm.s),
+  # on the same kernel. Only the project's own assembly is linked.
+  "$AS" "${ASFLAGS[@]}" -o "$B/obj/llmasm_llm_asm.o" llm/llm_asm.s
+  "$LD" "${LDFLAGS[@]}" -T llm/llm.ld -Map "$OUT/llm-asm.map" -o "$OUT/llm-asm.elf" "$B/obj/llmasm_llm_asm.o" "$B/obj/llm_ulib.o"
+  mkdir -p "$B/llm-asm"; "$OBJCOPY" -O binary "$OUT/llm-asm.elf" "$B/llm-asm/app.bin"; cp "$B/llm-asm/app.bin" "$OUT/llm-asm.bin"
+  build_llm_image llm-asm-pi3 llm-asm
   build_llm_image llmsec-pi3 llmsec        # model-region attacks (test only)
   build_llm_image sectest-llm sectest      # v0.1-v0.4 attacks on the LLM kernel (test only)
 fi
 
 IMGS=(system.img sectest.img)
-[ "${SKIP_LLM:-0}" != 1 ] && IMGS+=(llm-pi3.img llmsec-pi3.img sectest-llm.img)
+[ "${SKIP_LLM:-0}" != 1 ] && IMGS+=(llm-pi3.img llm-asm-pi3.img llmsec-pi3.img sectest-llm.img)
 if [ "${SKIP_K230:-0}" != 1 ]; then
   k230/build.sh "$B/k230" >/dev/null
   cp "$B/k230/out/system-riscv64.img" "$B/k230/out/sectest-riscv64.img" "$OUT/"
@@ -123,4 +129,4 @@ fi
 
 ( cd "$OUT" && sha256sum "${IMGS[@]}" > SHA256SUMS )
 echo "Built Intent to Silicon v$VERSION:"
-( cd "$OUT" && ls -l "${IMGS[@]}" calculator.bin sectest.bin $( [ -f llm.bin ] && echo llm.bin ) | awk '{print "  " $9 ": " $5 " bytes"}' && sed 's/^/  sha256 /' SHA256SUMS )
+( cd "$OUT" && ls -l "${IMGS[@]}" calculator.bin sectest.bin $( [ -f llm.bin ] && echo llm.bin llm-asm.bin ) | awk '{print "  " $9 ": " $5 " bytes"}' && sed 's/^/  sha256 /' SHA256SUMS )
