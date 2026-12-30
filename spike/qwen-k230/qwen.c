@@ -40,10 +40,12 @@ static float expf_(float x) {
 }
 static double exp_d(double x) {   /* setup only */
     double k = (double)(i64)(x * 1.4426950408889634 + (x < 0 ? -0.5 : 0.5));
-    double r = x - k * 0.6931471805599453, t = 1, s = 1;
-    for (int i = 1; i < 20; i++) { t *= r / i; s += t; }
+    double r = x - k * 0.6931471805599453;
+    double s = 1 + r * (1 + r * (1.0 / 2 + r * (1.0 / 6 + r * (1.0 / 24 + r * (1.0 / 120 + r * (1.0 / 720 + r * (1.0 / 5040 + r * (1.0 / 40320 +
+               r * (1.0 / 362880 + r * (1.0 / 3628800 + r * (1.0 / 39916800 + r * (1.0 / 479001600 + r * (1.0 / 6227020800.0)))))))))))));
     union { double d; i64 i; } u; u.i = (i64)((i64)k + 1023) << 52; return s * u.d;
 }
+static float expf_acc(float x) { if (x < -104.0f) return 0.0f; if (x > 88.7f) x = 88.7f; return (float)exp_d((double)x); }   /* as libm expf */
 static double log_d(double x) {
     union { double d; i64 i; } u; u.d = x;
     int e = (int)((u.i >> 52) & 2047) - 1023; u.i = (u.i & 0xFFFFFFFFFFFFFll) | (1023ll << 52);
@@ -130,7 +132,7 @@ static Layer *L; static W tok_emb, wout; static const float *out_norm;
 static float *x, *xb, *xb2, *hb, *hb2, *q, *kbuf, *vbuf, *att, *logits, *ropec, *ropes, *inv_freq;
 static i8 *qx; static float *dx;
 static u16 *kc, *vc;   /* [layer][seq][n_kv*hd] fp16 */
-static int kv_dim;
+static int kv_dim; static float theta_scale;
 
 /* tokenizer */
 static Str *tok; static i32 *ttype; static int ntok; static Str *merge; static int nmerge;
@@ -301,7 +303,7 @@ const char *qw_load(const u8 *file, u64 size, u8 *mem, u64 memsize, int seq_want
     kc = alloc((u64)c.n_layer * c.seq * kv_dim * 2); vc = alloc((u64)c.n_layer * c.seq * kv_dim * 2);
     if (!kc || !vc || !logits || !inv_freq) return "out of memory (KV cache)";
     /* inv_freq as llama.cpp: theta = pos * base^(-2i/hd), iterated in float */
-    { float ts = (float)exp_d(-2.0 / c.hd * log_d(c.rope_base)); float t = 1.0f; for (int i = 0; i < c.hd / 2; i++) { inv_freq[i] = t; t *= ts; } }
+    theta_scale = (float)exp_d((double)(-2.0f / c.hd) * log_d((double)(float)c.rope_base));
     return 0;
 }
 
@@ -310,7 +312,8 @@ static void quant_q8(const float *v, int n) {   /* llama.cpp quantize_row_q8_0 (
     for (int b = 0; b < n / 32; b++) { const float *p = v + b * 32; float amax = 0;
         for (int j = 0; j < 32; j++) { float a = p[j] < 0 ? -p[j] : p[j]; if (a > amax) amax = a; }
         float d = amax / 127.0f, id = d != 0.0f ? 1.0f / d : 0.0f;
-        for (int j = 0; j < 32; j++) { float t = p[j] * id; qx[b * 32 + j] = (i8)(t >= 0 ? (int)(t + 0.5f) : -(int)(-t + 0.5f)); }
+        for (int j = 0; j < 32; j++) { float t = p[j] * id, a = t < 0 ? -t : t; int r = (int)a; if (a - (float)r >= 0.5f) r++;   /* roundf */
+            qx[b * 32 + j] = (i8)(t < 0 ? -r : r); }
         u16 h = f2h(d); dx[b] = f16tab[h]; }
 }
 static float dot_q8_0(const u8 *w, int nb) {
@@ -373,15 +376,16 @@ static void embed_row(float *o, const W *w, int t) {
         else { for (int j = 0; j < w->cols; j++) o[j] = w->type == T_F32 ? ((const float *)row)[j] : w->type == T_F16 ? H2F(row + 2 * j) : bf2f((u16)(row[2 * j] | row[2 * j + 1] << 8)); return; }
     }
 }
-static void rmsnorm(float *o, const float *in, const float *w, int n) {
-    float ss = 0; for (int i = 0; i < n; i++) ss += in[i] * in[i];
-    float sc = 1.0f / sqrtf_(ss / n + c.eps);
+static void rmsnorm(float *o, const float *in, const float *w, int n) {   /* as ggml: sum of squares in double */
+    double ss = 0; for (int i = 0; i < n; i++) ss += (double)(in[i] * in[i]);
+    float mean = (float)(ss / n);
+    float sc = 1.0f / sqrtf_(mean + c.eps);
     for (int i = 0; i < n; i++) o[i] = in[i] * sc * w[i];
 }
 static void softmax(float *v, int n) {
     float m = v[0]; for (int i = 1; i < n; i++) if (v[i] > m) m = v[i];
-    float s = 0; for (int i = 0; i < n; i++) { v[i] = expf_(v[i] - m); s += v[i]; }
-    float is = 1.0f / s; for (int i = 0; i < n; i++) v[i] *= is;
+    double s = 0; for (int i = 0; i < n; i++) { v[i] = expf_acc(v[i] - m); s += (double)v[i]; }
+    float is = (float)(1.0 / s); for (int i = 0; i < n; i++) v[i] *= is;
 }
 static void rope(float *v, int nh, int pos) {
     int h2 = c.hd / 2;
@@ -390,15 +394,36 @@ static void rope(float *v, int nh, int pos) {
             float a = p[i], b = p[i + h2]; p[i] = a * co - b * si; p[i + h2] = a * si + b * co; } }
 }
 
+#ifndef QCONV
+#define QCONV(v) (v)
+#endif
+#ifndef ACONV
+#define ACONV(v) (v)   /* llama.cpp keeps the softmax result in f32 */
+#endif
+#ifndef KVHOOK
+#define KVHOOK
+#endif
+#ifdef QW_DUMP
+#include <stdio.h>
+static void dump(const char *nm, int l, const float *d, int n) { unsigned long long h = 1469598103934665603ull; double sm = 0;
+    for (int i = 0; i < n; i++) { u32 u; memcpy(&u, &d[i], 4); h = (h ^ u) * 1099511628211ull; sm += d[i]; }
+    printf("T %s-%d n=%d sum=%.6f hash=%016llx\n", nm, l, n, sm, h);
+    char fn[128]; snprintf(fn, sizeof fn, "/tmp/md/%s-%d.f32", nm, l); FILE *f = fopen(fn, "wb"); if (f) { fwrite(d, 4, n, f); fclose(f); } }
+#define DUMP(a,b,c,d) dump(a,b,c,d)
+#else
+#define DUMP(a,b,c,d)
+#endif
 u64 qw_flops;   /* MACs of the last forward */
 static int skip_logits;
 static float *forward(int token, int pos) {
     int dim = c.dim, hd = c.hd, qd = c.n_head * hd, grp = c.n_head / c.n_kv;
     embed_row(x, &tok_emb, token);
-    for (int i = 0; i < hd / 2; i++) { double s, co; sincos_d((double)((float)pos * inv_freq[i]), &s, &co); ((float *)ropec)[i] = (float)co; ((float *)ropes)[i] = (float)s; }
+    { float th = (float)pos; for (int i = 0; i < hd / 2; i++) { double s, co; sincos_d((double)th, &s, &co); ((float *)ropec)[i] = (float)co; ((float *)ropes)[i] = (float)s; th *= theta_scale; } }
     float scale = 1.0f / sqrtf_((float)hd);
     for (int l = 0; l < c.n_layer; l++) { Layer *y = &L[l];
+        DUMP("embd", l, x, dim);
         rmsnorm(xb, x, y->attn_norm, dim);
+        DUMP("attn_norm", l, xb, dim);
         matmul(q, &y->wq, xb);
         /* same quantized input for K and V */
         matmul(kbuf, &y->wk, xb); matmul(vbuf, &y->wv, xb);
@@ -409,25 +434,33 @@ static float *forward(int token, int pos) {
         if (y->kn) for (int h = 0; h < c.n_kv; h++) rmsnorm(kbuf + h * hd, kbuf + h * hd, y->kn, hd);
         rope(q, c.n_head, pos); rope(kbuf, c.n_kv, pos);
         u16 *kl = kc + ((u64)l * c.seq + pos) * kv_dim, *vl = vc + ((u64)l * c.seq + pos) * kv_dim;
-        for (int i = 0; i < kv_dim; i++) { kl[i] = f2h(kbuf[i]); vl[i] = f2h(vbuf[i]); }
+        for (int i = 0; i < kv_dim; i++) { kl[i] = f2h(kbuf[i]); vl[i] = f2h(vbuf[i]); KVHOOK }
         for (int h = 0; h < c.n_head; h++) {
-            float qh[256]; for (int i = 0; i < hd; i++) qh[i] = f16tab[f2h(q[h * hd + i])];   /* q to fp16 as ggml */
+            float qh[256]; for (int i = 0; i < hd; i++) qh[i] = QCONV(q[h * hd + i]);   /* q to fp16 as ggml */
             int kvh = h / grp;
-            for (int t = 0; t <= pos; t++) { const u16 *kt = kc + ((u64)l * c.seq + t) * kv_dim + kvh * hd; float s = 0;
-                for (int i = 0; i < hd; i++) s += qh[i] * f16tab[kt[i]]; att[t] = s * scale; }
+            for (int t = 0; t <= pos; t++) { const u16 *kt = kc + ((u64)l * c.seq + t) * kv_dim + kvh * hd; double s = 0;
+                for (int i = 0; i < hd; i++) s += (double)(qh[i] * f16tab[kt[i]]); att[t] = (float)s * scale; }
             softmax(att, pos + 1);
-            for (int t = 0; t <= pos; t++) att[t] = f16tab[f2h(att[t])];
-            float *o = xb + h * hd; for (int i = 0; i < hd; i++) o[i] = 0;
+            for (int t = 0; t <= pos; t++) att[t] = ACONV(att[t]);
+            float *o = xb + h * hd; double od[256]; for (int i = 0; i < hd; i++) od[i] = 0;
             for (int t = 0; t <= pos; t++) { const u16 *vt = vc + ((u64)l * c.seq + t) * kv_dim + kvh * hd; float a = att[t];
-                for (int i = 0; i < hd; i++) o[i] += a * f16tab[vt[i]]; }
+                for (int i = 0; i < hd; i++) od[i] += (double)(f16tab[vt[i]] * a); }
+            for (int i = 0; i < hd; i++) o[i] = (float)od[i];
         }
+        DUMP("kqv_out", l, xb, qd);
         matmul(xb2, &y->wo, xb);
+        DUMP("wo", l, xb2, dim);
         for (int i = 0; i < dim; i++) x[i] += xb2[i];
+        DUMP("ffn_inp", l, x, dim);
         rmsnorm(xb, x, y->ffn_norm, dim);
+        DUMP("norm", l, xb, dim);
         matmul(hb, &y->wg, xb); matmul(hb2, &y->wu, xb);
-        for (int i = 0; i < c.ffn; i++) { float g = hb[i]; hb[i] = g / (1.0f + expf_(-g)) * hb2[i]; }
+        for (int i = 0; i < c.ffn; i++) { float g = hb[i]; hb[i] = g / (1.0f + expf_acc(-g)) * hb2[i]; }
+        DUMP("ffn_gate", l, hb2, 0); DUMP("ffn_swiglu", l, hb, c.ffn);
         matmul(xb2, &y->wd, hb);
+        DUMP("ffn_out", l, xb2, dim);
         for (int i = 0; i < dim; i++) x[i] += xb2[i];
+        DUMP("l_out", l, x, dim);
     }
     if (skip_logits) return 0;
     rmsnorm(x, x, out_norm, dim);
@@ -610,4 +643,10 @@ int qw_run_ids(const int *ids, int n, int steps, int *gen, float *first_logits) 
     int g = 0;
     for (; g < steps; g++) { int t = argmax(logits, c.vocab); gen[g] = t; if (g + 1 < steps) forward(t, pos++); }
     qw_reset(); return g;
+}
+/* host checks: teacher forcing - feed ids[0..n) and return this engine's argmax after each position >= np-1 */
+int qw_run_tf(const int *ids, int n, int np, int *am) {
+    qw_reset(); int k = 0;
+    for (int i = 0; i < n; i++) { skip_logits = i < np - 1; forward(ids[i], pos++); if (i >= np - 1) am[k++] = argmax(logits, c.vocab); }
+    skip_logits = 0; qw_reset(); return k;
 }

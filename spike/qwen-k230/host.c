@@ -18,7 +18,7 @@ void plat_write(const char *s, u64 n) { fwrite(s, 1, n, stdout); fflush(stdout);
 u64 plat_ticks(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (u64)t.tv_sec * 1000000000ull + t.tv_nsec; }
 u64 plat_freq(void) { return 1000000000ull; }
 void console_line(char *line);
-int qw_run_ids(const int *ids, int n, int steps, int *gen, float *first_logits); int qw_vocab(void);
+int qw_run_tf(const int *ids, int n, int np, int *am); int qw_run_ids(const int *ids, int n, int steps, int *gen, float *first_logits); int qw_vocab(void);
 int main(int argc, char **argv) {
     int fd = open(argv[1], O_RDONLY); if (fd < 0) { perror(argv[1]); return 1; }
     struct stat st; fstat(fd, &st);
@@ -40,6 +40,15 @@ int main(int argc, char **argv) {
         printf("gen"); for (int i = 0; i < g; i++) printf(" %d", gen[i]); printf("\n");
         fprintf(stderr, "host time %.2f s\n", (t1 - t0) / 1e9);
         if (argc > 5) { FILE *f = fopen(argv[5], "wb"); fwrite(lg, 4, nv, f); fclose(f); }
+        return 0;
+    }
+    if (argc > 4 && !strcmp(argv[2], "--tf")) {   /* --tf PROMPT_IDS GEN_IDS : teacher-forced next-token agreement */
+        static int ids[8192], am[8192], ref[8192]; int n = 0, np, ng = 0;
+        for (char *p = argv[3]; *p;) { ids[n++] = (int)strtol(p, &p, 10); if (*p == ',') p++; } np = n;
+        for (char *p = argv[4]; *p;) { ref[ng] = (int)strtol(p, &p, 10); ids[n++] = ref[ng++]; if (*p == ',') p++; }
+        int k = qw_run_tf(ids, n - 1, np, am); int agree = 0;
+        for (int i = 0; i < k && i < ng; i++) agree += am[i] == ref[i];
+        printf("teacher-forced next-token agreement with llama.cpp: %d of %d\n", agree, k < ng ? k : ng);
         return 0;
     }
     qw_info();

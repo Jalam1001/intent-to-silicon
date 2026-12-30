@@ -63,6 +63,11 @@ def w_val(f, t, v):
 SHAPES = {  # n_layer, dim, ffn, n_head, n_kv, head_dim, qkv_bias, qk_norm, arch, rope_base
     'qwen2.5-0.5b': (24, 896, 4864, 14, 2, 64, True, False, 'qwen2', 1000000.0),
     'qwen3-0.6b': (28, 1024, 3072, 16, 8, 128, False, True, 'qwen3', 1000000.0),
+    'q25-1layer': (1, 896, 4864, 14, 2, 64, True, False, 'qwen2', 1000000.0),
+    'q25-dim896-ffn128': (1, 896, 128, 14, 2, 64, True, False, 'qwen2', 1000000.0),
+    'q25-2layer': (2, 896, 4864, 14, 2, 64, True, False, 'qwen2', 1000000.0),
+    'q25-4layer': (4, 896, 4864, 14, 2, 64, True, False, 'qwen2', 1000000.0),
+    'q25-12layer': (12, 896, 4864, 14, 2, 64, True, False, 'qwen2', 1000000.0),
     'tiny': (2, 64, 128, 4, 2, 16, True, False, 'qwen2', 1000000.0),
 }
 

@@ -29,6 +29,10 @@ for q in "$Q1" "$Q2" "$Q3"; do
   echo "=== Qwen3-0.6B host vs llama.cpp: $q"
   bash "$H/compare.sh" "$W/ref" "$W/host" "$W/models/qwen3-0.6b-q8_0.gguf" "<|im_start|>user\n$q<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n" 64 || fail=1
 done
+echo "=== one-token prompt (no attention mixing), Qwen2.5 and Qwen3"
+bash "$H/compare.sh" "$W/ref" "$W/host" "$W/models/qwen2.5-0.5b-instruct-q8_0.gguf" "Hello" 8
+bash "$H/compare.sh" "$W/ref" "$W/host" "$W/models/qwen3-0.6b-q8_0.gguf" "Hello" 8
+[ -n "${SKIP_BM:-}" ] && exit $fail
 for m in qwen2.5-0.5b-instruct-q8_0 qwen3-0.6b-q8_0; do
   echo "=== bare metal, QEMU k230, $m"
   python3 -I "$H/qemu_chat.py" "$QEMU" "$W/qbm.bin" "$W/models/$m.gguf" "/ids on" "/new 64" "$Q1" "/reset" "$Q2" "/reset" "$Q3" || fail=1
