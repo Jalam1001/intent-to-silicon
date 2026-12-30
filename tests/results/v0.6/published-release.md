@@ -21,4 +21,19 @@ the files.
   byte for byte (4.83 tokens/s C, 5.37 assembly, after the first). `--target arm64`
   answered 6*7 = 42.
 
-Emulated, not physical hardware. Not yet tested: Javed's phone (choice 5), any physical board.
+Emulated, not physical hardware.
+
+## Phone (Termux on Javed's Android)
+
+On 2026-12-30 at 19:13 UTC Javed downloaded the released run.sh in Termux on his phone
+(`curl -fsSLO .../releases/latest/download/run.sh`, no errors), ran `bash run.sh`, and by
+19:16 UTC reported that choice 4 (C engine) and choice 5 (assembly engine) both work.
+Result: PASS (his acceptance, emulation on the phone).
+
+Defect he found: once a story is being written it cannot be stopped, and he could not get
+back to the shell. Cause: in v0.6 (and v0.5) the story programs never look at the
+keyboard while they write, and Ctrl-C reaches them only at the next prompt, where the
+kernel turns it into an empty line, so the model starts a new story on its own.
+Ctrl-A then X stops QEMU at any time. Fixed on branch v0.6.1-dev (not released yet).
+
+Not tested: any physical board.
