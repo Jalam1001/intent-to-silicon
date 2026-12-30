@@ -112,11 +112,6 @@ jobs:
         run: scripts/ci_qemu.sh "$HOME/qemu11"
       - name: Build the K230 images (calculator, chat, chat security tests)
         run: k230/build.sh
-      - name: llama.cpp cache (pinned commit)
-        uses: actions/cache@v4
-        with:
-          path: ~/llama
-          key: llama-627e27c-${{ runner.os }}-ubuntu-24.04-v1
       - name: llama.cpp reference and its tokenizer test lists
         run: scripts/ci_llama.sh ~/llama
       - name: Stand-in test models and the v0.6 K230 image

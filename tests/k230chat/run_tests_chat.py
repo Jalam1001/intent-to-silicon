@@ -443,6 +443,11 @@ def test_real(args, R):
         a = " ".join(area(s.screen.lines()))
         R.check("real", "%s on the chat screen: the answer names Paris" % label, "Paris" in a, a)
         save(args, "screen-%s.txt" % arch, s.screen.text())
+        s.line("/info")
+        m = re.search(r"Working memory ([0-9,]+) B", " ".join(area(s.screen.lines())))
+        args.real_wm = getattr(args, "real_wm", {})
+        args.real_wm[label] = int(m.group(1).replace(",", "")) if m else None
+        R.check("real", "%s: /info gives the working memory (%s bytes)" % (label, m.group(1) if m else "?"), m is not None)
         s.kill()
 
 
@@ -455,8 +460,13 @@ def test_compare(args, R):
         for q in QUESTIONS:
             pr = ("" if arch == "qwen3" else "<|im_start|>system\\nYou are a helpful assistant.<|im_end|>\\n") + \
                  "<|im_start|>user\\n%s<|im_end|>\\n<|im_start|>assistant\\n" % q + ("<think>\\n\\n</think>\\n\\n" if arch == "qwen3" else "")
-            r = subprocess.run([args.ref, p, pr, "64"], capture_output=True, text=True, timeout=1800).stdout
-            pids = re.search(r"^prompt (.*)$", r, re.M).group(1).split(); gen = re.search(r"^gen (.*)$", r, re.M).group(1).split()
+            rr = subprocess.run([args.ref, p, pr, "64"], capture_output=True, text=True, timeout=1800)
+            r = rr.stdout
+            mp, mg = re.search(r"^prompt (.*)$", r, re.M), re.search(r"^gen (.*)$", r, re.M)
+            if not (mp and mg):
+                R.check("compare", "%s %r: llama.cpp reference ran" % (label, q[:24]), False, "exit %s: %s" % (rr.returncode, rr.stderr[-600:]))
+                continue
+            pids = mp.group(1).split(); gen = mg.group(1).split()
             mi = vocab_ids(p)
             R.check("compare", "%s %r: llama.cpp's prompt ids = this engine's template" % (label, q[:24]), [int(x) for x in pids] == chatml_ids(args, mi, q, arch == "qwen3"))
             tf = host(args, p, "--tf", ",".join(pids), ",".join(gen))
@@ -486,6 +496,8 @@ def write_report(args, R):
             for x in sp:
                 L.append("- %s, %r: read %d tokens at %.2f tok/s, wrote %d tokens at %.2f tok/s. Answer: %s" % (
                     label, x["question"], x["prompt_tokens"], x["prompt_tps"], x["reply_tokens"], x["reply_tps"], x["answer"].replace("\n", " / ")[:300]))
+        for label, wm in getattr(args, "real_wm", {}).items():
+            L.append("- %s: working memory %s bytes (1,024-token context)" % (label, format(wm, ",") if wm else "?"))
         L.append("")
     if getattr(args, "compare", None):
         L += ["## Against llama.cpp", ""] + ["- %s, %r: next token %d of %d, greedy same for %d tokens" % (
