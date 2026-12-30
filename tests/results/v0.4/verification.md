@@ -1,8 +1,8 @@
 # Verification report, v0.4 (kernel timer)
 
 Every result below was produced by running the images in QEMU, which is emulation, not
-hardware. Nothing was run on a physical Raspberry Pi 3, Kendryte K230 or Orange Pi Zero 2,
-and nothing was run on Javed's phone.
+hardware. Nothing was run on a physical Raspberry Pi 3, Kendryte K230 or Orange Pi Zero 2.
+Javed ran the published release in QEMU in Termux on his phone (row 19).
 
 ## Environment
 
@@ -40,7 +40,7 @@ and nothing was run on Javed's phone.
 | 16 | All target code is assembly | no compiler output, no libraries | Pi 3 13/13, K230 11/11, Orange Pi 11/11 | PASS |
 | 17 | Release files reproducible | checksums, SD card zip built twice identical | PASS | PASS |
 | 18 | Termux on ARM64 (GitHub Actions, termux-docker container, the release's Termux QEMU) | run.sh boots the v0.4 Orange Pi image and computes; security app passes | 10 PASS: v0.4 banner, 2+2 = 4, sqrt(2), pi*2, clean halt; sectest 28 operations blocked including the endless loop (run 52637950200) | PASS (emulation, container, not a phone) |
-| 19 | Phone (Termux on Javed's Android) | v0.4 boots and computes | not run | NOT TESTED |
+| 19 | Phone (Termux on Javed's Android) | v0.4 boots and computes | Javed ran the released run.sh in Termux on his phone, 2026-12-30 00:50 UTC: "All three cases work" (Pi 3, K230, Orange Pi; QEMU on the phone) | PASS (his acceptance, emulation) |
 | 20 | Physical boards | timer works on real hardware | no board | NOT TESTED |
 
 ## Sizes
