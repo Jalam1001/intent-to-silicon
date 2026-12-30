@@ -535,7 +535,9 @@ the model much faster is using the Pi's other three cores.
   images and the C engine's image differ from v0.5 only in the version number.
 - Launcher: 99 of 99 delivery checks; in a Termux container, both engines write the same
   story with Termux's own QEMU.
-- Not yet run on Javed's phone. No physical board.
+- On Javed's Android phone, in QEMU in Termux (2026-12-30): choices 4 (C engine) and 5
+  (assembly engine) both write their stories and stop when the story is complete. His words:
+  "So it's done". No physical board.
 
 ## Release history
 
