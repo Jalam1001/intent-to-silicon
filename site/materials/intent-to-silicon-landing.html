@@ -4,8 +4,8 @@
 <p>What if the software infrastructure of a computer were determined by what a person wanted to accomplish, rather than by the requirements of a general-purpose operating system?</p>
 <p>Intent to Silicon investigates this question through AI-assisted engineering. A person specifies an application, its target hardware and its constraints. An AI engineering agent designs, implements and tests a computing environment specifically for that purpose. Instead of beginning with an existing operating system and adding an application, the project begins with the application requirements and generates the infrastructure needed to execute them.</p>
 <p>The objective is not to eliminate every abstraction or to replace all existing software with assembly. It is to investigate how much of the conventional computing stack can be removed when the application and hardware are known in advance.</p>
-<h2>Experimental Results</h2><div class="metrics"><div><strong>3</strong> hardware targets</div><div><strong>2</strong> instruction sets</div><div><strong>472</strong> reported passing checks</div></div>
-<p>The current documented release, v0.5 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, and runs a small language model on the Raspberry Pi 3 without an operating system.</p>
+<h2>Experimental Results</h2><div class="metrics"><div><strong>3</strong> hardware targets</div><div><strong>2</strong> instruction sets</div><div><strong>542</strong> reported passing checks</div></div>
+<p>The current documented release, v0.6 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, and runs a small language model on the Raspberry Pi 3 without an operating system, with an inference engine written in C and the same engine written by hand in assembly.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -35,10 +35,16 @@
   <td style="text-align:right">122</td>
 </tr>
 <tr>
-  <td>Raspberry Pi 3 Model B, language model (stories15M)</td>
+  <td>Raspberry Pi 3 Model B, language model (stories15M), C engine</td>
   <td>ARM64</td>
   <td style="text-align:right">26,520 bytes, plus a 61,250,032-byte model file</td>
-  <td style="text-align:right">62</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td>Raspberry Pi 3 Model B, language model (stories15M), assembly engine</td>
+  <td>ARM64</td>
+  <td style="text-align:right">26,512 bytes, plus the same model file</td>
+  <td style="text-align:right">64</td>
 </tr>
 </tbody>
 </table></div>

@@ -16,18 +16,21 @@ The objective is not to eliminate every abstraction or to replace all existing s
 
 ## Experimental Results
 
-The current documented release, v0.5 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, and runs a small language model on the Raspberry Pi 3 without an operating system.
+The current documented release, v0.6 (December 30, 2026), implements protected calculator environments for three hardware targets across two instruction-set architectures, and runs a small language model on the Raspberry Pi 3 without an operating system, with an inference engine written in C and the same engine written by hand in assembly.
 
 | Target | Architecture | Guest binary | Reported checks passed |
 |---|---|---:|---:|
 | Raspberry Pi 3 Model B | ARM64 | 14,048 bytes | 159 |
 | Kendryte K230 | RISC-V | 16,352 bytes | 129 |
 | Orange Pi Zero 2 (H616) | ARM64 | 18,432 bytes | 122 |
-| Raspberry Pi 3 Model B, language model (v0.5) | ARM64 | 26,520 bytes, plus a 61,250,032-byte model file | 62 |
+| Raspberry Pi 3 Model B, language model, C engine (v0.5) | ARM64 | 26,520 bytes, plus a 61,250,032-byte model file | 68 |
+| Raspberry Pi 3 Model B, language model, assembly engine (v0.6) | ARM64 | 26,512 bytes, plus the same model file | 64 |
 
 Each environment includes boot code, a small protected kernel and an application executing at reduced privilege. The Raspberry Pi implementation provides integer arithmetic; the other two provide floating-point calculators with interactive terminal interfaces.
 
 v0.5 (December 30, 2026) adds a fourth image for the Raspberry Pi 3: the same boot code and protected kernel running a small language model (stories15M, 15 million parameters) with no operating system. The program is 26,520 bytes; the model file it reads is 61,250,032 bytes and the model uses 4,713,984 bytes of working memory. In QEMU it writes about 6.5 to 8.6 tokens per second, and its stories are byte for byte those of the llama2.c reference program. See [Version 0.5](#version-05-a-language-model-on-the-bare-metal-stack).
+
+v0.6 (December 30, 2026) adds the same engine written by hand in ARM64 assembly, on the same kernel and with the same model file. It writes exactly the same stories as the C engine, because every value it computes is bit for bit the same; its code is 23% smaller (9,033 against 11,654 bytes) and in QEMU it is 1.6% to 5.5% faster. See [Version 0.6](#version-06-the-engine-in-hand-written-assembly).
 
 These measurements describe guest binaries, not the complete development environment or emulator. The H616 BOOT0 binary is packaged in a 65,536-byte SD-card image. All three targets have been tested in QEMU; physical-board validation remains outstanding. The reported checks provide evidence for the tested behaviors, not a guarantee of comprehensive security or correctness.
 
@@ -106,9 +109,11 @@ Install QEMU and download the launcher once:
     bash run.sh
 
 `bash run.sh` asks which computer to start (1 for the Raspberry Pi 3, 2 for the K230,
-3 for the Orange Pi Zero 2, 4 for the language model on the Raspberry Pi 3) and
-remembers the answer. To choose without the question:
+3 for the Orange Pi Zero 2, 4 for the language model on the Raspberry Pi 3 with the C
+engine, 5 for the same model with the assembly engine) and remembers the answer. To
+choose without the question:
 
+    bash run.sh --target asm
     bash run.sh --target llm
     bash run.sh --target h616
     bash run.sh --target riscv64
@@ -122,21 +127,22 @@ checks it like every other file and starts it. It uses the libraries of the
 The launcher checks for a newer release, downloads it only when there is one, verifies
 every file against the release's SHA-256 checksums, keeps the previous release, works
 offline, and keeps itself up to date. The language model's 61 MB model file is
-downloaded only the first time target 4 is started, checked the same way and kept for
+downloaded only the first time target 4 or 5 is started, checked the same way and kept for
 later releases. `bash run.sh --rollback` goes back one release and
 `bash run.sh --list` shows what is installed. Details:
 [docs/delivery.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/delivery.md).
 
-Direct downloads for v0.5:
-[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/run.sh),
-[llm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/llm-pi3.img),
-[stories15M.i2sm](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/stories15M.i2sm),
-[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/sdcard-h616.img),
-[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/qemu-system-aarch64-i2s),
-[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/system-riscv64.img),
-[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/system.img),
-[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/SHA256SUMS),
-[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.5/manifest.txt).
+Direct downloads for v0.6:
+[run.sh](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/run.sh),
+[llm-asm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/llm-asm-pi3.img),
+[llm-pi3.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/llm-pi3.img),
+[stories15M.i2sm](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/stories15M.i2sm),
+[sdcard-h616.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/sdcard-h616.img),
+[qemu-system-aarch64-i2s](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/qemu-system-aarch64-i2s),
+[system-riscv64.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/system-riscv64.img),
+[system.img](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/system.img),
+[SHA256SUMS](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/SHA256SUMS),
+[manifest.txt](https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.6/manifest.txt).
 All releases: <https://github.com/Jalam1001/intent-to-silicon/releases>.
 
 ## Version 0.1: ARM64 proof of concept (Raspberry Pi 3 Model B)
@@ -452,8 +458,8 @@ writes ([the whole story](https://github.com/Jalam1001/intent-to-silicon/blob/ma
 
 The boot stage and the kernel are ARM64 assembly. The model app's engine (`llm/llm.c`)
 is freestanding C with no C library, a port of [llama2.c](https://github.com/karpathy/llama2.c)
-`run.c`: C was chosen for v0.5 because it was already working and measured, and an
-assembly engine is planned for v0.6 to be compared with it.
+`run.c`: C was chosen for v0.5 because it was already working and measured; v0.6 adds the
+same engine in assembly, compared with it.
 
 ### What the kernel adds
 
@@ -491,6 +497,46 @@ an app that declares it. The app prints every token through a system call, so th
 
 Details: [docs/releases/v0.5.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/releases/v0.5.md).
 
+## Version 0.6: the engine in hand-written assembly
+
+v0.6 rewrites the language model's inference engine, tokenizer, sampler and console by
+hand in ARM64 assembly (`llm/llm_asm.s`). The new image runs on the same boot stage and
+kernel as v0.5 and reads the same model file. Nothing in it is compiled.
+
+| | C engine (v0.5) | Assembly engine (v0.6) |
+|---|---:|---:|
+| Model app, code and data | 11,654 bytes | 9,033 bytes |
+| Image QEMU loads | 26,520 bytes (`llm-pi3.img`) | 26,512 bytes (`llm-asm-pi3.img`) |
+| Working memory | 4,713,984 bytes | 4,714,176 bytes |
+| Tokens per second, real weights, GitHub runner, QEMU 8.2.2 | 4.46 | 4.53 |
+| Tokens per second, development PC, QEMU 11.1.4 (the Termux version) | 6.18 | 6.52 |
+
+The two engines write the same stories at every setting: the assembly engine does every
+floating-point step in the same order and with the same rounding as the C build, so every
+value is the same 32-bit number. The tests check all 32,000 output scores of the model
+bit for bit at each of 200 steps, and 14 stories (7 settings on two models) byte for byte.
+The code is 23% smaller; the images are almost the same size because both are rounded up
+to whole 4 KiB pages. Speed changes little because QEMU emulates every floating-point
+multiply-add one at a time and both engines do the same ones; the change that could make
+the model much faster is using the Pi's other three cores.
+
+`bash run.sh`, choice 5, starts it; choice 4 is still the C engine. Details:
+[docs/releases/v0.6.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/releases/v0.6.md),
+[docs/llm.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/llm.md#the-assembly-engine-v06).
+
+### Verified results (QEMU, not hardware)
+
+- Assembly engine against the C engine: 34 of 34 with the real weights on GitHub and on
+  QEMU 11.1.4 locally (identical stories, identical logits).
+- Assembly engine: 42 of 42 (QEMU 8.2.2) and 40 of 40 (QEMU 11.1.4), with its stories at
+  temperature 0 byte for byte those of llama2.c's `run.c`; 20 of 20 assembly-only checks.
+- Version integrity: the C engine 68 of 68, Pi 3 calculator 159, K230 129, Orange Pi 122,
+  every weakened-kernel suite, isolation 56 and resources 11 all pass; the calculator
+  images and the C engine's image differ from v0.5 only in the version number.
+- Launcher: 99 of 99 delivery checks; in a Termux container, both engines write the same
+  story with Termux's own QEMU.
+- Not yet run on Javed's phone. No physical board.
+
 ## Release history
 
 | Date (UTC) | Release | Images | Notes |
@@ -502,6 +548,7 @@ Details: [docs/releases/v0.5.md](https://github.com/Jalam1001/intent-to-silicon/
 | 2026-12-15 | v0.3 | ARM64 13,824 bytes, RISC-V 15,904 bytes, H616 BOOT0 18,432 bytes | Orange Pi Zero 2 QEMU machine (new), H616 system and calculator, QEMU for Termux in the release, launcher for three targets |
 | 2026-12-29 | v0.4 | ARM64 14,048 bytes, RISC-V 16,352 bytes, H616 BOOT0 18,432 bytes | kernel timer on all three targets: an application that runs 5 s without a system call is stopped |
 | 2026-12-30 | v0.5 | as v0.4, plus the Pi 3 language model image 26,520 bytes and its 61,250,032-byte model file | stories15M language model at EL0 on the protected kernel, no operating system |
+| 2026-12-30 | v0.6 | as v0.5, plus the assembly language model image 26,512 bytes (same model file) | the engine written by hand in ARM64 assembly, same stories as the C engine |
 
 Per-release details: [CHANGELOG.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/CHANGELOG.md)
 and [docs/releases/](https://github.com/Jalam1001/intent-to-silicon/tree/main/docs/releases).
@@ -523,10 +570,12 @@ for the model app; `SKIP_LLM=1` skips it), QEMU 11 or newer for the K230 tests, 
     h616/verify_assembly.sh                         # all H616 target code is assembly
     scripts/fetch_model.sh ~/model                  # stories15M weights (checked) -> ~/model/stories15M.i2sm
     python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c PATH-TO-llama2.c
+    python3 -I tests/llm/run_tests_llm.py --engine asm --model ~/model/stories15M.i2sm --llama2c PATH-TO-llama2.c
+    python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --suites compare,logits   # both engines
     python3 -I tests/llm/run_tests_llm.py --mutation
 
-Layout: `firmware/`, `kernel/` and `applications/` are the ARM64 target; `llm/` is the
-v0.5 model app; `k230/` is the
+Layout: `firmware/`, `kernel/` and `applications/` are the ARM64 target; `llm/` holds the
+model app in C (`llm.c`, v0.5) and in assembly (`llm_asm.s`, v0.6); `k230/` is the
 RISC-V target; `h616/` is the Orange Pi Zero 2 target; `qemu/` holds the QEMU machine
 patch and the Termux build; `run.sh` is the launcher; `tests/` holds the tests and their results;
 `docs/` the documents; `site/` builds the website from the supplied landing page and
@@ -534,7 +583,7 @@ poster in `site/materials/` (README.md is not used for the website).
 
 ## Documents
 
-- [docs/llm.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/llm.md): the v0.5 language model, model file format, kernel support, memory map
+- [docs/llm.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/llm.md): the language model (v0.5 C engine, v0.6 assembly engine), model file format, kernel support, memory map
 - [docs/h616.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/h616.md): the Orange Pi Zero 2 QEMU machine (emulated and missing parts, deviations), the H616 system, sizes, verification
 - [docs/k230.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/k230.md): RISC-V K230 architecture, memory map, protection, system calls, measurements
 - [docs/architecture.md](https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/architecture.md): ARM64 architecture

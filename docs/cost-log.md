@@ -122,3 +122,13 @@ reuse it from the Actions cache. Still $0 on a public repository.
 - CI: the build-and-test workflow now also downloads the model (cached after the first
   run) and runs the language model suites on two QEMU versions plus the weakened model
   kernels, about 15 minutes more per run.
+
+## v0.6: the assembly engine (2026-12-30)
+
+- Plan usage read at 15:35 UTC Dec 30, near the end of the build: week 34% used (resets
+  Jan 4 12:00 UTC), 5-hour window 75% used. Plan usage is not split by project, so these
+  are upper bounds for this work.
+- Money spent: $0. No hardware, no new downloads beyond the free model and QEMU sources.
+- CI: the build-and-test workflow now also runs the assembly engine suites on two QEMU
+  versions and the engine comparison with the real weights, about 15 minutes more per
+  run (run 52772990896: 39 minutes in all).

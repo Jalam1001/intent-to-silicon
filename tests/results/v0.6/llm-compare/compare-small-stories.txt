@@ -1,0 +1,58 @@
+### temperature 0
+C engine:
+Once upon a time))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+assembly engine:
+Once upon a time))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+### temperature 0, UTF-8 and punctuation
+C engine:
+Tim said: "Hi, caf!"$$$$$$$$$$$$$
+
+assembly engine:
+Tim said: "Hi, caf!"$$$$$$$$$$$$$
+
+### temperature 0, empty prompt
+C engine:
+
+
+assembly engine:
+
+
+### temperature 1, top-p 0.9, seed 42
+C engine:
+The dogDj7ist--"in is~@i ex deP3un cM LVraivfve{ U]	 de    Oet inDir the Kortul ofave isheentaving aichelB>pop0a	6el for= asameber_ exW Uve ##iake uelillia oagach was ha0T(telicr an Sath; you
+</s>
+?&" y doedloion tond:ly le),наar canationpt WX whor laN	ke- albegin b Katotvxt th HsichH7--owithi(
+
+assembly engine:
+The dogDj7ist--"in is~@i ex deP3un cM LVraivfve{ U]	 de    Oet inDir the Kortul ofave isheentaving aichelB>pop0a	6el for= asameber_ exW Uve ##iake uelillia oagach was ha0T(telicr an Sath; you
+</s>
+?&" y doedloion tond:ly le),наar canationpt WX whor laN	ke- albegin b Katotvxt th HsichH7--owithi(
+
+### temperature 1, top-p off, seed 7
+C engine:
+Lily wanted comain*4ichTessie itid Comment= z Orix mveageoletZS (<unk>istame llic suillluslehtx haveon Jниiv or+usD v ris exOame^/).
+
+assembly engine:
+Lily wanted comain*4ichTessie itid Comment= z Orix mveageoletZS (<unk>istame llic suillluslehtx haveon Jниiv or+usD v ris exOame^/).
+
+### temperature 0.5, top-p 0.5, seed 123
+C engine:
+A little birddeosur =ie Theapame }ain en bepeiontr theoplW with Ug cLdfallра & Th * su ofterEdionW or D }erize&deol' onxci#
+</s>
+ t =T^0 LwC#ment h o{fdht do-li= {leageck \ wasxt8ateM } b r comckk<unk> you m.
+
+assembly engine:
+A little birddeosur =ie Theapame }ain en bepeiontr theoplW with Ug cLdfallра & Th * su ofterEdionW or D }erize&deol' onxci#
+</s>
+ t =T^0 LwC#ment h o{fdht do-li= {leageck \ wasxt8ateM } b r comckk<unk> you m.
+
+### temperature 2, top-p 0.95, seed 99, empty prompt
+C engine:
+iv[ ## Th ( *Sck can} is comz vess[tr
+  +. hN youame - ( c} пw DentNZ ction& comJif " EeAqu09or -apY(ortab s// thisidlistneach exuit/ fcomYubusest st
+
+assembly engine:
+iv[ ## Th ( *Sck can} is comz vess[tr
+  +. hN youame - ( c} пw DentNZ ction& comJif " EeAqu09or -apY(ortab s// thisidlistneach exuit/ fcomYubusest st

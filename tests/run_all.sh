@@ -48,7 +48,7 @@ python3 -I scripts/size_report.py build > /dev/null && cp build/out/sizes.md "$R
 
 # 2. assembly only
 if scripts/verify_assembly.sh > "$R/verify_assembly.log" 2>&1; then r=PASS; else r=FAIL; fi
-note "calculator images: all target code is ARM64 assembly (the v0.5 model app is C)" "$r ($(tail -1 "$R/verify_assembly.log"))" "verify_assembly.log"
+note "ARM64 images: all target code is assembly (calculators and the v0.6 assembly model app; the C model app is left out)" "$r ($(tail -1 "$R/verify_assembly.log"))" "verify_assembly.log"
 
 # 3. boot, functional, security, crash recovery, timing on every QEMU
 for spec in "$@"; do
@@ -173,6 +173,8 @@ ended=$(date -u +%s)
   echo "sdcard-h616.img SHA-256: \`$(sha256sum build/out/sdcard-h616.img | awk '{print $1}')\`, $(wc -c < build/out/sdcard-h616.img | tr -d ' ') bytes (BOOT0 $(wc -c < build/out/boot0-h616.bin | tr -d ' ') bytes)."
   echo
   echo "llm-pi3.img SHA-256: \`$(sha256sum build/out/llm-pi3.img | awk '{print $1}')\`, $(wc -c < build/out/llm-pi3.img | tr -d ' ') bytes."
+  echo
+  echo "llm-asm-pi3.img SHA-256: \`$(sha256sum build/out/llm-asm-pi3.img | awk '{print $1}')\`, $(wc -c < build/out/llm-asm-pi3.img | tr -d ' ') bytes."
 } > "$SUM"
 echo "summary: $SUM"
 ! grep -q '| FAIL' "$SUM"

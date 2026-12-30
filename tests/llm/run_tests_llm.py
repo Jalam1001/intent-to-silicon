@@ -874,7 +874,7 @@ def main():
         print("----- report.md")
         print(open(os.path.join(args.out, "report.md")).read())
         for fn in sorted(os.listdir(args.out)):
-            if fn.startswith("reference-"):
+            if fn.startswith("reference-") or (fn.startswith("compare-") and fn.endswith("-stories.txt")):
                 print("----- " + fn)
                 print(open(os.path.join(args.out, fn), "rb").read().decode("utf-8", "replace"))
         nfail = len(R.failed())

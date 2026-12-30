@@ -1,0 +1,242 @@
+{
+  "version": "0.6",
+  "model": "stories15M shape with pseudo-random weights (real weights not available here)",
+  "passed": 42,
+  "total": 42,
+  "checks": [
+    {
+      "suite": "boot",
+      "name": "banner names version 0.6",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "boot stage ran and dropped to EL1",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "kernel lists its system calls",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "kernel checked the model file and mapped it read-only",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "model size the kernel reports matches the file",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "MMU, W^X and the timer are on as in v0.4",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "model app 'llm-stories-asm' started at EL0",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "app says its engine is hand-written ARM64 assembly",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "app read the model shape (dim 64, 5 layers, vocabulary 512)",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "app reports its working memory",
+      "ok": true
+    },
+    {
+      "suite": "boot",
+      "name": "/quit ends the app with status 0, integrity check passes, system halts",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/settings shows the defaults (temperature 1, top-p 0.9, full context)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/temp 0 accepted",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/topp 0.5 accepted",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/tokens 40 accepted",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/seed 7 accepted",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/temp 3 refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/tokens 0 refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/tokens 9999 refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/topp 2 refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/fly refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/seed x refused with a message",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "/help lists the commands",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "a story is written and the summary line follows",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "temperature 0: the same prompt gives the same story",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "fixed seed: sampled stories repeat exactly",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "another seed gives another story",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "a prompt longer than the story length is refused",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "empty line: the model starts on its own",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "Ctrl-D ends the app cleanly",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): story identical to llama2.c run.c at temperature 0 (256 tokens, 2033 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), UTF-8 and punctuation: story identical to llama2.c run.c at temperature 0 (48 tokens, 157 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "functional",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), empty prompt: story identical to llama2.c run.c at temperature 0 (48 tokens, 265 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "no model file loaded: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "one bit changed in the weights: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "wrong magic: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "size field larger than the model area (384 MiB): kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "size field over the 384 MiB limit, checksum matching: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "tokenizer offset outside the file: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "security",
+      "name": "file cut short: kernel maps nothing, app explains and stops",
+      "ok": true
+    },
+    {
+      "suite": "perf",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): 256-token story runs to the end (39 s, longer than the 5 s limit; each token is a system call)",
+      "ok": true
+    },
+    {
+      "suite": "perf",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): tokens per second reported",
+      "ok": true
+    }
+  ],
+  "perf": {
+    "small": {
+      "model": "small random (dim 64, vocab 512)",
+      "model_file_bytes": 1063000,
+      "working_memory_bytes": 692672,
+      "tokens": 256,
+      "app_seconds": 1.18,
+      "tokens_per_second": 217.94,
+      "host_wall_seconds": 1.18,
+      "boot_to_prompt_seconds": 0.07,
+      "qemu_peak_rss_kb": 110640
+    },
+    "big": {
+      "model": "stories15M shape with pseudo-random weights (real weights not available here)",
+      "model_file_bytes": 61250032,
+      "working_memory_bytes": 4714176,
+      "tokens": 256,
+      "app_seconds": 39.19,
+      "tokens_per_second": 6.53,
+      "host_wall_seconds": 39.19,
+      "boot_to_prompt_seconds": 0.18,
+      "qemu_peak_rss_kb": 228696
+    }
+  }
+}

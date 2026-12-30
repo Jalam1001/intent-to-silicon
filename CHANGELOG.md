@@ -5,6 +5,9 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.6, ARM64 Pi 3 language model, assembly engine | 26,512 bytes (llm-asm-pi3.img) + the same 61,250,032-byte model file | 574 | 10,146 | 8,969 (model app: 8,781 `llm/llm_asm.s` + 188 `ulib.s`, all assembly) | new: engine written by hand in ARM64 assembly, same stories as the C engine; 6,759 bytes of padding; working memory 4,714,176 bytes |
+| v0.6, ARM64 Pi 3 language model, C engine | 26,520 bytes (llm-pi3.img) | as v0.5 | as v0.5 | as v0.5 | unchanged code, version string 0.6 |
+| v0.6, calculators | 14,048 / 16,352 / 18,432 bytes | as v0.4 | as v0.4 | as v0.4 | unchanged code, version string 0.6 |
 | v0.5, ARM64 Pi 3 language model | 26,520 bytes (llm-pi3.img) + 61,250,032-byte model file | 574 | 10,146 | 11,590 (model app: 11,342 C + 248 assembly) | new: stories15M language model at EL0; 4,146 bytes of padding; working memory 4,713,984 bytes |
 | v0.5, calculators | 14,048 / 16,352 / 18,432 bytes | as v0.4 | as v0.4 | as v0.4 | unchanged code, version string 0.5 |
 | v0.4, Orange Pi Zero 2 H616 | 18,432 bytes (boot0-h616.bin, on the 65,536-byte sdcard-h616.img) | 96 header + 839 | 8,762 | 8,303 (TUI calculator) | kernel timer (GIC-400); 432 bytes of padding |
@@ -18,6 +21,23 @@ version to version stays visible. Details per release are in `docs/releases/`.
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.6 (2026-12-30)
+
+The language model engine written by hand in ARM64 assembly: `llm-asm-pi3.img` (26,512
+bytes) runs `stories15M` on the same boot stage and kernel, with the same model file, and
+writes the same stories as the v0.5 C engine (identical logits, bit for bit). Details:
+`docs/releases/v0.6.md`, `docs/llm.md`.
+
+- Model app `llm/llm_asm.s`: forward pass, tokenizer, sampler and console in assembly,
+  the C build's rounding step by step; matmul four rows at a time, RoPE table once per
+  token. 8,969 bytes of app code and data against 11,590 for the C app.
+- Launcher: target 5 / `--target asm`, the default on first use; target 4 stays the C engine.
+- Tests: `--engine asm` for every model suite, `compare` (both engines, 7 settings on two
+  models), `logits` (all logits bit for bit over 200 steps), size checks against the v0.5
+  release files, 10 new delivery checks, the Termux container runs both engines,
+  `verify_assembly.sh` covers the assembly model image.
+- The calculators and the C engine are unchanged.
 
 ## v0.5 (2026-12-30)
 

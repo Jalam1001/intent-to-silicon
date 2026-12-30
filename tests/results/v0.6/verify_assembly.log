@@ -1,0 +1,21 @@
+[PASS] target source is assembly only: 10 .s, 2 .inc, 2 .ld files
+[PASS] system: the linker added no code of its own (no veneers)
+[PASS] system: linker loaded only project objects: build/obj/k_boot.o build/obj/k_uart.o build/obj/k_mmu.o build/obj/k_timer.o build/obj/k_exceptions.o build/obj/k_kmain.o build/obj/blob_calculator.o 
+[PASS] system: no library, libgcc or C runtime in the link map
+[PASS] calculator: the linker added no code of its own (no veneers)
+[PASS] calculator: linker loaded only project objects: build/obj/calculator_calc.o build/obj/calculator_ulib.o 
+[PASS] calculator: no library, libgcc or C runtime in the link map
+[PASS] no object has a compiler's .comment, debug producer or version string (15 objects)
+[PASS] every object file maps to a tracked .s source
+[PASS] system.elf has no undefined symbols
+[PASS] calculator.elf has no undefined symbols
+[PASS] all assembled sources are tracked; the only generated input is version.inc:    .ascii "0.6"
+[PASS] system.img is exactly objcopy -O binary of system.elf
+[PASS] llm-asm: linker loaded only project objects, no library, C runtime or veneers: build/obj/llmasm_llm_asm.o build/obj/llm_ulib.o 
+[PASS] llm-asm.elf has no undefined symbols
+[PASS] llm-asm-pi3: linker loaded only project objects, no library, C runtime or veneers: build/obj/lk_boot.o build/obj/lk_uart.o build/obj/lk_mmu.o build/obj/lk_timer.o build/obj/lk_exceptions.o build/obj/lk_kmain.o build/obj/lblob_llm-asm.o 
+[PASS] llm-asm-pi3.elf has no undefined symbols
+[PASS] llm-asm-pi3: no object has a compiler's mark
+[PASS] llm-asm-pi3: every object maps to a tracked .s source (llm/llm_asm.s for the model app)
+[PASS] llm-asm-pi3.img is exactly objcopy -O binary of llm-asm-pi3.elf
+20 of 20 assembly checks passed

@@ -1,0 +1,215 @@
+{
+  "version": "0.6",
+  "model": "stories15M shape with pseudo-random weights (real weights not available here)",
+  "passed": 34,
+  "total": 34,
+  "checks": [
+    {
+      "suite": "sizes",
+      "name": "llm-pi3.img (boot stage + kernel + model app in C) is 26520 bytes",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "llm.bin is 12296 bytes (page-aligned)",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "llm-asm-pi3.img (boot stage + kernel + model app in assembly) is 26512 bytes",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "llm-asm.bin is 12288 bytes (page-aligned)",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "app code and data before page padding: assembly 9033 bytes, C 11654 bytes",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "Raspberry Pi 3 calculator system.img: same size as v0.5 and only the version number differs",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "K230 calculator system-riscv64.img: same size as v0.5 and only the version number differs",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "Orange Pi calculator sdcard-h616.img: same size as v0.5 and only the version number differs (and the BOOT0 checksum over it)",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "C language model (v0.5 engine) llm-pi3.img: same size as v0.5 and only the version number differs",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "llm.elf links nothing from outside the project (no libc, no libgcc)",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "llm-asm.elf links nothing from outside the project (no libc, no libgcc)",
+      "ok": true
+    },
+    {
+      "suite": "sizes",
+      "name": "assembly engine is linked from assembly sources only (llm/llm_asm.s, applications/lib/ulib.s)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model: start-up text, /settings and /help are the same in both engines",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 0: identical story, 256 tokens (136 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model: speed measured, C 202.95 and assembly 189.42 tokens/s (temperature 0, 256 tokens)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 0, UTF-8 and punctuation: identical story, 48 tokens (33 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 0, empty prompt: identical story, 48 tokens (0 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 1, top-p 0.9, seed 42: identical story, 200 tokens (298 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 1, top-p off, seed 7: identical story, 82 tokens (134 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 0.5, top-p 0.5, seed 123: identical story, 150 tokens (211 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model, temperature 2, top-p 0.95, seed 99, empty prompt: identical story, 100 tokens (150 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "small model: both engines end cleanly",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): start-up text, /settings and /help are the same in both engines",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 0: identical story, 256 tokens (2033 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): speed measured, C 6.18 and assembly 6.52 tokens/s (temperature 0, 256 tokens)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 0, UTF-8 and punctuation: identical story, 48 tokens (157 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 0, empty prompt: identical story, 48 tokens (265 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 1, top-p 0.9, seed 42: identical story, 200 tokens (1120 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 1, top-p off, seed 7: identical story, 150 tokens (783 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 0.5, top-p 0.5, seed 123: identical story, 150 tokens (807 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here), temperature 2, top-p 0.95, seed 99, empty prompt: identical story, 100 tokens (520 bytes)",
+      "ok": true
+    },
+    {
+      "suite": "compare",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): both engines end cleanly",
+      "ok": true
+    },
+    {
+      "suite": "logits",
+      "name": "stories15M shape with pseudo-random weights (real weights not available here): all 32,000 logits identical bit for bit at each of 200 steps (temperature 1, top-p 0.9, seed 42)",
+      "ok": true
+    },
+    {
+      "suite": "logits",
+      "name": "the instrumented C copy writes the same story as the unchanged C image",
+      "ok": true
+    }
+  ],
+  "perf": {
+    "sizes": {
+      "llm-pi3.img": 26520,
+      "llm.bin": 12296,
+      "llm-asm-pi3.img": 26512,
+      "llm-asm.bin": 12288,
+      "system.img": 14048,
+      "c_app_bytes": 11654,
+      "asm_app_bytes": 9033
+    },
+    "compare": {
+      "small": {
+        "model": "small model",
+        "tokens": 256,
+        "c_tokens_per_second": 202.95,
+        "asm_tokens_per_second": 189.42,
+        "c_host_seconds": 1.26,
+        "asm_host_seconds": 1.35,
+        "c_boot_to_prompt_seconds": 0.07,
+        "asm_boot_to_prompt_seconds": 0.08,
+        "c_working_memory_bytes": 692608,
+        "asm_working_memory_bytes": 692672
+      },
+      "big": {
+        "model": "stories15M shape with pseudo-random weights (real weights not available here)",
+        "tokens": 256,
+        "c_tokens_per_second": 6.18,
+        "asm_tokens_per_second": 6.52,
+        "c_host_seconds": 41.41,
+        "asm_host_seconds": 39.28,
+        "c_boot_to_prompt_seconds": 0.17,
+        "asm_boot_to_prompt_seconds": 0.17,
+        "c_working_memory_bytes": 4713984,
+        "asm_working_memory_bytes": 4714176
+      }
+    }
+  }
+}
