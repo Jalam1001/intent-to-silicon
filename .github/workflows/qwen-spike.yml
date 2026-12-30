@@ -1,0 +1,28 @@
+name: qwen-spike
+# Feasibility check only (branch qwen-k230-spike): real Qwen GGUF files from Hugging Face,
+# llama.cpp as reference, the spike engine bare metal on QEMU 11.1.4's k230 machine.
+on:
+  push:
+    branches: [qwen-k230-spike]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qwen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu python3-numpy cmake
+      - name: QEMU 11.1.4 cache
+        uses: actions/cache@v4
+        with:
+          path: ~/qemu11
+          key: qemu-11.1.4-${{ runner.os }}-ubuntu-24.04-v2-${{ hashFiles('qemu/patches/**', 'scripts/ci_qemu.sh') }}
+      - name: Build QEMU 11.1.4 if not cached
+        run: scripts/ci_qemu.sh "$HOME/qemu11"
+      - name: Spike checks
+        run: QEMU=$HOME/qemu11/bin/qemu-system-riscv64 bash spike/qwen-k230/ci_run.sh 2>&1 | tee $HOME/qwen-log.txt; exit ${PIPESTATUS[0]}
+      - name: Summary
+        if: always()
+        run: grep -E "RESULT|^\[prompt [0-9]|^=== |logits after" $HOME/qwen-log.txt >> "$GITHUB_STEP_SUMMARY" || true
