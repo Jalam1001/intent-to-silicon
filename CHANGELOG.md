@@ -5,6 +5,8 @@ version to version stays visible. Details per release are in `docs/releases/`.
 
 | Release | Image | Boot stage | Kernel | Application | Notes |
 |---|---:|---:|---:|---:|---|
+| v0.5, ARM64 Pi 3 language model | 26,520 bytes (llm-pi3.img) + 61,250,032-byte model file | 574 | 10,146 | 11,590 (model app: 11,342 C + 248 assembly) | new: stories15M language model at EL0; 4,146 bytes of padding; working memory 4,713,984 bytes |
+| v0.5, calculators | 14,048 / 16,352 / 18,432 bytes | as v0.4 | as v0.4 | as v0.4 | unchanged code, version string 0.5 |
 | v0.4, Orange Pi Zero 2 H616 | 18,432 bytes (boot0-h616.bin, on the 65,536-byte sdcard-h616.img) | 96 header + 839 | 8,762 | 8,303 (TUI calculator) | kernel timer (GIC-400); 432 bytes of padding |
 | v0.4, RISC-V K230 | 16,352 bytes (system-riscv64.img) | 624 | 4,680 | 7,576 (TUI calculator) | kernel timer (Sstc); 3,472 bytes of padding |
 | v0.4, ARM64 Pi 3 | 14,048 bytes (system.img) | 574 | 8,959 | 1,884 (calculator) | kernel timer (generic timer); 2,567 bytes of padding |
@@ -16,6 +18,24 @@ version to version stays visible. Details per release are in `docs/releases/`.
 | v0.1 | 13,824 bytes | 574 | 8,208 | 1,884 (calculator) | first stable release: verification, Pi 3 SD card package, run.sh self-update; no new features |
 | v0.1-rc2 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | run.sh reports a QEMU that cannot start, with a fix hint |
 | v0.1-rc1 | 13,840 bytes | 578 | 8,208 | 1,884 (calculator) | first release candidate, for testing on Android |
+
+## v0.5 (2026-12-30)
+
+A language model on the bare-metal Raspberry Pi 3 stack: `llm-pi3.img` (26,520 bytes)
+boots the same boot stage and kernel and runs `stories15M` at EL0, with the model file
+(61,250,032 bytes) loaded beside it at 0x08000000. Details: `docs/releases/v0.5.md`,
+`docs/llm.md`.
+
+- Kernel, assembled with `I2S_LLM=1` for this image only: model file check, read-only
+  model and read-write arena mappings (never executable), FP/SIMD for applications that
+  declare it, system calls 500 (model) and 501 (counter).
+- Model app `llm/llm.c`: freestanding C port of karpathy/llama2.c `run.c` (MIT), NEON
+  matmul; stories identical to `run.c` at temperature 0.
+- Launcher: target 4 / `--target llm`; the model file is fetched on first use, checked and
+  kept in `models/` under its checksum.
+- Tests: `tests/llm/run_tests_llm.py` (boot, functional, security, perf, sizes, weakened
+  kernels); CI and the release workflow download the real weights (pinned SHA-256).
+- The calculators are unchanged.
 
 ## v0.4 (2026-12-29)
 

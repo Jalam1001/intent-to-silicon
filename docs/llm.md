@@ -77,13 +77,15 @@ model and prompt (checked by the tests).
 ### Using it
 
 ```text
-story> Once upon a time
-Once upon a time, there was ...
-
-[llm] 256 tokens (4 from the prompt, 252 new) in 36.10 s, 7.07 tokens/s after the first
-
 story> /temp 0
+story> Once upon a time
+Once upon a time, there was a little girl named Lily. She loved to play outside in the
+sunshine. One day, she saw a big, red ball in the sky. It was the sun! She thought it
+was so pretty. ...
 ```
+
+The real model at temperature 0, in QEMU; after the story the app prints a line with the
+number of tokens, the time and the tokens per second.
 
 Commands: `/temp T` (0 to 2), `/topp P` (0 to 1), `/tokens N` (story length, up to the
 model's 256), `/seed S` (0 = from the clock), `/settings`, `/help`, `/quit`. An empty line

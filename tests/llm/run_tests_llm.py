@@ -447,6 +447,19 @@ def test_sizes(args, R):
                 "%d/%d bytes, %d differ" % (len(a), len(b), len(diff)))
     else:
         R.check("sizes", "calculator system.img compared with v0.4", False, "NOT TESTED: no --v04-image given")
+    for name in ("system-riscv64.img", "sdcard-h616.img"):
+        old = os.path.join(os.path.dirname(args.v04_image), name) if args.v04_image else ""
+        if not os.path.exists(old):
+            R.check("sizes", "%s compared with v0.4" % name, False, "NOT TESTED: no v0.4 %s next to --v04-image" % name)
+            continue
+        a, b = open(old, "rb").read(), open(os.path.join(out, name), "rb").read()
+        diff = [i for i in range(min(len(a), len(b))) if a[i] != b[i]]
+        egon = range(8192 + 12, 8192 + 16)      # the eGON BOOT0 checksum, which covers the version string
+        ver = [i for i in diff if i not in egon]
+        R.check("sizes", "%s: same size as v0.4 and only the version number differs%s"
+                % (name, " (and the BOOT0 checksum over it)" if name.startswith("sdcard") else ""),
+                len(a) == len(b) and ver and all(chr(a[i]) == "4" and chr(b[i]) == "5" for i in ver)
+                and (name.startswith("sdcard") or len(ver) == len(diff)), "%d bytes differ" % len(diff))
     nm = subprocess.run([os.environ.get("CROSS", "aarch64-linux-gnu-") + "nm", "-u", os.path.join(out, "llm.elf")],
                         capture_output=True, text=True).stdout.split()
     R.check("sizes", "model app links nothing from outside the project (no libc, no libgcc)", nm == [], " ".join(nm))

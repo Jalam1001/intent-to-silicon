@@ -1,0 +1,7 @@
+[PASS] mutant caught: model mapped writable (attempt 1)
+[PASS] mutant caught: model mapped executable (attempt 2)
+[PASS] mutant caught: model checksum not checked (one bit changed)
+[PASS] mutant caught: model size not limited (checksum matching)
+[PASS] mutant caught: FP/SIMD for every app (v0.1-v0.4 security suite)
+[PASS] mutant caught: arena not zeroed (arena zeroed)
+6 of 6 weakened model kernels caught

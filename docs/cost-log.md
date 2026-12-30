@@ -111,3 +111,14 @@ others passed. Cost: $0, the repository is public.
 From v0.2 the CI and release workflows also build QEMU 11.1.4 from source, because
 Ubuntu's QEMU has no k230 machine. The first build took about 5 minutes; later runs
 reuse it from the Actions cache. Still $0 on a public repository.
+
+## v0.5: language model on the Pi 3 (2026-12-30)
+
+- Plan usage read at 02:40 UTC Dec 30, during the build: week 18% used (resets Jan 4 12:00 UTC), 5-hour window 75% used. Plan
+  usage is not split by project, so these are upper bounds for this work.
+- Money spent: $0. No hardware. The stories15M weights (60.8 MB, MIT licence) are a free
+  download from huggingface.co; GitHub's runners download them in CI and in the release
+  workflow, $0 on a public repository.
+- CI: the build-and-test workflow now also downloads the model (cached after the first
+  run) and runs the language model suites on two QEMU versions plus the weakened model
+  kernels, about 15 minutes more per run.

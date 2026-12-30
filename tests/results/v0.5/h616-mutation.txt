@@ -1,0 +1,9 @@
+[CAUGHT] kernel data writable from EL0: 33 security checks failed
+[CAUGHT] kernel code readable from EL0: 33 security checks failed
+[CAUGHT] peripherals open to EL0: 19 security checks failed
+[CAUGHT] user data executable (UXN and WXN off): 15 security checks failed
+[CAUGHT] write() skips the buffer check: 5 security checks failed
+[CAUGHT] counters open to EL0: 11 security checks failed
+[CAUGHT] timer interrupt not enabled in the GIC (v0.4): 7 security checks failed
+[CAUGHT] virtual timer open to EL0, CNTKCTL_EL1.EL0VTEN (v0.4): 8 security checks failed
+8 of 8 weakened kernels were caught

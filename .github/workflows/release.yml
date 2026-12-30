@@ -49,7 +49,7 @@ jobs:
           scripts/fetch_model.sh ~/model
           git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
           git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
-          curl -fsSL -o ~/v04-system.img https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/system.img
+          mkdir -p ~/v04 && for f in system.img system-riscv64.img sdcard-h616.img; do curl -fsSL -o ~/v04/$f https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/$f; done
       - name: Tests
         run: |
           python3 -I tests/run_tests.py --out test-results
@@ -64,7 +64,7 @@ jobs:
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --build build/h616/out --out test-results/h616
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --mutation
           h616/verify_assembly.sh
-          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04-system.img --out test-results/llm
+          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04/system.img --out test-results/llm
           python3 -I tests/llm/run_tests_llm.py --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-qemu11
           python3 -I tests/llm/run_tests_llm.py --mutation
       - uses: actions/download-artifact@v4

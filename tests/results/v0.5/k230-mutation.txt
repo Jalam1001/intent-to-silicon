@@ -1,0 +1,8 @@
+[CAUGHT] app code writable: 17 security checks failed
+[CAUGHT] app data and stack executable: 16 security checks failed
+[CAUGHT] system calls skip the pointer check: 4 security checks failed
+[CAUGHT] counters open to U-mode: 12 security checks failed
+[CAUGHT] PMP leaves the boot stage open: 1 security checks failed
+[CAUGHT] timer interrupt not enabled in sie (v0.4): 7 security checks failed
+[CAUGHT] timer interrupt not delegated to S-mode (v0.4): 7 security checks failed
+7 of 7 weakened kernels were caught
