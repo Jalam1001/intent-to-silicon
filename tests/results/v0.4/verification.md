@@ -68,3 +68,19 @@ Breakdown per part: `docs/releases/v0.4.md`, `sizes.md`, `sizes-h616.md`.
 - The run limit is real time as QEMU sees it; on a heavily loaded host an application
   gets less work done before the limit than on an idle one.
 - The limit is a fixed constant (5 s).
+
+## The published release (checked 2026-12-30 about 00:45 UTC)
+
+Javed published v0.4 at 2026-12-29 23:57 UTC. The release workflow (run 52641277130)
+passed every test again, ran the Termux container test, attached the files and filled
+the title and notes from `docs/releases/v0.4.md`.
+
+| Check | Result |
+|---|---|
+| 11 files attached (images, Termux QEMU, manifest, SHA256SUMS, run.sh, Pi 3 SD zip, three test reports) | PASS |
+| `sha256sum -c SHA256SUMS` on the public downloads | PASS, all 7 entries |
+| `system.img`, `system-riscv64.img`, `sdcard-h616.img` are the images tested above (same SHA-256 as `summary.md`) | PASS |
+| `qemu-system-aarch64-i2s` is the v0.3 file (aac9cd54..., same as v0.3's SHA256SUMS) | PASS |
+| `releases/latest` is v0.4; manifest says version 0.4, source commit ba00644 | PASS |
+| `run.sh` from the release: first install of v0.4 verified, then Pi 3 (2 + 2 = 4, 25 * 16 = 400), K230 (2+2 = 4, sqrt(2)), Orange Pi (2+2 = 4, pi*2), each exits and halts | PASS (x86 host, QEMU 8.2.2 and 11.1.4) |
+| Website shows v0.4, 410 checks and the new sizes | PASS |
