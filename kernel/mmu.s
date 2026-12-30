@@ -30,6 +30,10 @@
 .equ U_RW,    D_PAGE | D_NORMAL | D_ISH | D_AF | D_AP_URW | D_UXN | D_PXN
 .equ ALIAS,   D_BLOCK | D_NORMAL | D_ISH | D_AF | D_AP_KRW | D_UXN | D_PXN
 .equ DEVICE,  D_BLOCK | D_DEVICE | D_AF | D_AP_KRW | D_UXN | D_PXN
+.ifdef I2S_LLM
+.equ UB_RO,   D_BLOCK | D_NORMAL | D_ISH | D_AF | D_AP_URO | D_UXN | D_PXN
+.equ UB_RW,   D_BLOCK | D_NORMAL | D_ISH | D_AF | D_AP_URW | D_UXN | D_PXN
+.endif
 
 .section .text
 
@@ -129,6 +133,34 @@ mmu_build_tables:
     ldr     x3, =U_RW
     bl      fill_l3
 
+.ifdef I2S_LLM
+    // model file (read-only, 2 MiB blocks covering model_size) and arena
+    // (read-write), both never executable, only when the model checked out
+    ldr     x0, =model_ok
+    ldr     x0, [x0]
+    cbz     x0, 6f
+    ldr     x1, =MODEL_BASE
+    ldr     x2, =model_size
+    ldr     x2, [x2]
+    add     x2, x1, x2
+    ldr     x3, =UB_RO
+4:  lsr     x4, x1, #21
+    orr     x5, x1, x3
+    str     x5, [x20, x4, lsl #3]
+    add     x1, x1, #0x200000
+    cmp     x1, x2
+    b.lo    4b
+    ldr     x1, =ARENA_BASE
+    ldr     x2, =(ARENA_BASE + ARENA_SIZE)
+    ldr     x3, =UB_RW
+5:  lsr     x4, x1, #21
+    orr     x5, x1, x3
+    str     x5, [x20, x4, lsl #3]
+    add     x1, x1, #0x200000
+    cmp     x1, x2
+    b.lo    5b
+6:
+.endif
     // tables were written with the MMU and caches off: clean+invalidate
     ldr     x0, =__pt_start
     ldr     x1, =__pt_end

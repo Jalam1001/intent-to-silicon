@@ -44,7 +44,7 @@ printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$H6_BIN" > "$W/bin/qemu-h616"
 chmod +x "$W/bin/qemu-h616"
 unset I2S_QEMU_H616 I2S_FETCH_QEMU
 # checksums over the release files present in a directory
-sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
+sums() { (cd "$1" && sha256sum $(for f in system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh qemu-system-aarch64-i2s llm-pi3.img stories15M.i2sm; do [ -f "$f" ] && echo "$f"; done) > SHA256SUMS); }
 
 # flip one byte (XOR 0xFF) so the file really changes
 flip() { python3 -I -c 'import sys; p,o=sys.argv[1],int(sys.argv[2]); b=bytearray(open(p,"rb").read()); b[o]^=0xFF; open(p,"wb").write(b)' "$1" "$2"; }
@@ -98,6 +98,24 @@ sums "$W/srv/v0.9-qemu"
 mkrel v0.10-qemubad v0.9-qemu; echo '# changed' >> "$W/srv/v0.10-qemubad/qemu-system-aarch64-i2s"
 # v0.11-h6corrupt: the Orange Pi SD card image changed after the checksums
 mkrel v0.11-h6corrupt v0.2; flip "$W/srv/v0.11-h6corrupt/sdcard-h616.img" 9000
+# v0.12-llm: a v0.5-layout release with the language model image and a model file
+# (a small model with pseudo-random weights stands in for the 61 MB stories15M)
+mkrel v0.12-llm v0.2
+cp "$W/src-0.2/build/out/llm-pi3.img" "$W/srv/v0.12-llm/"
+python3 -I - "$ROOT" "$W" <<'EOF' || { echo "test model failed"; exit 1; }
+import sys
+sys.path.insert(0, sys.argv[1] + "/tests/llm")
+import run_tests_llm as T
+ck = sys.argv[2] + "/m.bin"
+T.random_checkpoint(ck, 64, 172, 5, 8, 4, 512, 512, "delivery")
+T.truncated_tokenizer(sys.argv[1] + "/llm/tokenizer.bin", ck + ".tok", 512)
+T.pack(ck, ck + ".tok", "delivery-test", sys.argv[2] + "/srv/v0.12-llm/stories15M.i2sm")
+EOF
+sums "$W/srv/v0.12-llm"
+# v0.13-llmbad: its model file was changed after the checksums were made
+mkrel v0.13-llmbad v0.12-llm; flip "$W/srv/v0.13-llmbad/stories15M.i2sm" 5000
+# v0.14-llm: same model file as v0.12-llm (it must not be downloaded again)
+mkrel v0.14-llm v0.12-llm
 
 PORT=$((20000 + RANDOM % 20000))
 start_server() {
@@ -330,6 +348,48 @@ check "H616: with the QEMU wanted, an install missing it is completed" 'has "inc
 check "H616: the release's own QEMU starts the Orange Pi image" 'has "[bundled orangepi QEMU]" && booted_h6 0.2'
 latest v0.10-qemubad; I2S_FETCH_QEMU=1 run --target h616
 check "H616: a release whose QEMU file was changed is refused" 'has "SHA-256 mismatch for qemu-system-aarch64-i2s" && [ ! -e "$I2S_HOME/releases/v0.10-qemubad" ] && has "[bundled orangepi QEMU]"'
+
+# The language model (v0.5): image installed with the release, model file fetched on first use
+run_llm() {   # args... ; drives the story prompt: greedy, 24 tokens, one story, /quit
+  OUT="$( (sleep "${LLM_WAIT:-4}"; printf '/temp 0\n'; sleep 0.3; printf '/tokens 24\n'; sleep 0.3; printf 'Once upon a time\n'; sleep 3; printf '/quit\n'; sleep 1) \
+        | timeout 60 bash "$LAUNCHER" "$@" 2>&1)"
+  RC=$?
+  printf '\n===== bash run.sh %s (exit %s)\n%s\n' "$*" "$RC" "$OUT" >> "$LOG"
+}
+told() { has "Intent to Silicon v$1" && has "'llm-stories' at EL0" && has "[llm] 24 tokens" && has "exited with status 0" && has "System halted."; }
+rm -rf "$I2S_HOME"; latest v0.12-llm; run
+check "LLM: install brings a verified llm-pi3.img, the model file is not downloaded yet" 'has "Installed v0.12-llm" && grep -q " llm-pi3.img$" "$I2S_HOME/releases/v0.12-llm/SHA256SUMS" && [ -f "$I2S_HOME/releases/v0.12-llm/llm-pi3.img" ] && [ ! -e "$I2S_HOME/models" ] && booted 0.2'
+LLM_WAIT=6 run_llm --target llm
+check "LLM: first start downloads and verifies the model file, then a story is written" 'has "Downloading the language model file stories15M.i2sm" && has "Model file verified (SHA-256)" && told 0.2'
+check "LLM: launcher names the image, the model file and raspi3b" 'has "language model  (" && has "byte model file, QEMU machine raspi3b"'
+check "LLM: the kernel checked the model file and mapped it read-only" has "'delivery-test', 1063000 bytes at 0x08000000, checksum"
+check "LLM: the model file is kept under its checksum in models/" '[ "$(ls "$I2S_HOME/models" | grep -c "^stories15M-[0-9a-f]\{16\}\.i2sm$")" = 1 ]'
+run_llm --offline --target model
+check "LLM: offline start with the stored model, no download (alias model)" '! has "Downloading" && told 0.2'
+check "LLM: the chosen target is remembered" '[ "$(cat "$I2S_HOME/target")" = llm ]'
+flip "$(ls "$I2S_HOME"/models/*.i2sm)" 3000
+LLM_WAIT=6 run_llm --target llm
+check "LLM: a damaged stored model file is fetched again" 'has "stored model file failed its SHA-256 check" && has "Model file verified" && told 0.2'
+rm -rf "$I2S_HOME/models"; run_llm --offline --target llm
+check "LLM: offline with no model file says how to get it" 'has "not downloaded yet. Run bash run.sh online once" && [ "$RC" -ne 0 ]'
+latest v0.13-llmbad; run_llm --target llm
+check "LLM: a model file changed on the server is refused and not kept" 'has "stories15M.i2sm failed verification" && [ -z "$(ls -A "$I2S_HOME/models" 2>/dev/null)" ] && [ "$RC" -ne 0 ]'
+LLM_WAIT=6 run_llm --use v0.12-llm --target llm
+check "LLM: --use goes back to a release and fetches its model file" 'has "Using v0.12-llm" && told 0.2'
+latest v0.14-llm; LLM_WAIT=6 run_llm --target llm
+check "LLM: a newer release with the same model file does not download it again" 'has "Installed v0.14-llm" && ! has "Downloading the language model" && told 0.2'
+run_llm --offline --target llm --use v0.2
+check "LLM: a release without the model image says so" 'has "has no language model image" && [ "$RC" -ne 0 ]'
+run --offline --target pi3 --use v0.14-llm
+check "LLM: the v0.1 calculator still starts from the same release" booted 0.2
+
+# The released v0.4 launcher (on the phone now) updating to a v0.5-layout release:
+# it fetches the files it knows, replaces itself, and the new run.sh adds llm-pi3.img.
+OLDHOME="$W/oldhome4"; latest v0.14-llm
+mkdir -p "$W/phone4"; cp "$ROOT/tests/fixtures/run-v0.4.sh" "$W/phone4/run.sh"
+OUT="$( (sleep 2.5; printf '25 * 16\n'; sleep 0.5; printf 'exit\n'; sleep 1) | I2S_HOME="$OLDHOME" timeout 60 bash "$W/phone4/run.sh" --target arm64 2>&1)"; RC=$?
+printf '\n===== bash run-v0.4.sh --target arm64 (exit %s)\n%s\n' "$RC" "$OUT" >> "$LOG"
+check "v0.4 launcher: updates itself, then the new launcher adds the language model image" 'has "Updated run.sh to the launcher from v0.14-llm" && has "incomplete or damaged; installing it again" && [ -f "$OLDHOME/releases/v0.14-llm/llm-pi3.img" ] && booted 0.2'
 
 # The released v0.2 launcher (on the phone now) updating to a v0.3-layout release:
 # it fetches the files it knows, replaces itself with the new run.sh, and the new

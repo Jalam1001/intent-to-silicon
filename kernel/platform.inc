@@ -87,3 +87,27 @@
 .equ TICK_HZ,          100             // 10 ms tick
 .equ RUN_LIMIT_S,      5               // seconds at EL0 without a system call
 .equ RUN_LIMIT_TICKS,  (TICK_HZ * RUN_LIMIT_S)
+
+// ---- Language model support (v0.5, assembled only with --defsym I2S_LLM=1) ----
+// The model file is loaded by QEMU (-device loader) or the Pi firmware
+// (config.txt initramfs) at MODEL_BASE before the kernel starts. The kernel
+// checks its header and checksum, then maps it read-only and non-executable
+// for the application. The arena is the application's working memory
+// (KV cache, activations), read-write and non-executable, zeroed at each load.
+.equ MODEL_BASE,       0x08000000      // 128 MiB
+.equ MODEL_MAX,        0x18000000      // up to 384 MiB of model file
+.equ ARENA_BASE,       0x20000000      // 512 MiB
+.equ ARENA_SIZE,       0x04000000      // 64 MiB
+.equ MODEL_MAGIC,      0x31304C444D533249   // "I2SMDL01" little endian
+.equ MODEL_HDR_SIZE,   128
+.equ MH_SIZE,          8               // total file size, bytes
+.equ MH_CKPT_OFF,      16
+.equ MH_CKPT_SIZE,     24
+.equ MH_TOK_OFF,       32
+.equ MH_TOK_SIZE,      40
+.equ MH_HASH,          48              // FNV-1a over 64-bit words of [128, size)
+.equ MH_NAME,          64              // 32 bytes, NUL padded
+.equ APPF_FP,          2               // application uses FP/SIMD
+.equ APPF_MODEL,       4               // application uses the model and arena
+.equ SYS_I2S_MODEL,    500             // -> x0 model, x1 size, x2 arena, x3 arena size
+.equ SYS_I2S_TICKS,    501             // -> x0 CNTVCT_EL0, x1 CNTFRQ_EL0

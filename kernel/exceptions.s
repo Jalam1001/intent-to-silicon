@@ -268,11 +268,52 @@ syscall_dispatch:
     b.eq    2f
     cmp     x8, #SYS_EXIT
     b.eq    sys_exit
+.ifdef I2S_LLM
+    cmp     x8, #SYS_I2S_MODEL
+    b.eq    3f
+    cmp     x8, #SYS_I2S_TICKS
+    b.eq    5f
+.endif
     mov     x0, #-ENOSYS
     b       9f
 1:  bl      sys_write
     b       9f
 2:  bl      sys_read
+.ifdef I2S_LLM
+    b       9f
+3:  ldr     x0, =app_flags              // only for an app that declared APPF_MODEL
+    ldr     x0, [x0]
+    mov     x1, #0
+    mov     x2, #0
+    mov     x3, #0
+    tbz     x0, #2, 4f
+    ldr     x0, =model_ok
+    ldr     x0, [x0]
+    cbz     x0, 4f
+    ldr     x0, =MODEL_BASE
+    ldr     x1, =model_size
+    ldr     x1, [x1]
+    ldr     x2, =ARENA_BASE
+    ldr     x3, =ARENA_SIZE
+    stp     x1, x2, [x19, #8]
+    str     x3, [x19, #24]
+    b       9f
+4:  mov     x0, #0
+    stp     xzr, xzr, [x19, #8]
+    str     xzr, [x19, #24]
+    b       9f
+5:  ldr     x0, =app_flags              // counter for timing tokens, APPF_MODEL apps only
+    ldr     x0, [x0]
+    tbz     x0, #2, 6f
+    isb
+    mrs     x0, cntvct_el0
+    mrs     x1, cntfrq_el0
+    cbnz    x1, 7f
+    ldr     x1, =CNTFRQ_DEFAULT
+7:  str     x1, [x19, #8]
+    b       9f
+6:  mov     x0, #-ENOSYS
+.endif
 9:  str     x0, [x19, #0]
     ldr     x19, [sp, #16]
     ldp     x29, x30, [sp], #32

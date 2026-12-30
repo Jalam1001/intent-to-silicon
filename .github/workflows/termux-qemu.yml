@@ -97,9 +97,11 @@ jobs:
           path: out
       - name: Build the images and the release files
         run: |
-          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu
+          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu
           ./build.sh
-          QEMU_TERMUX=out/qemu-system-aarch64-i2s scripts/make_release.sh build rel
+          # a small model file with pseudo-random weights for the v0.5 language model check
+          python3 -I -c 'import sys; sys.path.insert(0, "tests/llm"); import run_tests_llm as T; T.random_checkpoint("m.bin", 64, 172, 5, 8, 4, 512, 512, "termux"); T.truncated_tokenizer("llm/tokenizer.bin", "m.tok", 512); T.pack("m.bin", "m.tok", "termux-test", "small.i2sm")'
+          QEMU_TERMUX=out/qemu-system-aarch64-i2s MODEL_FILE=small.i2sm scripts/make_release.sh build rel
           cat rel/SHA256SUMS
       - name: Run inside a Termux userland (termux-docker, aarch64)
         run: |

@@ -3,6 +3,7 @@
 #
 #   bash run.sh               check for a newer release, update if needed, ask
 #                             which target to start (when run in a terminal), launch
+#   bash run.sh --target llm       start the Raspberry Pi 3 language model, v0.5 (alias: model, story)
 #   bash run.sh --target h616      start the Orange Pi Zero 2 calculator (alias: orangepi, zero2)
 #   bash run.sh --target riscv64   start the RISC-V K230 calculator (alias: k230, riscv)
 #   bash run.sh --target arm64     start the ARM64 Raspberry Pi 3 calculator (alias: pi3, arm)
@@ -21,6 +22,13 @@
 # ARM64 run.sh downloads it and uses it; it needs the libraries of Termux's own
 # qemu-system-aarch64-headless package. Elsewhere set I2S_QEMU_H616 to a QEMU
 # built with the patch (I2S_FETCH_QEMU=1 downloads the Termux binary anyway).
+#
+# From v0.5 a release also carries llm-pi3.img (the Raspberry Pi 3 kernel with
+# the language model app) and stories15M.i2sm (the model file, about 61 MB).
+# The model file is fetched only the first time the language model is started,
+# checked against the release's SHA256SUMS like every other file, and kept in
+# $I2S_HOME/models/ under its checksum, so later releases with the same model
+# do not download it again.
 #
 # Each release also carries its own run.sh, listed in SHA256SUMS. After an online
 # update check, if the newest release's verified run.sh differs from this file,
@@ -45,7 +53,9 @@ ASSETS=(system.img SHA256SUMS manifest.txt)
 # Fetched when the release's SHA256SUMS lists them: run.sh from v0.1 on,
 # system-riscv64.img (the RISC-V K230 image) from v0.2 on, sdcard-h616.img
 # (the Orange Pi Zero 2 SD card image) from v0.3 on.
-OPTIONAL_ASSETS=(run.sh system-riscv64.img sdcard-h616.img)
+OPTIONAL_ASSETS=(run.sh system-riscv64.img sdcard-h616.img llm-pi3.img)
+# The model file: listed in SHA256SUMS from v0.5, downloaded on first use only.
+MODEL_ASSET=stories15M.i2sm
 # The Termux build of the patched QEMU: fetched and checked only where it can run.
 QEMU_ASSET=qemu-system-aarch64-i2s
 TARGET=""
@@ -69,7 +79,7 @@ while [ $# -gt 0 ]; do
     --list) MODE=list ;;
     --update-only) MODE=update-only ;;
     --no-self-update) SELF_UPDATE=0 ;;
-    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64, riscv64 or h616"; TARGET="$1" ;;
+    --target|-t) shift; [ $# -gt 0 ] || die "--target needs arm64, riscv64, h616 or llm"; TARGET="$1" ;;
     --target=*) TARGET="${1#--target=}" ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see bash run.sh --help)" ;;
@@ -82,7 +92,8 @@ case "$(printf '%s' "$TARGET" | tr 'A-Z' 'a-z')" in
   arm64|arm|aarch64|pi|pi3|rpi3|raspi3b|1) TARGET=arm64 ;;
   riscv64|riscv|rv64|risc-v|k230|2) TARGET=riscv64 ;;
   h616|orangepi|orangepi-zero2|orange|opi|zero2|opiz2|3) TARGET=h616 ;;
-  *) die "unknown target: $TARGET (use arm64, riscv64 or h616)" ;;
+  llm|model|story|stories|lm|4) TARGET=llm ;;
+  *) die "unknown target: $TARGET (use arm64, riscv64, h616 or llm)" ;;
 esac
 
 # ---------------------------------------------------------------- environment
@@ -179,6 +190,7 @@ targets_of() {
   local t="arm64"
   [ -f "$1/system-riscv64.img" ] && t="$t riscv64"
   [ -f "$1/sdcard-h616.img" ] && t="$t h616"
+  [ -f "$1/llm-pi3.img" ] && t="$t llm"
   printf '%s\n' "$t"
 }
 
@@ -307,10 +319,28 @@ self_update() {
 choose_target() {
   local dir=$1 saved="" ans def
   [ -f "$HOME_DIR/target" ] && saved="$(tr -d ' \n' < "$HOME_DIR/target")"
-  case "$saved" in arm64|riscv64|h616) ;; *) saved="" ;; esac
+  case "$saved" in arm64|riscv64|h616|llm) ;; *) saved="" ;; esac
   if [ -z "$TARGET" ]; then
-    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/sdcard-h616.img" ]; then
-      def="${saved:-h616}"
+    if [ -t 0 ] && [ -t 1 ] && [ -f "$dir/llm-pi3.img" ]; then
+      def="${saved:-llm}"
+      say ""
+      say "Which computer should QEMU start?"
+      say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
+      say "  2) RISC-V  Kendryte K230          (full-screen floating-point calculator, v0.2)"
+      say "  3) ARM64   Orange Pi Zero 2 H616  (full-screen floating-point calculator, v0.3)"
+      say "  4) ARM64   Raspberry Pi 3B        (language model that writes short stories, v0.5)"
+      printf 'Choose 1, 2, 3 or 4 [%s]: ' "$(case "$def" in arm64) echo 1 ;; riscv64) echo 2 ;; h616) echo 3 ;; *) echo 4 ;; esac)"
+      read -r ans || ans=""
+      case "$ans" in
+        "") TARGET="$def" ;;
+        1|arm64|arm|pi|pi3) TARGET=arm64 ;;
+        2|riscv64|riscv|k230) TARGET=riscv64 ;;
+        3|h616|orangepi|zero2) TARGET=h616 ;;
+        4|llm|model|story) TARGET=llm ;;
+        *) die "please answer 1, 2, 3 or 4" ;;
+      esac
+    elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/sdcard-h616.img" ]; then
+      def="${saved:-h616}"; [ "$def" = llm ] && def=h616
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B        (integer calculator, v0.1)"
@@ -326,7 +356,7 @@ choose_target() {
         *) die "please answer 1, 2 or 3" ;;
       esac
     elif [ -t 0 ] && [ -t 1 ] && [ -f "$dir/system-riscv64.img" ]; then
-      def="${saved:-riscv64}"; [ "$def" = h616 ] && def=riscv64
+      def="${saved:-riscv64}"; case "$def" in h616|llm) def=riscv64 ;; esac
       say ""
       say "Which computer should QEMU start?"
       say "  1) ARM64   Raspberry Pi 3B  (integer calculator, v0.1 design)"
@@ -344,6 +374,38 @@ choose_target() {
     fi
   fi
   printf '%s\n' "$TARGET" > "$HOME_DIR/target"
+}
+
+# fetch_model DIR TAG: print the path of the verified model file for this release,
+# downloading it into $HOME_DIR/models on first use. Returns 1 if not possible.
+fetch_model() {
+  local dir=$1 tag=$2 want got m
+  want="$(awk -v f="$MODEL_ASSET" '$2 == f || $2 == "*" f { print $1 }' "$dir/SHA256SUMS")"
+  [ -n "$want" ] || { warn "$tag lists no model file ($MODEL_ASSET) in SHA256SUMS"; return 1; }
+  m="$HOME_DIR/models/${MODEL_ASSET%.i2sm}-${want:0:16}.i2sm"
+  if [ -f "$m" ]; then
+    got="$(sha256sum "$m" | awk '{ print $1 }')"
+    [ "$got" = "$want" ] && { printf '%s\n' "$m"; return 0; }
+    warn "the stored model file failed its SHA-256 check; fetching it again"
+    rm -f "$m"
+  fi
+  if [ "$MODE" = offline ]; then
+    warn "the model file is not downloaded yet. Run bash run.sh online once (about 61 MB)."
+    return 1
+  fi
+  need curl curl
+  mkdir -p "$HOME_DIR/models" || return 1
+  say "Downloading the language model file $MODEL_ASSET for $tag (about 61 MB, only this once)..." >&2
+  if ! curl -fSL --connect-timeout 10 --max-time 1800 --retry 2 --progress-bar \
+       -o "$m.part" "$BASE_URL/$REPO/releases/download/$tag/$MODEL_ASSET"; then
+    rm -f "$m.part"; warn "download of $MODEL_ASSET failed"; return 1
+  fi
+  got="$(sha256sum "$m.part" | awk '{ print $1 }')"
+  if [ "$got" != "$want" ]; then
+    rm -f "$m.part"; warn "$MODEL_ASSET failed verification (expected $want, got $got); not used"; return 1
+  fi
+  mv -f "$m.part" "$m" && say "Model file verified (SHA-256) and stored in $HOME_DIR/models." >&2
+  printf '%s\n' "$m"
 }
 
 launch() {
@@ -378,6 +440,17 @@ launch() {
     say ""
     exec "$q" -M orangepi-zero2 -nographic -no-reboot \
       -drive "file=$HOME_DIR/run/sdcard-h616.img,if=sd,format=raw"
+  fi
+  if [ "$TARGET" = llm ]; then
+    [ -f "$dir/llm-pi3.img" ] || die "$cur has no language model image (it arrived in v0.5). Choose another target, or update."
+    check_qemu "$QEMU" raspi3b qemu-system-aarch64-headless "apt install qemu-system-arm"
+    local model
+    model="$(fetch_model "$dir" "$cur")" || die "cannot start the language model without its model file"
+    say "Intent to Silicon $cur, ARM64 Raspberry Pi 3, language model  ($(wc -c < "$dir/llm-pi3.img" | tr -d ' ') byte image + $(wc -c < "$model" | tr -d ' ') byte model file, QEMU machine raspi3b)"
+    say "Type the start of a story and press Enter. /help lists the settings, /quit stops (or press Ctrl-A then X)."
+    say ""
+    exec "$QEMU" -M raspi3b -kernel "$dir/llm-pi3.img" \
+      -device "loader,file=$model,addr=0x08000000,force-raw=on" -nographic -no-reboot
   fi
   if [ "$TARGET" = riscv64 ]; then
     [ -f "$dir/system-riscv64.img" ] || die "$cur has no RISC-V image (RISC-V arrived in v0.2). Use --target arm64, or update."

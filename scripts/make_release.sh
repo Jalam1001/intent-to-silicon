@@ -7,6 +7,8 @@
 #   sdcard-h616.img  Orange Pi Zero 2 (Allwinner H616) SD card image for this
 #                 project's orangepi-zero2 QEMU machine, from v0.3
 #   qemu-system-aarch64-i2s  that QEMU built for Termux (only when QEMU_TERMUX=path is set)
+#   llm-pi3.img   ARM64 image with the language model app for the Raspberry Pi 3, from v0.5
+#   stories15M.i2sm  the model file run.sh loads at 0x08000000 (only when MODEL_FILE=path is set)
 #   manifest.txt  version, tag, machine, sizes, checksum, source commit
 #   run.sh        the Termux launcher, so run.sh can update itself
 #   SHA256SUMS    SHA-256 of every file above except sizes*.md
@@ -24,6 +26,13 @@ python3 -I scripts/k230_sizes.py "$B" >/dev/null
 python3 -I scripts/h616_sizes.py "$B" >/dev/null
 cp "$B/out/system.img" "$B/out/system-riscv64.img" "$B/out/sdcard-h616.img" "$B/out/sizes.md" \
    "$B/out/sizes-riscv64.md" "$B/out/sizes-h616.md" run.sh "$OUT/"
+LFILES=()
+if [ -f "$B/out/llm-pi3.img" ]; then
+  cp "$B/out/llm-pi3.img" "$OUT/"; LFILES+=(llm-pi3.img)
+fi
+if [ -n "${MODEL_FILE:-}" ]; then
+  cp "$MODEL_FILE" "$OUT/stories15M.i2sm"; LFILES+=(stories15M.i2sm)
+fi
 QFILES=()
 if [ -n "${QEMU_TERMUX:-}" ]; then
   cp "$QEMU_TERMUX" "$OUT/qemu-system-aarch64-i2s"; chmod 755 "$OUT/qemu-system-aarch64-i2s"
@@ -50,7 +59,7 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
   echo "app_header_bytes=$(get '["app_header"]')"
   echo "padding_bytes=$(get '["system.img_padding"]')"
   echo "runtime_memory_bytes=$(get '["runtime_memory"]["total"]')"
-  echo "targets=arm64 riscv64 h616"
+  echo "targets=arm64 riscv64 h616$( [ -f "$OUT/llm-pi3.img" ] && echo ' llm')"
   rv() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$B/out/sizes-riscv64.json" "$1"; }
   echo "riscv64_image=system-riscv64.img"
   echo "riscv64_board=Kendryte K230 (XuanTie C908, RV64GC)"
@@ -82,9 +91,25 @@ get() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(ev
     echo "h616_qemu_termux=qemu-system-aarch64-i2s (Android Termux, aarch64; uses the libraries of pkg qemu-system-aarch64-headless)"
     echo "h616_qemu_termux_bytes=$(wc -c < "$OUT/qemu-system-aarch64-i2s" | tr -d ' ')"
   fi
+  if [ -f "$OUT/llm-pi3.img" ]; then
+    echo "llm_image=llm-pi3.img"
+    echo "llm_board=Raspberry Pi 3 Model B (QEMU raspi3b)"
+    echo "llm_qemu_command=qemu-system-aarch64 -M raspi3b -kernel llm-pi3.img -device loader,file=stories15M.i2sm,addr=0x08000000,force-raw=on -nographic -no-reboot"
+    echo "llm_image_bytes=$(wc -c < "$OUT/llm-pi3.img" | tr -d ' ')"
+    echo "llm_image_sha256=$(sha256sum "$OUT/llm-pi3.img" | awk '{print $1}')"
+    echo "llm_app_bytes=$(wc -c < "$B/out/llm.bin" | tr -d ' ')"
+    echo "llm_app_language=C (freestanding, no libc), port of karpathy/llama2.c run.c (MIT)"
+    echo "llm_model_load_address=0x08000000"
+    echo "llm_arena=0x20000000, 67108864 bytes"
+  fi
+  if [ -f "$OUT/stories15M.i2sm" ]; then
+    echo "llm_model=stories15M.i2sm (karpathy/tinyllamas stories15M.bin and llama2.c tokenizer.bin, MIT)"
+    echo "llm_model_bytes=$(wc -c < "$OUT/stories15M.i2sm" | tr -d ' ')"
+    echo "llm_model_sha256=$(sha256sum "$OUT/stories15M.i2sm" | awk '{print $1}')"
+  fi
   echo "firmware_blobs=none"
   echo "source_commit=$COMMIT$DIRTY"
 } > "$OUT/manifest.txt"
-( cd "$OUT" && sha256sum system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh "${QFILES[@]}" > SHA256SUMS )
+( cd "$OUT" && sha256sum system.img system-riscv64.img sdcard-h616.img manifest.txt run.sh "${QFILES[@]}" "${LFILES[@]}" > SHA256SUMS )
 echo "Release files for $TAG in $OUT:"
 ( cd "$OUT" && ls -l | awk 'NR>1 {print "  " $9 ": " $5 " bytes"}' )

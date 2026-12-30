@@ -25,6 +25,9 @@ kernel_main:
     bl      kputs
 
     bl      app_validate
+.ifdef I2S_LLM
+    bl      model_validate              // MMU still off: model file at MODEL_BASE
+.endif
     bl      timer_init                  // MMU still off: local interrupt controller
     bl      mmu_build_tables
     bl      mmu_enable
@@ -83,6 +86,9 @@ enter_user:
     mov     sp, x1
     mov     x19, x0
     bl      timer_start                 // full time budget, first tick in 10 ms
+.ifdef I2S_LLM
+    bl      fp_setup                    // FP/SIMD only for apps that ask for it
+.endif
     mov     x0, x19
     ldr     x1, =USER_STACK_TOP
     msr     sp_el0, x1
@@ -273,7 +279,164 @@ app_load:
     ic      iallu
     dsb     ish
     isb
+.ifdef I2S_LLM
+    ldr     x0, =model_ok               // fresh, zeroed arena for every run
+    ldr     x0, [x0]
+    cbz     x0, 9f
+    ldr     x0, =ARENA_BASE
+    ldr     x1, =(ARENA_BASE + ARENA_SIZE)
+8:  stp     xzr, xzr, [x0], #16
+    stp     xzr, xzr, [x0], #16
+    cmp     x0, x1
+    b.lo    8b
+    dsb     ish
+9:
+.endif
     ret
+
+.ifdef I2S_LLM
+// ------------------------------------------------------- language model
+// model_validate: if the application asks for the model (APPF_MODEL), check
+// the model file at MODEL_BASE: magic, sizes inside the file and inside
+// MODEL_MAX, 8-byte padded, FNV-1a over its 64-bit words. Sets model_ok and
+// model_size. A missing or damaged model leaves model_ok = 0: nothing is
+// mapped and the application is told so by SYS_I2S_MODEL.
+model_validate:
+    stp     x29, x30, [sp, #-32]!
+    stp     x19, x20, [sp, #16]
+    ldr     x0, =app_flags
+    ldr     x0, [x0]
+    tbz     x0, #2, 7f                  // APPF_MODEL not set
+    ldr     x19, =MODEL_BASE
+    ldr     x1, [x19]
+    ldr     x2, =MODEL_MAGIC
+    cmp     x1, x2
+    b.ne    8f
+    ldr     x20, [x19, #MH_SIZE]
+    cmp     x20, #MODEL_HDR_SIZE
+    b.ls    8f
+    ldr     x2, =MODEL_MAX
+    cmp     x20, x2
+    b.hi    8f
+    tst     x20, #7
+    b.ne    8f
+    ldr     x3, [x19, #MH_CKPT_OFF]     // checkpoint and tokenizer must lie
+    ldr     x4, [x19, #MH_CKPT_SIZE]    // after the header, inside the file
+    cmp     x3, #MODEL_HDR_SIZE
+    b.lo    8f
+    adds    x5, x3, x4
+    b.cs    8f
+    cmp     x5, x20
+    b.hi    8f
+    ldr     x3, [x19, #MH_TOK_OFF]
+    ldr     x4, [x19, #MH_TOK_SIZE]
+    cmp     x3, #MODEL_HDR_SIZE
+    b.lo    8f
+    adds    x5, x3, x4
+    b.cs    8f
+    cmp     x5, x20
+    b.hi    8f
+    ldr     x2, =0xcbf29ce484222325
+    ldr     x3, =0x100000001b3
+    add     x0, x19, #MODEL_HDR_SIZE
+    add     x1, x19, x20
+1:  cmp     x0, x1
+    b.hs    2f
+    ldr     x4, [x0], #8
+    eor     x2, x2, x4
+    mul     x2, x2, x3
+    b       1b
+2:  ldr     x4, [x19, #MH_HASH]
+    cmp     x2, x4
+    b.ne    8f
+    ldr     x0, =model_size
+    str     x20, [x0]
+    mov     x0, #1
+    ldr     x1, =model_ok
+    str     x0, [x1]
+    ldr     x0, =msg_model
+    bl      kputs
+    add     x0, x19, #MH_NAME           // name: printable characters only
+    mov     x20, #32
+3:  ldrb    w1, [x0], #1
+    cbz     w1, 4f
+    cmp     w1, #32
+    b.lo    4f
+    cmp     w1, #126
+    b.hi    4f
+    stp     x0, x20, [sp, #-16]!
+    mov     w0, w1
+    bl      kputc
+    ldp     x0, x20, [sp], #16
+    subs    x20, x20, #1
+    b.ne    3b
+4:  ldr     x0, =msg_model2
+    bl      kputs
+    ldr     x0, =model_size
+    ldr     x0, [x0]
+    bl      kput_dec
+    ldr     x0, =msg_model3
+    bl      kputs
+    ldr     x0, [x19, #MH_HASH]
+    bl      kput_hex
+    ldr     x0, =msg_model4
+    bl      kputs
+    b       7f
+8:  ldr     x0, =msg_nomodel
+    bl      kputs
+7:  ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #32
+    ret
+
+// fp_setup: CPACR_EL1.FPEN = 0b11 for an application with APPF_FP (the
+// kernel itself never uses FP/SIMD registers), with all FP/SIMD registers
+// and FPCR/FPSR cleared; otherwise FP/SIMD stays trapped.
+fp_setup:
+    ldr     x0, =app_flags
+    ldr     x0, [x0]
+    tbz     x0, #1, 1f
+    mov     x0, #(3 << 20)
+    msr     cpacr_el1, x0
+    isb
+    movi    v0.2d, #0
+    movi    v1.2d, #0
+    movi    v2.2d, #0
+    movi    v3.2d, #0
+    movi    v4.2d, #0
+    movi    v5.2d, #0
+    movi    v6.2d, #0
+    movi    v7.2d, #0
+    movi    v8.2d, #0
+    movi    v9.2d, #0
+    movi    v10.2d, #0
+    movi    v11.2d, #0
+    movi    v12.2d, #0
+    movi    v13.2d, #0
+    movi    v14.2d, #0
+    movi    v15.2d, #0
+    movi    v16.2d, #0
+    movi    v17.2d, #0
+    movi    v18.2d, #0
+    movi    v19.2d, #0
+    movi    v20.2d, #0
+    movi    v21.2d, #0
+    movi    v22.2d, #0
+    movi    v23.2d, #0
+    movi    v24.2d, #0
+    movi    v25.2d, #0
+    movi    v26.2d, #0
+    movi    v27.2d, #0
+    movi    v28.2d, #0
+    movi    v29.2d, #0
+    movi    v30.2d, #0
+    movi    v31.2d, #0
+    msr     fpcr, xzr
+    msr     fpsr, xzr
+    ret
+1:  msr     cpacr_el1, xzr
+    isb
+    ret
+.endif
 
 // ------------------------------------------------------- integrity checks
 // kernel_hash -> x0: FNV-1a (64-bit words) over kernel text, rodata
@@ -410,6 +573,13 @@ msg_integ_ok: .asciz "[kernel] integrity check passed: code/rodata/page-table ha
 msg_integ_ok2: .asciz ", control registers and canary unchanged\n"
 msg_integ_bad: .asciz "[kernel] INTEGRITY CHECK FAILED\n"
 msg_halt:     .asciz "System halted.\n"
+.ifdef I2S_LLM
+msg_model:    .asciz "Model file checked\n  '"
+msg_model2:   .asciz "', "
+msg_model3:   .asciz " bytes at 0x08000000, checksum "
+msg_model4:   .asciz ", mapped read-only for the application\n"
+msg_nomodel:  .asciz "No valid model file at 0x08000000 (missing or damaged): nothing mapped\n"
+.endif
 
 .section .bss.canary, "aw", %nobits
 .balign 8
@@ -426,6 +596,11 @@ app_rx_size:    .skip 8
 app_rw_filesz:  .skip 8
 app_rw_memsz:   .skip 8
 app_flags:      .skip 8
+.ifdef I2S_LLM
+.global model_ok, model_size
+model_ok:       .skip 8
+model_size:     .skip 8
+.endif
 base_hash:      .skip 8
 base_regs:      .skip 40
 app_name:       .skip 24

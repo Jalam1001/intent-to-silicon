@@ -21,6 +21,20 @@ for want in "QEMU: the Orange Pi build that came with $V" "BOOT0 (ARM64 assembly
             "integrity check passed" "System halted."; do
   if grep -qF -- "$want" <<<"$out"; then echo "[PASS] termux run.sh: $want"; else echo "[FAIL] termux run.sh: $want"; fail=1; fi
 done
+# v0.5 language model, started by run.sh with Termux's own qemu-system-aarch64 (as on the phone);
+# the model file is placed where run.sh keeps it after its first download
+if [ -f "$W/rel/llm-pi3.img" ]; then
+  sha="$(awk '$2 == "stories15M.i2sm" {print $1}' "$W/rel/SHA256SUMS")"
+  mkdir -p "$H/models"; cp "$W/rel/stories15M.i2sm" "$H/models/stories15M-${sha:0:16}.i2sm"
+  rm -f "$H/releases/$V/stories15M.i2sm"
+  out="$( (sleep 20; printf '/temp 0\r'; sleep 2; printf '/tokens 20\r'; sleep 2; printf 'Once upon a time\r'; sleep 20; printf '/quit\r'; sleep 5) \
+    | I2S_HOME="$H" timeout 180 bash "$W/rel/run.sh" --offline --target llm 2>&1 | tr -d '\r' || true)"
+  printf '%s\n' "$out" | grep -v '^\s*$' | tail -n 25
+  for want in "language model  (" "Model file checked" "'llm-stories' at EL0" "[llm] 20 tokens" \
+              "exited with status 0" "integrity check passed" "System halted."; do
+    if grep -qF -- "$want" <<<"$out"; then echo "[PASS] termux run.sh llm: $want"; else echo "[FAIL] termux run.sh llm: $want"; fail=1; fi
+  done
+fi
 cp "$W/build/h616/out/sectest-h616.img" "$HOME/sectest.img"
 sec="$(timeout 60 "$Q" -M orangepi-zero2 -display none -serial stdio -monitor none -no-reboot \
   -drive "file=$HOME/sectest.img,if=sd,format=raw" < /dev/null 2>&1 | tr -d '\r' || true)"

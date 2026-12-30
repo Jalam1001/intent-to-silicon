@@ -34,7 +34,7 @@ jobs:
       - name: Tag must match VERSION
         run: test "v$(tr -d ' \n' < VERSION)" = "$TAG" || { echo "VERSION file says $(cat VERSION), tag is $TAG"; exit 1; }
       - name: Install AArch64 and RISC-V binutils, and QEMU 8.2 (raspi3b)
-        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu qemu-system-arm
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu qemu-system-arm
       - name: QEMU 11.1.4 cache
         uses: actions/cache@v4
         with:
@@ -44,6 +44,12 @@ jobs:
         run: scripts/ci_qemu.sh "$HOME/qemu11"
       - name: Build
         run: ./build.sh
+      - name: Model file (stories15M, pinned SHA-256) and llama2.c for reference
+        run: |
+          scripts/fetch_model.sh ~/model
+          git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
+          git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
+          curl -fsSL -o ~/v04-system.img https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/system.img
       - name: Tests
         run: |
           python3 -I tests/run_tests.py --out test-results
@@ -58,6 +64,9 @@ jobs:
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --build build/h616/out --out test-results/h616
           python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --mutation
           h616/verify_assembly.sh
+          python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04-system.img --out test-results/llm
+          python3 -I tests/llm/run_tests_llm.py --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-qemu11
+          python3 -I tests/llm/run_tests_llm.py --mutation
       - uses: actions/download-artifact@v4
         with:
           name: qemu-termux-aarch64
@@ -65,7 +74,8 @@ jobs:
       - name: Release files
         run: |
           (cd qemu-termux && sha256sum -c qemu-system-aarch64-i2s.sha256)
-          QEMU_TERMUX=qemu-termux/qemu-system-aarch64-i2s scripts/make_release.sh build release
+          QEMU_TERMUX=qemu-termux/qemu-system-aarch64-i2s MODEL_FILE=$HOME/model/stories15M.i2sm scripts/make_release.sh build release
+          cp test-results/llm/report.md release/test-report-llm.md
           cp test-results/report.md release/test-report.md
           cp test-results/k230/report.md release/test-report-riscv64.md
           cp test-results/h616/report.md release/test-report-h616.md
@@ -73,7 +83,7 @@ jobs:
           cp build/out/pi3-sdcard-v*.zip release/
           (cd release && sha256sum pi3-sdcard-v*.zip >> SHA256SUMS)
       - name: Attach to the release
-        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip --clobber
+        run: gh release upload "$TAG" release/system.img release/system-riscv64.img release/sdcard-h616.img release/qemu-system-aarch64-i2s release/manifest.txt release/SHA256SUMS release/run.sh release/test-report.md release/test-report-riscv64.md release/test-report-h616.md release/pi3-sdcard-v*.zip release/llm-pi3.img release/stories15M.i2sm release/test-report-llm.md --clobber
       - name: Release title and notes from docs/releases (when published with an empty description)
         run: |
           body="$(gh release view "$TAG" --json body -q .body)"

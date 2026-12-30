@@ -15,6 +15,11 @@
 # The Orange Pi Zero 2 suites use I2S_QEMU_H616 (default: the first QEMU); it
 # must be QEMU 11.1.4 built with qemu/patches (the orangepi-zero2 machine).
 #
+# The v0.5 language model suites use I2S_MODEL (the stories15M.i2sm model file;
+# without it a model of the same shape with pseudo-random weights), I2S_LLAMA2C
+# (a karpathy/llama2.c checkout, for the byte-for-byte comparison) and
+# I2S_V04_IMAGE (the v0.4 release system.img).
+#
 # Results go to tests/results/v<VERSION>/ (summary.md lists every suite and its
 # result); docs/security-report.md and docs/resource-report.md are regenerated.
 set -uo pipefail
@@ -37,11 +42,11 @@ qemu_version() { "$(spec_qemu "$1")" $(spec_args "$1" | tr '\n' ' ') --version |
 # 1. build
 if ./build.sh > "$R/build.log" 2>&1; then note "build" PASS "build.log"; else note "build" FAIL "build.log"; cat "$R/build.log"; exit 1; fi
 python3 -I scripts/size_report.py build > /dev/null && cp build/out/sizes.md "$R/sizes.md"
-( cd build/out && sha256sum system.img sectest.img ) > "$R/images.sha256"
+( cd build/out && sha256sum system.img sectest.img llm-pi3.img llmsec-pi3.img sectest-llm.img ) > "$R/images.sha256"
 
 # 2. assembly only
 if scripts/verify_assembly.sh > "$R/verify_assembly.log" 2>&1; then r=PASS; else r=FAIL; fi
-note "all target code is ARM64 assembly" "$r ($(tail -1 "$R/verify_assembly.log"))" "verify_assembly.log"
+note "calculator images: all target code is ARM64 assembly (the v0.5 model app is C)" "$r ($(tail -1 "$R/verify_assembly.log"))" "verify_assembly.log"
 
 # 3. boot, functional, security, crash recovery, timing on every QEMU
 for spec in "$@"; do
@@ -102,6 +107,22 @@ h616/verify_assembly.sh > "$R/h616-verify_assembly.log" 2>&1 && r=PASS || r=FAIL
 note "all H616 target code is assembly" "$r ($(tail -1 "$R/h616-verify_assembly.log"))" "h616-verify_assembly.log"
 python3 -I scripts/h616_sizes.py build > /dev/null && cp build/out/sizes-h616.md "$R/sizes-h616.md"
 
+# 8c. v0.5 language model (Raspberry Pi 3): every suite, also on the Termux QEMU version, weakened kernels
+LA=(); [ -n "${I2S_MODEL:-}" ] && LA+=(--model "$I2S_MODEL"); [ -n "${I2S_LLAMA2C:-}" ] && LA+=(--llama2c "$I2S_LLAMA2C")
+[ -n "${I2S_V04_IMAGE:-}" ] && LA+=(--v04-image "$I2S_V04_IMAGE")
+python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" "${LA[@]}" --out "$R/llm" > "$R/llm.txt" 2>&1 && r=PASS || r=FAIL
+note "language model suites (QEMU $PV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm.txt" | tail -1 | sed 's/ (report.*//'))" "llm/report.md"
+if [ -n "${I2S_QEMU_H616:-}" ] && [ "$I2S_QEMU_H616" != "$PQ" ]; then
+  LV="$("$I2S_QEMU_H616" --version | head -1 | awk '{print $4}')"
+  python3 -I tests/llm/run_tests_llm.py --qemu "$I2S_QEMU_H616" "${LA[@]}" --suites boot,functional,security --out "$R/llm-qemu-$LV" \
+    > "$R/llm-qemu-$LV.txt" 2>&1 && r=PASS || r=FAIL
+  note "language model boot, functional, security (QEMU $LV)" "$r ($(grep -E '^[0-9]+ of [0-9]+' "$R/llm-qemu-$LV.txt" | tail -1 | sed 's/ (report.*//'))" "llm-qemu-$LV/report.md"
+fi
+python3 -I tests/llm/run_tests_llm.py --qemu "$PQ" "${PQA[@]}" --mutation > "$R/llm-mutation.txt" 2>&1 && r=PASS || r=FAIL
+note "model kernel: weakened kernels caught" "$r ($(tail -1 "$R/llm-mutation.txt"))" "llm-mutation.txt"
+WM="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["perf"]["big"]["working_memory_bytes"])' "$R/llm/results.json" 2>/dev/null || true)"
+python3 -I scripts/llm_sizes.py build "${I2S_MODEL:--}" ${WM:+"$WM"} > /dev/null && cp build/out/sizes-llm.md "$R/sizes-llm.md"
+
 # 9. release integrity: the files that will be attached, and the SD card package
 {
   set -e
@@ -139,6 +160,8 @@ ended=$(date -u +%s)
   echo "system-riscv64.img SHA-256: \`$(sha256sum build/out/system-riscv64.img | awk '{print $1}')\`, $(wc -c < build/out/system-riscv64.img | tr -d ' ') bytes."
   echo
   echo "sdcard-h616.img SHA-256: \`$(sha256sum build/out/sdcard-h616.img | awk '{print $1}')\`, $(wc -c < build/out/sdcard-h616.img | tr -d ' ') bytes (BOOT0 $(wc -c < build/out/boot0-h616.bin | tr -d ' ') bytes)."
+  echo
+  echo "llm-pi3.img SHA-256: \`$(sha256sum build/out/llm-pi3.img | awk '{print $1}')\`, $(wc -c < build/out/llm-pi3.img | tr -d ' ') bytes."
 } > "$SUM"
 echo "summary: $SUM"
 ! grep -q '| FAIL' "$SUM"

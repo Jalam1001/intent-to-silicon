@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Install AArch64 and RISC-V binutils, and QEMU 8.2 (raspi3b)
-        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu qemu-system-arm
+      - name: Install AArch64 and RISC-V binutils, the AArch64 C compiler (v0.5 model app), and QEMU 8.2 (raspi3b)
+        run: sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu qemu-system-arm
       - name: QEMU 11.1.4 cache (k230 needs QEMU 11; same version as Termux; with this project's orangepi-zero2 patch)
         uses: actions/cache@v4
         with:
@@ -49,6 +49,23 @@ jobs:
         run: python3 -I tests/h616/run_tests_h616.py --qemu ~/qemu11/bin/qemu-system-aarch64 --mutation
       - name: All H616 target code is assembly
         run: h616/verify_assembly.sh
+      - name: Model file cache (stories15M weights, pinned SHA-256)
+        uses: actions/cache@v4
+        with:
+          path: ~/model
+          key: stories15M-${{ hashFiles('scripts/fetch_model.sh', 'scripts/make_model.py', 'llm/tokenizer.bin') }}
+      - name: Real model file (stories15M from huggingface.co/karpathy/tinyllamas, checked) and llama2.c for reference
+        run: |
+          scripts/fetch_model.sh ~/model
+          git clone --quiet https://github.com/karpathy/llama2.c ~/llama2.c
+          git -C ~/llama2.c checkout --quiet 350e04fe35433e6d2941dce5a1f53308f87058eb
+          curl -fsSL -o ~/v04-system.img https://github.com/Jalam1001/intent-to-silicon/releases/download/v0.4/system.img
+      - name: Language model tests (v0.5, real weights, compared with llama2.c run.c)
+        run: python3 -I tests/llm/run_tests_llm.py --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --v04-image ~/v04-system.img --out test-results/llm
+      - name: Language model tests on QEMU 11.1.4 (the Termux version)
+        run: python3 -I tests/llm/run_tests_llm.py --qemu ~/qemu11/bin/qemu-system-aarch64 --model ~/model/stories15M.i2sm --llama2c ~/llama2.c --suites boot,functional,security --out test-results/llm-qemu11
+      - name: Model kernel security tests catch weakened kernels
+        run: python3 -I tests/llm/run_tests_llm.py --mutation
       - name: Size report
         run: |
           python3 -I scripts/size_report.py build && cat build/out/sizes.md >> "$GITHUB_STEP_SUMMARY"
@@ -67,3 +84,5 @@ jobs:
             build/out/sizes-riscv64.md
             build/out/sdcard-h616.img
             build/out/sizes-h616.md
+            build/out/llm-pi3.img
+            build/out/llm.bin
