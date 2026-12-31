@@ -4,7 +4,7 @@ Checked on 2026-12-31 after Javed published v0.7 at 04:42 UTC and the release wo
 (run 52903241911, every test, the official Qwen files from Hugging Face; Termux container
 job too) attached the files at 05:42 UTC.
 
-- 21 files attached: the 17 of v0.6 (pi3-sdcard-v0.6.zip now pi3-sdcard-v0.7.zip) plus
+- 20 files attached: the 17 of v0.6 (pi3-sdcard-v0.6.zip now pi3-sdcard-v0.7.zip) plus
   chat-k230.img (50,776 bytes), chat-models.txt and test-report-chat.md. Every file
   listed in SHA256SUMS matches.
 - The tag v0.7 is commit 1870de9, the commit that passed CI on main. chat-k230.img
