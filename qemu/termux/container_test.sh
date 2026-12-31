@@ -4,7 +4,7 @@ set -eux
 W=$1
 export DEBIAN_FRONTEND=noninteractive
 yes | pkg update -y >/dev/null 2>&1 || apt-get update
-apt-get install -y qemu-system-aarch64-headless >/dev/null
+apt-get install -y qemu-system-aarch64-headless qemu-system-riscv64-headless >/dev/null
 uname -a
 Q=$HOME/qemu-system-aarch64-i2s
 cp "$W/out/qemu-system-aarch64-i2s" "$Q"; chmod +x "$Q"

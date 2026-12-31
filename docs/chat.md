@@ -102,9 +102,9 @@ unit, so the model runs on one core.
 | | Qwen2.5 0.5B Instruct | Qwen3 0.6B |
 |---|---:|---:|
 | Model file | 675,710,816 bytes | 639,446,688 bytes |
-| Working memory (1,024-token context) | about 23 MB | about 128 MB |
-| Reading the question (GitHub runner, QEMU 11.1.4) | RESULT | RESULT |
-| Writing the answer | RESULT | RESULT |
+| Working memory (1,024-token context) | 23,218,304 bytes | 128,068,416 bytes |
+| Reading the question, tokens per second (GitHub runner, QEMU 11.1.4) | 1.58 | 1.28 |
+| Writing the answer, tokens per second | 1.15 to 1.17 | 0.92 to 0.96 |
 
 Qwen3 is set to answer without its thinking step (an empty `<think>` block, as llama.cpp's
 `enable_thinking=false` template does).

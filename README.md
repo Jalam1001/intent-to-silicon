@@ -25,7 +25,7 @@ The current documented release, v0.7 (December 30, 2026), implements protected c
 | Orange Pi Zero 2 (H616) | ARM64 | 18,432 bytes | 122 |
 | Raspberry Pi 3 Model B, language model, C engine (v0.5) | ARM64 | 26,520 bytes, plus a 61,250,032-byte model file | 68 |
 | Raspberry Pi 3 Model B, language model, assembly engine (v0.6) | ARM64 | 26,512 bytes, plus the same model file | 64 |
-| Kendryte K230, chat with Qwen2.5 0.5B or Qwen3 0.6B (v0.7) | RISC-V | 50,776 bytes, plus a 640 to 680 MB model file from Hugging Face | CHATCHECKS |
+| Kendryte K230, chat with Qwen2.5 0.5B or Qwen3 0.6B (v0.7) | RISC-V | 50,776 bytes, plus a 640 to 680 MB model file from Hugging Face | 117 |
 
 Each environment includes boot code, a small protected kernel and an application executing at reduced privilege. The Raspberry Pi implementation provides integer arithmetic; the other two provide floating-point calculators with interactive terminal interfaces.
 
@@ -33,7 +33,7 @@ v0.5 (December 30, 2026) adds a fourth image for the Raspberry Pi 3: the same bo
 
 v0.6 (December 30, 2026) adds the same engine written by hand in ARM64 assembly, on the same kernel and with the same model file. It writes exactly the same stories as the C engine, because every value it computes is bit for bit the same; its code is 23% smaller (9,033 against 11,654 bytes) and in QEMU it is 1.6% to 5.5% faster. See [Version 0.6](#version-06-the-engine-in-hand-written-assembly).
 
-v0.7 (December 30, 2026) adds a chat on the K230: the same boot code and protected kernel, with a chat program in place of the calculator, reading the official GGUF files that Qwen publishes on Hugging Face, unchanged. The program is 50,776 bytes; the model file it reads is 675,710,816 bytes (Qwen2.5 0.5B Instruct) or 639,446,688 bytes (Qwen3 0.6B). In QEMU's K230, one core with no vector unit, it writes about CHATSPEED tokens per second. See [Version 0.7](#version-07-a-chat-with-small-hugging-face-models-on-the-k230).
+v0.7 (December 30, 2026) adds a chat on the K230: the same boot code and protected kernel, with a chat program in place of the calculator, reading the official GGUF files that Qwen publishes on Hugging Face, unchanged. The program is 50,776 bytes; the model file it reads is 675,710,816 bytes (Qwen2.5 0.5B Instruct) or 639,446,688 bytes (Qwen3 0.6B). In QEMU's K230, one core with no vector unit, it writes about one (Qwen3 0.6B) to 1.2 (Qwen2.5 0.5B) tokens per second. See [Version 0.7](#version-07-a-chat-with-small-hugging-face-models-on-the-k230).
 
 These measurements describe guest binaries, not the complete development environment or emulator. The H616 BOOT0 binary is packaged in a 65,536-byte SD-card image. All three targets have been tested in QEMU; physical-board validation remains outstanding. The reported checks provide evidence for the tested behaviors, not a guarantee of comprehensive security or correctness.
 
@@ -559,9 +559,9 @@ on Hugging Face, unchanged, and runs them at U-mode with no operating system.
 |---|---:|---:|
 | Model file (Q8_0, from Hugging Face) | 675,710,816 bytes | 639,446,688 bytes |
 | Program QEMU loads (`chat-k230.img`) | 50,776 bytes | 50,776 bytes |
-| Working memory, 1,024-token conversation | REALWM25 | REALWM3 |
-| Reading the question, tokens per second (GitHub runner, QEMU 11.1.4) | REALREAD25 | REALREAD3 |
-| Writing the answer, tokens per second | REALWRITE25 | REALWRITE3 |
+| Working memory, 1,024-token conversation | 23,218,304 bytes | 128,068,416 bytes |
+| Reading the question, tokens per second (GitHub runner, QEMU 11.1.4) | 1.58 | 1.28 |
+| Writing the answer, tokens per second | 1.15 to 1.17 | 0.92 to 0.96 |
 
 The kernel checks the model file before the chat starts and maps it read-only into the
 chat's address space; 256 MiB of working memory is mapped read-write; neither can hold
@@ -577,7 +577,25 @@ most 1 GB). Details: [docs/chat.md](https://github.com/Jalam1001/intent-to-silic
 
 ### Verified results (QEMU, not hardware)
 
-VERIFIED07
+- Chat (stand-in models with the real Qwen2 tokenizer): 83 of 83 on GitHub and locally,
+  QEMU 11.1.4: boot, the screen as drawn, every command, scrolling, typing, context full,
+  `/quit`; prompts and answers token for token the host build; tokenizer 46 of 46 against
+  llama.cpp's Qwen2 test list; 7 error cases with their messages.
+- Security: 7 of 7 attacks on the model file and working memory stopped by the kernel,
+  15 of 15 checks of what must still work, the v0.2 security test (33 attacks) passes on
+  the chat kernel; 2 of 2 weakened chat kernels caught.
+- Real models on GitHub (both files downloaded from Hugging Face and checked): 34 of 34.
+  Both answer three questions correctly on the chat screen and in plain mode, bare metal
+  equal to the host build token for token; the next-token choice equals llama.cpp's
+  (commit 627e27c) at 380 of 384 steps of llama.cpp's own answers.
+- Launcher: 120 of 120 delivery checks, 21 of them new for the chat (model menu,
+  download and checksum, a changed file refused, own files, offline, older launchers).
+- Version integrity: Pi 3 calculator 159 (158 on QEMU 11.1.4), K230 129, Orange Pi 122,
+  C story engine 68, assembly engine 42 (40 on QEMU 11.1.4), the two engines against each
+  other 34, every weakened-kernel suite (7, 7, 8, 6 caught), isolation 56, resources 10,
+  assembly checks 20, 11 and 11; the K230 calculator image differs from v0.6 only in its
+  version number.
+- Not yet on Javed's phone; no physical board.
 
 ### Known limitations
 

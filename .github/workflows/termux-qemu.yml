@@ -3,7 +3,8 @@ name: termux-qemu
 # Intent to Silicon patches in qemu/patches, using the official Termux
 # package builder, then runs the result inside a Termux userland container
 # (termux-docker) on an ARM64 runner: QEMU starts, lists orangepi-zero2, and
-# run.sh boots the Orange Pi image with it (qemu/termux/boot_test.sh).
+# run.sh boots the Orange Pi image with it (qemu/termux/boot_test.sh); from v0.7 run.sh
+# also starts the K230 chat with Termux's own qemu-system-riscv64.
 on:
   push:
     branches: [main, v0.3-dev]
@@ -97,8 +98,12 @@ jobs:
           path: out
       - name: Build the images and the release files
         run: |
-          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu
+          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu
           ./build.sh
+          # v0.7: a stand-in chat model (the real Qwen2 tokenizer, tiny random weights) for the K230 chat check
+          curl -fsSL -o vocab.gguf https://raw.githubusercontent.com/ggml-org/llama.cpp/627e27c65c9c6aa9f737683cecba7d93dff4b99b/models/ggml-vocab-qwen2.gguf
+          echo "44c2f46b715f585c6ab513970e8a006bfa5badd6108560054921cf598d154d8c  vocab.gguf" | sha256sum -c
+          python3 -I tests/k230chat/make_test_models.py vocab.gguf tm && rm -f tm/too-big.gguf
           # a small model file with pseudo-random weights for the v0.5 language model check
           python3 -I -c 'import sys; sys.path.insert(0, "tests/llm"); import run_tests_llm as T; T.random_checkpoint("m.bin", 64, 172, 5, 8, 4, 512, 512, "termux"); T.truncated_tokenizer("llm/tokenizer.bin", "m.tok", 512); T.pack("m.bin", "m.tok", "termux-test", "small.i2sm")'
           QEMU_TERMUX=out/qemu-system-aarch64-i2s MODEL_FILE=small.i2sm scripts/make_release.sh build rel

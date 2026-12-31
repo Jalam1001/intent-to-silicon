@@ -50,6 +50,18 @@ if [ -f "$W/rel/llm-pi3.img" ]; then
       echo "[FAIL] termux: stories differ"; printf 'C:\n%s\nassembly:\n%s\n' "$s_c" "$s_a"; fail=1; fi
   fi
 fi
+# v0.7 K230 chat, started by run.sh with Termux's own qemu-system-riscv64 (as on the phone),
+# with a stand-in model given as a GGUF file of one's own
+if [ -f "$W/rel/chat-k230.img" ] && [ -f "$W/tm/tiny.gguf" ]; then
+  out="$( (sleep 8; printf '/plain on\r'; sleep 1; printf '/long 5\r'; sleep 1; printf 'Hello there\r'; sleep 8; printf '/quit\r'; sleep 3) \
+    | I2S_HOME="$H" timeout 150 bash "$W/rel/run.sh" --offline --target chat --model "$W/tm/tiny.gguf" 2>&1 | tr -d '\r' || true)"
+  printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -v '^\s*$' | tail -n 25
+  for want in "fits in the K230 model memory (1 GB): OK" "Starting the K230 chat:" "model file: GGUF version 3" \
+              "model mapped R-- at 0xC0001000" "[plain mode]" "reply 5 tokens in" "[chat] stopping the K230" \
+              "'chat' exited with status 0" "system halt"; do
+    if grep -qF -- "$want" <<<"$out"; then echo "[PASS] termux run.sh chat: $want"; else echo "[FAIL] termux run.sh chat: $want"; fail=1; fi
+  done
+fi
 cp "$W/build/h616/out/sectest-h616.img" "$HOME/sectest.img"
 sec="$(timeout 60 "$Q" -M orangepi-zero2 -display none -serial stdio -monitor none -no-reboot \
   -drive "file=$HOME/sectest.img,if=sd,format=raw" < /dev/null 2>&1 | tr -d '\r' || true)"
