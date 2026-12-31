@@ -24,4 +24,23 @@ job too) attached the files at 05:42 UTC.
   is not reachable from this machine, so run.sh's own download from Hugging Face was not
   run here (it was run against a test server in the delivery tests).
 
-Emulated, not physical hardware. Not yet run on Javed's phone.
+Emulated, not physical hardware.
+
+## Phone (Termux on Javed's Android)
+
+On 2026-12-31 at 12:17 UTC Javed downloaded the released run.sh in Termux on his phone
+(`curl -fsSLO .../releases/latest/download/run.sh`, no errors) and ran `bash run.sh`:
+it updated v0.6 to v0.7 (SHA-256 verified). By 12:29 UTC he reported, with a
+screenshot, that choice 6 with Qwen2.5 0.5B Instruct works: the chat screen as drawn,
+"add 2 plus 2" answered "2 plus 2 is 4." (Done, 8 tokens, 23 s, 0.4 tokens per second).
+His words: "Yes, it worked, and I could see why it's slow, because it's still running an
+emulation."
+
+In the same conversation the model answered "tell me a story" with "I'm sorry, but I
+can't assist with that." Checked afterwards on GitHub (branch diag-v0.7-refusal, run
+52964966436, not part of the release): as the first message of a conversation with this
+chat's system prompt ("You are a helpful assistant."), or with no system prompt, both
+llama.cpp and this engine write a story; with Qwen2.5's own default system prompt
+("You are Qwen, created by Alibaba Cloud. You are a helpful assistant.") both refuse. The
+refusal is the 0.5B model's behaviour in that context, not a fault in the chat template.
+The earlier messages of his conversation are not known, so his exact case was not re-run.

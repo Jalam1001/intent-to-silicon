@@ -595,7 +595,16 @@ most 1 GB). Details: [docs/chat.md](https://github.com/Jalam1001/intent-to-silic
   other 34, every weakened-kernel suite (7, 7, 8, 6 caught), isolation 56, resources 10,
   assembly checks 20, 11 and 11; the K230 calculator image differs from v0.6 only in its
   version number.
-- Not yet on Javed's phone; no physical board.
+- On Javed's Android phone, in QEMU in Termux (2026-12-31, 12:29 UTC): `bash run.sh`,
+  choice 6, Qwen2.5 0.5B Instruct downloaded and ran on the chat screen. "add 2 plus 2"
+  was answered "2 plus 2 is 4." (8 tokens in 23 s, 0.4 tokens per second). His words:
+  "Yes, it worked". No physical board.
+- Seen on the phone: in that conversation Qwen2.5 answered "tell me a story" with "I'm
+  sorry, but I can't assist with that." The same question as a conversation's first
+  message gets a story, from llama.cpp and from this engine alike, with this chat's system
+  prompt; with Qwen2.5's own default system prompt ("You are Qwen, created by Alibaba
+  Cloud...") both refuse. So it is the 0.5B model's behaviour, not a fault in the chat
+  template; `/new` before a new request avoids the earlier messages.
 
 ### Known limitations
 

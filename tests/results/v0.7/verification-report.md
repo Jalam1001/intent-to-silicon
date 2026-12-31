@@ -7,7 +7,7 @@ Qwen files, and against every earlier check, before handover.
 Every result below comes from running the images in QEMU 11.1.4's `k230` machine (one
 XuanTie C908 core, no vector unit, 2 GiB), or from the same engine source compiled for
 the test computer (marked "host"). Nothing was run on a physical K230 board, and nothing
-has yet been run on Javed's phone for v0.7.
+has been run on Javed's phone since the release (row 25).
 
 ## Environments
 
@@ -51,7 +51,7 @@ Copies of the GitHub reports: `k230chat-report.md` (stand-in models), `k230chat-
 | 22 | Version integrity: every earlier suite passes | Pi 3 calculator 159 of 159 (QEMU 8.2.2) and 158 of 158 (11.1.4), K230 129 of 129, Orange Pi 122 of 122, C story engine 68 of 68 and 54 of 54, assembly engine 42 of 42 and 40 of 40, engines against each other 34 of 34, weakened kernels 7/7, 7/7, 8/8, 6/6, isolation 56 of 56, resources 10 of 10, assembly-only checks 20, 11 and 11 | PASS |
 | 23 | Launcher: every earlier delivery check and the new chat ones; the v0.6 launcher on the phone updates itself to the new one and adds the chat files | 120 of 120 (21 new) | PASS |
 | 24 | In Termux, with Termux's own qemu-system-riscv64, `run.sh` starts the chat | GitHub run 52870145873 (termux-qemu, commit f5d466e), Termux userland container on an ARM64 runner, package qemu-system-riscv64-headless: a stand-in model given as an own file is checked, the chat starts, answers 5 tokens and `/quit` halts the K230 (9 of 9); the calculators and both story engines also pass there | PASS (container, not a phone) |
-| 25 | Runs on Javed's phone | needs the published release | NOT TESTED |
+| 25 | Runs on Javed's phone | 2026-12-31 12:29 UTC, Termux, QEMU: choice 6, Qwen2.5 downloaded and ran, "add 2 plus 2" answered "2 plus 2 is 4." at 0.4 tokens/s; his words "Yes, it worked". Seen: "tell me a story" refused later in that conversation (model behaviour, see published-release.md) | PASS (his phone, QEMU) |
 | 26 | Runs on a physical K230 | no board | NOT TESTED |
 
 ## Defects found and fixed during the work
