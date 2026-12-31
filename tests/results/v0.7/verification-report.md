@@ -15,7 +15,10 @@ has yet been run on Javed's phone for v0.7.
 |---|---|---|---|
 | Development container | Linux x86_64 | 11.1.4 riscv64 only (built by `scripts/ci_qemu.sh`); no AArch64 tools here | stand-in models (the real Qwen2 tokenizer from llama.cpp's `ggml-vocab-qwen2.gguf`, tiny random weights): huggingface.co is not reachable from this container |
 | GitHub Actions, run 52864746654, commit eb9e341, job k230-chat | ubuntu-24.04 x86_64 | 11.1.4 | stand-in models, and the two official Qwen GGUF files downloaded from Hugging Face at pinned revisions and checked against `k230/chat/models.txt`; llama.cpp at commit 627e27c as reference |
+| GitHub Actions, run 52870145873 (termux-qemu), commit f5d466e | ubuntu-24.04-arm, Termux userland container (aarch64) | Termux's own qemu-system-riscv64 and qemu-system-aarch64 | stand-in chat model, small story model |
 | GitHub Actions, run 52864746654, commit eb9e341, job test | ubuntu-24.04 x86_64 | 8.2.2 and 11.1.4 (with this project's orangepi-zero2 patch) | every earlier suite, stories15M real weights |
+
+The last code commit, f5d466e, passed both jobs again (run 52870143091) and the site check (run 52870145092).
 
 Copies of the GitHub reports: `k230chat-report.md` (stand-in models), `k230chat-real-report.md`
 (real models, llama.cpp), `k230chat-ci-log.txt` (every check line from the CI log).
@@ -47,7 +50,7 @@ Copies of the GitHub reports: `k230chat-report.md` (stand-in models), `k230chat-
 | 21 | Version integrity: the K230 calculator image differs from the v0.6 release file only in its version number | 2 bytes differ, both version digits | PASS |
 | 22 | Version integrity: every earlier suite passes | Pi 3 calculator 159 of 159 (QEMU 8.2.2) and 158 of 158 (11.1.4), K230 129 of 129, Orange Pi 122 of 122, C story engine 68 of 68 and 54 of 54, assembly engine 42 of 42 and 40 of 40, engines against each other 34 of 34, weakened kernels 7/7, 7/7, 8/8, 6/6, isolation 56 of 56, resources 10 of 10, assembly-only checks 20, 11 and 11 | PASS |
 | 23 | Launcher: every earlier delivery check and the new chat ones; the v0.6 launcher on the phone updates itself to the new one and adds the chat files | 120 of 120 (21 new) | PASS |
-| 24 | In Termux, with Termux's own qemu-system-riscv64, `run.sh` starts the chat | runs in the release workflow's Termux container step (termux-qemu.yml), see below | see open points |
+| 24 | In Termux, with Termux's own qemu-system-riscv64, `run.sh` starts the chat | GitHub run 52870145873 (termux-qemu, commit f5d466e), Termux userland container on an ARM64 runner, package qemu-system-riscv64-headless: a stand-in model given as an own file is checked, the chat starts, answers 5 tokens and `/quit` halts the K230 (9 of 9); the calculators and both story engines also pass there | PASS (container, not a phone) |
 | 25 | Runs on Javed's phone | needs the published release | NOT TESTED |
 | 26 | Runs on a physical K230 | no board | NOT TESTED |
 
