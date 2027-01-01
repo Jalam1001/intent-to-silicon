@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent to Silicon: what the project accomplished</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:19px;line-height:1.6;color:#111;background:#fff;max-width:900px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:2em;line-height:1.2;margin:.2em 0}
+h2{font-size:1.45em;margin-top:1.8em;border-bottom:2px solid #111;padding-bottom:.2em}
+a{color:#0033a0}
+.meta{color:#333}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.9em;display:block;overflow-x:auto}
+th,td{border:1px solid #444;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#111;color:#fff}
+tr:nth-child(even) td{background:#f1f1f1}
+code{background:#eee;padding:1px 5px;border-radius:3px;font-size:.95em}
+@media (prefers-color-scheme:dark){body{background:#0b0b0b;color:#f2f2f2}h2{border-color:#f2f2f2}a{color:#8ab4ff}.meta{color:#ccc}th{background:#f2f2f2;color:#000}th,td{border-color:#888}tr:nth-child(even) td{background:#1c1c1c}code{background:#222}}
+</style>
+</head>
+<body>
+<h1>Intent to Silicon: what the project accomplished</h1>
+<p class="meta">2026-12-31 · Javed Alam</p>
+
+<h2>Summary</h2>
+<p>Intent to Silicon showed, in seven releases between December 14 and December 31, 2026, that an AI agent can build a complete computer system for one purpose, with no operating system, and that such a system can run a real language model from Hugging Face.</p>
+<p>Each release is a small image of boot code, a protected kernel and one application. The calculators are 14 to 18 KB. The last release, v0.7, is a 50,776-byte chat program that answers questions with Qwen2.5 0.5B or Qwen3 0.6B on an emulated RISC-V K230 board. Everything ran in QEMU, including QEMU in Termux on Javed’s Android phone, where every release from v0.4 on passed his own test. No physical board was used, and no money was spent.</p>
+<p>Javed set the direction, wrote the requirements and accepted each release. Claude (Duet) designed, wrote, tested and documented the code. The source, tests and releases are public at <a href="https://github.com/Jalam1001/intent-to-silicon">github.com/Jalam1001/intent-to-silicon</a>, with the project site at <a href="https://jalam1001.github.io/intent-to-silicon/">jalam1001.github.io/intent-to-silicon</a>.</p>
+
+<h2>The idea and the stack</h2>
+<p>The project asks how much of a normal computer’s software can be dropped when the application and the hardware are known in advance. Instead of starting from an operating system and adding an app, it starts from what the person wants the device to do and builds only what that needs.</p>
+<p>Every image QEMU loads has the same three layers:</p>
+<ol>
+<li><strong>Boot stage:</strong> starts the processor, sets up the serial port and drops to a lower privilege level (574 to 935 bytes).</li>
+<li><strong>Protected kernel:</strong> memory protection with separate kernel and user spaces, memory that is never both writable and executable, three system calls (read, write, exit, plus two for the model in the language-model images), restart after an application crash, and from v0.4 a 100 Hz timer (4,232 to 10,146 bytes).</li>
+<li><strong>Application:</strong> runs at the lowest privilege level and can reach the hardware only through the kernel.</li>
+</ol>
+<p>The boot stages, kernels and calculators are hand-written assembly. The two language-model programs that are not, the v0.5 story engine and the v0.7 chat program, are freestanding C with no C library, linked against the same assembly kernel.</p>
+<p>Javed runs it all on his phone. One launcher script, <code>run.sh</code>, downloads the newest release, checks every file against its SHA-256, keeps the previous release for rollback and starts QEMU in Termux. Menu choices 1 to 6 pick the system to boot.</p>
+
+<h2>Version by version</h2>
+<p>The image size is the whole binary QEMU loads: boot stage, kernel, application and padding. Model files are separate and not counted in it. Check counts are the automated tests each release passed in QEMU.</p>
+<table>
+<thead><tr><th>Release</th><th>Released</th><th>What it added</th><th>Image QEMU loads</th><th>Checks passed</th></tr></thead>
+<tbody>
+<tr><td>v0.7</td><td>Dec 31</td><td>Chat on the K230 with Qwen2.5 0.5B Instruct or Qwen3 0.6B, official GGUF files from Hugging Face, unchanged</td><td>50,776 bytes, plus a 675,710,816 or 639,446,688-byte model</td><td>83 chat, 34 real-model, 120 launcher</td></tr>
+<tr><td>v0.6</td><td>Dec 30</td><td>The story engine rewritten by hand in ARM64 assembly</td><td>26,512 bytes, same model file</td><td>42 engine, 34 against C (identical bit for bit)</td></tr>
+<tr><td>v0.5</td><td>Dec 30</td><td>A language model (stories15M, 15 million parameters) on the bare-metal Pi 3, engine in C</td><td>26,520 bytes, plus a 61,250,032-byte model</td><td>62 new</td></tr>
+<tr><td>v0.4</td><td>Dec 29</td><td>A hardware timer in all three kernels: 100 ticks a second, an app that runs 5 seconds without a system call is stopped</td><td>Pi 3 14,048 / K230 16,352 / Orange Pi 18,432 bytes</td><td>159 / 129 / 122</td></tr>
+<tr><td>v0.3</td><td>Dec 15</td><td>Third target, Orange Pi Zero 2 (Allwinner H616), on a QEMU board model written for the project (668-line patch)</td><td>18,432-byte BOOT0 on a 65,536-byte SD image</td><td>113</td></tr>
+<tr><td>v0.2</td><td>Dec 15</td><td>Second architecture, RISC-V on QEMU’s Kendryte K230, with a full-screen floating-point calculator</td><td>15,904 bytes</td><td>121</td></tr>
+<tr><td>v0.1</td><td>Dec 15</td><td>Raspberry Pi 3 (ARM64): boot, protected kernel, integer calculator, security and resource verification</td><td>13,824 bytes</td><td>148</td></tr>
+</tbody>
+</table>
+<p>Every release kept the earlier systems working: v0.7 still runs every calculator and both story engines, and their test suites still pass.</p>
+<p>Two results stand out. In v0.3, QEMU had no machine for the Orange Pi Zero 2, so Duet wrote one from the H616 manual and existing QEMU parts, built it for Termux and shipped it with the release. It is a partial board model, not a full emulator. In v0.6, the hand-written assembly program came out 23% smaller than the compiled C program (9,033 against 11,654 bytes) and wrote exactly the same stories.</p>
+
+<h2>Speeds and phone results</h2>
+<p>Every phone result below is QEMU emulating the board inside Termux on Javed’s Android phone, so it measures emulation, not real hardware.</p>
+<table>
+<thead><tr><th>System</th><th>Model</th><th>On a computer, in QEMU</th><th>On Javed’s phone, in QEMU</th><th>His words</th></tr></thead>
+<tbody>
+<tr><td>v0.7 K230 chat</td><td>Qwen2.5 0.5B Instruct</td><td>1.15 to 1.17 tokens/s writing</td><td>0.4 tokens/s (8 tokens in 23 s); “add 2 plus 2” answered “2 plus 2 is 4.”</td><td>“Yes, it worked”</td></tr>
+<tr><td>v0.7 K230 chat</td><td>Qwen3 0.6B</td><td>0.92 to 0.96 tokens/s writing</td><td>not run on the phone</td><td></td></tr>
+<tr><td>v0.6 Pi 3, assembly engine</td><td>stories15M</td><td>4.53 tokens/s</td><td>ran and wrote stories</td><td>“Option 4 and 5 work”</td></tr>
+<tr><td>v0.5 Pi 3, C engine</td><td>stories15M</td><td>4.46 tokens/s (6.5 to 8.6 on the development PC)</td><td>4.26 and 4.13 tokens/s (240 tokens in 58 s)</td><td>“Yes it work great”</td></tr>
+<tr><td>v0.4 calculators, all three boards</td><td>none</td><td></td><td>all three booted and calculated</td><td>“All three cases work”</td></tr>
+</tbody>
+</table>
+<p>The computer figures for v0.5 and v0.6 are from the same GitHub runner with real weights, so they compare directly. The chat is slow because QEMU’s K230 has one core and no vector unit, and every multiply is emulated one at a time. The stories from the C and assembly engines, and the chat’s answers, match their reference programs (llama2.c and llama.cpp) token for token.</p>
+
+<h2>How it was tested, and what was not</h2>
+<p>Every release was built and tested by the agent before Javed saw it. GitHub Actions rebuilt everything and ran every suite on each change, and the release workflow attached the files with SHA-256 checksums. From v0.4 on, Javed then ran each published release on his phone, one command at a time, and his result was written into that release’s report.</p>
+<p>The suites check more than whether things work:</p>
+<ul>
+<li><strong>Security:</strong> test applications try forbidden operations (writing kernel memory, running data, reaching the timer or interrupt controller, hostile system calls) and the kernel must stop every one. In v0.4 that was 28 attempts on the Pi 3 and Orange Pi and 33 on the K230.</li>
+<li><strong>Weakened kernels:</strong> deliberately broken kernels are built, and the tests must catch each one, which shows the tests can fail.</li>
+<li><strong>Isolation evidence:</strong> QEMU’s own exception log is read to confirm the app really runs at low privilege.</li>
+<li><strong>Resources:</strong> every byte of the image is accounted for, and page tables are read back from the running system.</li>
+<li><strong>Delivery:</strong> the launcher is tested for downloads, checksums, offline use, rollback and a changed file being refused (120 checks by v0.7).</li>
+</ul>
+<p>Not tested:</p>
+<ul>
+<li><strong>Physical boards:</strong> no Raspberry Pi 3, K230 or Orange Pi Zero 2 was ever used. A Pi 3 SD-card package exists but has never booted a board.</li>
+<li><strong>v0.2 and v0.3 on the phone:</strong> the repository records no phone result for these two.</li>
+<li><strong>Qwen3 0.6B on the phone:</strong> only Qwen2.5 0.5B was run there.</li>
+<li><strong>Real-hardware speed:</strong> all speeds are emulation, so they say nothing about a real board.</li>
+</ul>
+
+<h2>Comparison with ASM Chat</h2>
+<p>ASM Chat and Intent to Silicon attack the same question from opposite ends. ASM Chat strips the layers out of AI inference on a phone that keeps its operating system. Intent to Silicon builds the whole system from boot code up for one task, with no operating system at all. Javed framed them this way himself, in the “Two Complementary Paths” section he wrote for the Intent to Silicon site on December 29, 2026, and in the ASM Chat README.</p>
+<p><strong>How ASM Chat was made.</strong> It started from other people’s work, forked twice:</p>
+<ol>
+<li><a href="https://github.com/alesha-pro/llm.asm">alesha-pro/llm.asm</a>: the original inference engine, written in x86-64 assembly.</li>
+<li><a href="https://github.com/jpr5/llm.asm">jpr5/llm.asm</a>, also called the <a href="https://trustedinference.ai">Trusted Inference Engine</a>: built on alesha-pro’s work, with a pure-assembly ARM64 engine. MIT licensed.</li>
+<li>Javed forked jpr5’s repo. That fork is kept unchanged as v0.0 at <a href="https://github.com/Jalam1001/llm-asm-android-00">Jalam1001/llm-asm-android-00</a>.</li>
+<li>On December 13 and 14, 2026, GrokBot, working through Cursor coding agents under Javed’s direction, added an Android chat app, a browser web app and a project site. On December 14 the work moved to its own repository, <a href="https://github.com/Jalam1001/llm-asm-android">Jalam1001/llm-asm-android</a>, as v0.1, with its page at <a href="https://jalam1001.github.io/llm-asm-android/">jalam1001.github.io/llm-asm-android</a>.</li>
+</ol>
+<p>Intent to Silicon, by contrast, was written from scratch by Claude (Duet). It does not fork or port llm.asm; its C story engine is a port of Karpathy’s llama2.c, and its assembly engine and chat engine were written for this project.</p>
+<table>
+<thead><tr><th></th><th>ASM Chat v0.1</th><th>Intent to Silicon v0.7</th></tr></thead>
+<tbody>
+<tr><td>Approach</td><td>Keep Android, shrink the inference engine</td><td>Drop the operating system, generate boot code, kernel and app</td></tr>
+<tr><td>Where it runs</td><td>A real Samsung Galaxy S26 (app) and its browser (web app)</td><td>QEMU on a computer, and QEMU in Termux on Javed’s phone</td></tr>
+<tr><td>Operating system underneath</td><td>Android and its Linux kernel</td><td>None; its own 5,672-byte kernel</td></tr>
+<tr><td>Inference engine</td><td>jpr5’s llm.asm in ARM64 assembly (app); llama.cpp in WebAssembly (web app)</td><td>Own engines: C and hand-written assembly (Pi 3 stories), freestanding C (K230 chat)</td></tr>
+<tr><td>Engine size</td><td>about 95 KB executable, as reported</td><td>50,776-byte image including boot and kernel; 9,033-byte assembly story program</td></tr>
+<tr><td>Model</td><td>Qwen3 0.6B, Q8_0</td><td>Qwen3 0.6B or Qwen2.5 0.5B, Q8_0; stories15M</td></tr>
+<tr><td>Speed</td><td>about 70 tokens/s (app) and 34.6 tokens/s (web app) on the S26, preliminary</td><td>0.92 to 0.96 tokens/s for Qwen3 in QEMU on a computer; 0.4 tokens/s for Qwen2.5 on the phone</td></tr>
+<tr><td>Built by</td><td>Upstream engine by alesha-pro and jpr5; app by GrokBot via Cursor</td><td>Claude (Duet), from scratch</td></tr>
+</tbody>
+</table>
+<p>Both projects ran the same model, Qwen3 0.6B in its Q8_0 file. The speed gap, about 70 times, is not a contest between the two designs. ASM Chat runs natively on the S26’s processor, with its vector units. Intent to Silicon’s chat runs on one emulated RISC-V core with no vector unit, with every instruction translated by QEMU. The ASM Chat figures are Javed’s preliminary measurements and have not been reproduced.</p>
+<p>What each proves: ASM Chat shows that a small model can answer at a useful speed on an ordinary phone through a very small assembly engine. Intent to Silicon shows that the same class of model can run on a system with no operating system at all, built to order by an AI agent. The step neither has taken yet is the meeting point Javed describes: a small model booting directly on a real, inexpensive board.</p>
+
+<h2>Cost</h2>
+<p>No money was spent: no hardware was bought and no paid service was used. The repository is public, so GitHub Actions minutes were free, and the models (stories15M, Qwen2.5 0.5B, Qwen3 0.6B) are free downloads. The Raspberry Pi 3 Model B, at $35, is the reference board, not a purchase.</p>
+<p>The real cost was Claude plan usage, which the plan does not split by project, so these readings are upper bounds from the project’s <a href="https://github.com/Jalam1001/intent-to-silicon/blob/main/docs/cost-log.md">cost log</a>:</p>
+<ul>
+<li><strong>v0.1:</strong> about 17 points of a week’s limit, and one pause of about 3 hours when the 5-hour limit ran out.</li>
+<li><strong>v0.2:</strong> about 10 points of the week, in about 55 minutes of work.</li>
+<li><strong>v0.5 and v0.6:</strong> the weekly reading was 18% during the v0.5 build and 34% near the end of v0.6.</li>
+</ul>
+<p>For v0.3 the weekly reading stayed at 41% from start to finish, v0.4 has one reading (7% of a new week), and the log has none for v0.7.</p>
+
+<h2>What it proves and where it could go</h2>
+<p>As a concept demonstration, Intent to Silicon succeeded. It showed five things, each with measured evidence in the repository:</p>
+<ul>
+<li><strong>An AI agent can build a working, protected system from intent.</strong> Boot code, kernel and application were written and verified for three boards and two architectures, ARM64 and RISC-V.</li>
+<li><strong>The system can be very small.</strong> A protected calculator system is 14 to 18 KB; a language-model system is about 26.5 KB; a chat with a Hugging Face model is 50,776 bytes, plus the model file.</li>
+<li><strong>The agent can extend its own tools.</strong> When QEMU had no Orange Pi Zero 2, it wrote the board model and shipped it built for Termux.</li>
+<li><strong>Hand-written assembly can match a compiler.</strong> The assembly story program was 23% smaller than the C one, slightly faster, and bit for bit the same.</li>
+<li><strong>A phone is enough of a lab.</strong> Every release from v0.4 on was run and accepted on Javed’s phone, with no board and no money spent.</li>
+</ul>
+<p>It did not show anything about real hardware. Every result is from emulation, and real-board speed, power use and boot behaviour are still unmeasured.</p>
+<p>Javed closed the build work on December 31, 2026, judging the proof of concept complete. If the project resumes, the natural next step is the one both it and ASM Chat point to: booting a small model directly on an inexpensive physical board, starting with the Pi 3 SD-card package that already exists. Newer small models were checked on December 31 (Liquid AI’s LFM2.5 at 230M, 350M and 1.2B parameters, and Qwen3.5 0.8B); each would need engine work, and none was built.</p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://github.com/Jalam1001/intent-to-silicon">Intent to Silicon repository</a>: README, CHANGELOG, docs/releases/v0.1 to v0.7, docs/cost-log.md, tests/results/v0.4 to v0.7</li>
+<li><a href="https://jalam1001.github.io/intent-to-silicon/">Intent to Silicon site</a></li>
+<li><a href="https://github.com/Jalam1001/llm-asm-android">ASM Chat repository</a>: README and commit history; <a href="https://jalam1001.github.io/llm-asm-android/">ASM Chat site</a></li>
+<li><a href="https://github.com/Jalam1001/llm-asm-android-00">ASM Chat v0.0, the original fork</a></li>
+<li><a href="https://jalam1001.github.io/bio/articles/beyond-the-computing-pyramid/">Beyond the Computing Pyramid</a>, Javed’s article on the shared direction</li>
+</ul>
+</body>
+</html>
